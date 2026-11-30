@@ -103,6 +103,9 @@ namespace OJ.Dice
         /// <summary>해금 가이드가 강화 버튼을 가리킨다(<c>LobbyUnlockDirector</c>).</summary>
         public Button UpgradeButton => upgradeButton;
 
+        /// <summary>승급 칸의 "승급 미션" 버튼. 승급 가이드가 가리킨다(승급할 수 없는 다이스면 꺼져 있다).</summary>
+        public Button PromotionButton => promotionButton;
+
         private readonly List<UIDiceCraftMaterialStatusItem> recipeItems = new List<UIDiceCraftMaterialStatusItem>();
         private readonly List<UIMilestoneElement> milestoneElements = new List<UIMilestoneElement>();
         private DiceType currentDiceType = DiceType.Normal;
