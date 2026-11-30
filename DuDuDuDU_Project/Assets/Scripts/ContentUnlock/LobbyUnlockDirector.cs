@@ -181,6 +181,8 @@ namespace OJ.ContentUnlock
                     // 받을 보상이 있으면 그것부터 받게 한다.
                     if (IsTabGuide(d.contentId))
                         await RewardClaimGuideAsync();
+                    else
+                        await BackToHomeAsync();
 
                     await AnnounceAsync(d);
 
@@ -754,6 +756,29 @@ namespace OJ.ContentUnlock
                     overlay.Exit();
                 }
             }
+        }
+
+        /// <summary>
+        /// 홈 화면 입구의 연출·가이드 앞에서, 탭 가이드(다이스·장비)가 다른 탭에 두고 왔으면 홈 탭을 눌러 돌아오게 한다.
+        /// 다른 탭 페이지가 홈 입구를 덮고 있어 그 자리를 누르면 엉뚱한 칸이 눌린다(튜토리얼 직후 다이스 → 고기 축제가 그렇다).
+        /// </summary>
+        private async UniTask BackToHomeAsync()
+        {
+            if (LobbyLayoutController.CurrentTab == LobbyTab.Home)
+                return;
+
+            RectTransform home = FindHomeTab();
+            if (home == null)
+                return;
+
+            overlay.SetDim(home);
+            overlay.SetFinger(home);
+            overlay.SetTalk("홈으로 돌아가 볼까요?");
+            await UniTask.WaitUntil(() => LobbyLayoutController.CurrentTab == LobbyTab.Home, PlayerLoopTiming.Update, token);
+
+            overlay.ClearAll();
+            float settle = Time.unscaledTime + SettleSeconds;
+            await UniTask.WaitUntil(() => Time.unscaledTime >= settle, PlayerLoopTiming.Update, token);
         }
 
         private static bool IsPinballOpen()
