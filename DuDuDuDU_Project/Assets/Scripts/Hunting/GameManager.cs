@@ -1941,7 +1941,7 @@ namespace OJ.Hunting
 
         private void ShowKingHintThenLobby()
         {
-            int stones = DiceEvolution.GetEvolveCost(DiceType.Thunder) + DiceEvolution.GetEvolveCost(DiceType.Time);
+            int stones = DiceEvolution.GetEvolveCost(DiceType.Thunder);
             UIConfirmDialog dialog = GameContainer.UI?.Get<UIConfirmDialog>();
             if (dialog == null)
             {
@@ -1951,7 +1951,7 @@ namespace OJ.Hunting
 
             dialog.Open(
                 "킹 썬더를 써 보세요!",
-                "킹 썬더는 일반 다이스보다 훨씬 강해요.\n3성 번개 → 타임 → 킹 썬더로 진화시켜 보세요.\n(마석 " + stones + "개)",
+                "킹 썬더는 일반 다이스보다 훨씬 강해요.\n3성 번개를 진화할 때 킹 썬더를 골라 보세요.\n(마석 " + stones + "개)",
                 "확인",
                 null,
                 () => SceneFlowManager.LoadLobby());

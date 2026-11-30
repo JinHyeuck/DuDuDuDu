@@ -654,7 +654,9 @@ namespace OJ.EditorTools
                 if (dice == null || dice.Star < DiceEvolution.EvolveRequiredStar)
                     continue;
 
-                if (battle.Merge.TryEvolve(dice))
+                // 갈래가 둘이다(레어·킹). 자동 플레이는 킹부터 시도하고, 못 가면(미보유) 레어로 간다.
+                if (DiceEvolution.TryGetEvolveTargets(dice.Type, out DiceType rare, out DiceType king)
+                    && (battle.Merge.TryEvolve(dice, king) || battle.Merge.TryEvolve(dice, rare)))
                     return true;
             }
 

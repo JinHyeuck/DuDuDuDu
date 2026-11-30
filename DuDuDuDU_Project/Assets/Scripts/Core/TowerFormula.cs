@@ -37,11 +37,14 @@ namespace OJ.Core
 
         // ── 편성 슬롯 (기획서 4.1) ──────────────────────────────────────
 
-        /// <summary>신화 슬롯 수.</summary>
-        public const int MythicSlotCount = 1;
+        /// <summary>
+        /// 킹 전용 슬롯 수. <b>0 이다(2026-11-30)</b> — 레어·킹이 같은 위상이 되어 전용 칸을 없애고
+        /// <see cref="SpecialSlotCount"/> 공용 칸으로 합쳤다(옛 기획서 4.1: 신화 1 + 스페셜 2).
+        /// </summary>
+        public const int MythicSlotCount = 0;
 
-        /// <summary>스페셜 슬롯 수.</summary>
-        public const int SpecialSlotCount = 2;
+        /// <summary>레어·킹 공용 슬롯 수. 레어와 킹을 섞어 합쳐서 이만큼 넣는다.</summary>
+        public const int SpecialSlotCount = 3;
 
         /// <summary>기본 다이스 슬롯 수. 1·2·3성 각 1개라 성급 수와 같다(4성은 폐지됐다).</summary>
         public const int BaseSlotCount = 3;
@@ -49,7 +52,7 @@ namespace OJ.Core
         /// <summary>기본 다이스 슬롯의 최고 성급. 3성이 마지막이다(머지 최고 성급과 같다).</summary>
         public const int MaxBaseStar = BaseSlotCount;
 
-        /// <summary>편성 슬롯 총합. 기획서 "최대 6개 = 기본 3(고정) + 스페셜 2 + 신화 1".</summary>
+        /// <summary>편성 슬롯 총합. 최대 6개 = 기본 3(고정) + 레어·킹 공용 3.</summary>
         public const int TotalSlotCount = MythicSlotCount + SpecialSlotCount + BaseSlotCount;
 
         // ── 층 → 구간 ───────────────────────────────────────────────────

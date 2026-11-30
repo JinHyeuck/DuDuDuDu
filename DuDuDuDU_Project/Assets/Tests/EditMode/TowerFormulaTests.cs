@@ -356,8 +356,9 @@ namespace OJ.Core.Tests
         {
             // 기획서 4.1 — "최대 7개 = 기본 4(고정) + 스페셜 2 + 신화 1".
             // 이 합이 깨지면 편성 화면의 슬롯 바와 규칙이 갈린다.
-            Assert.AreEqual(1, TowerFormula.MythicSlotCount);
-            Assert.AreEqual(2, TowerFormula.SpecialSlotCount);
+            // 레어·킹 공용 3칸(2026-11-30). 킹 전용 칸은 없다.
+            Assert.AreEqual(0, TowerFormula.MythicSlotCount);
+            Assert.AreEqual(3, TowerFormula.SpecialSlotCount);
             Assert.AreEqual(3, TowerFormula.BaseSlotCount);
             Assert.AreEqual(6, TowerFormula.TotalSlotCount);
             Assert.AreEqual(3, TowerFormula.MaxBaseStar);

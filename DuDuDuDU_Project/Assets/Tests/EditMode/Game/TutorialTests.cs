@@ -129,11 +129,12 @@ namespace OJ.Game.Tests
         /// 지킬 것은 "진화 대상이 그 열 종 안에 있는가" 가 됐다.
         /// </summary>
         [Test]
-        public void 선물_진화_대상은_처음부터_보유다()
+        public void 선물_진화_대상은_선물의_레어_갈래다()
         {
-            Assert.That(DiceEvolution.TryGetEvolveTarget(TutorialStage.GiftDice, out DiceType target), Is.True);
-            Assert.That(target, Is.EqualTo(TutorialStage.EvolveTarget));
-            Assert.That(DiceEvolution.IsOwnedFromStart(TutorialStage.EvolveTarget), Is.True);
+            // 레어는 처음부터 보유가 아니라(2026-11-30) 튜토리얼이 진화 직전에 보유를 준다(TutorialDirector.GrantEvolveGift).
+            Assert.That(DiceEvolution.TryGetEvolveTargets(TutorialStage.GiftDice, out DiceType rare, out _), Is.True);
+            Assert.That(rare, Is.EqualTo(TutorialStage.EvolveTarget));
+            Assert.That(DiceEvolution.IsOwnedFromStart(TutorialStage.EvolveTarget), Is.False);
         }
 
         [Test]

@@ -125,54 +125,30 @@ MonoBehaviour:
     rewards:
     - pointType: 100
       amount: 200
-  - id: ach_dice_rare_10
+  - id: ach_dice_rareking_15
     action: 4
     subKey: Rare
-    requiredCount: 10
-    titleFormat: "\uB808\uC5B4 \uB2E4\uC774\uC2A4 \uB808\uBCA8\uC5C5 {0}\uD68C"
+    requiredCount: 15
+    titleFormat: "\uB808\uC5B4/\uD0B9 \uB2E4\uC774\uC2A4 \uB808\uBCA8\uC5C5 {0}\uD68C"
     rewards:
-    - pointType: 106
-      amount: 10
-  - id: ach_dice_rare_50
+    - pointType: 133
+      amount: 4
+  - id: ach_dice_rareking_75
     action: 4
     subKey: Rare
-    requiredCount: 50
-    titleFormat: "\uB808\uC5B4 \uB2E4\uC774\uC2A4 \uB808\uBCA8\uC5C5 {0}\uD68C"
+    requiredCount: 75
+    titleFormat: "\uB808\uC5B4/\uD0B9 \uB2E4\uC774\uC2A4 \uB808\uBCA8\uC5C5 {0}\uD68C"
     rewards:
-    - pointType: 106
-      amount: 50
-  - id: ach_dice_rare_200
+    - pointType: 133
+      amount: 19
+  - id: ach_dice_rareking_300
     action: 4
     subKey: Rare
-    requiredCount: 200
-    titleFormat: "\uB808\uC5B4 \uB2E4\uC774\uC2A4 \uB808\uBCA8\uC5C5 {0}\uD68C"
+    requiredCount: 300
+    titleFormat: "\uB808\uC5B4/\uD0B9 \uB2E4\uC774\uC2A4 \uB808\uBCA8\uC5C5 {0}\uD68C"
     rewards:
-    - pointType: 106
-      amount: 200
-  - id: ach_dice_mythic_5
-    action: 4
-    subKey: Mythic
-    requiredCount: 5
-    titleFormat: "\uC2E0\uD654 \uB2E4\uC774\uC2A4 \uB808\uBCA8\uC5C5 {0}\uD68C"
-    rewards:
-    - pointType: 105
-      amount: 10
-  - id: ach_dice_mythic_25
-    action: 4
-    subKey: Mythic
-    requiredCount: 25
-    titleFormat: "\uC2E0\uD654 \uB2E4\uC774\uC2A4 \uB808\uBCA8\uC5C5 {0}\uD68C"
-    rewards:
-    - pointType: 105
-      amount: 50
-  - id: ach_dice_mythic_100
-    action: 4
-    subKey: Mythic
-    requiredCount: 100
-    titleFormat: "\uC2E0\uD654 \uB2E4\uC774\uC2A4 \uB808\uBCA8\uC5C5 {0}\uD68C"
-    rewards:
-    - pointType: 105
-      amount: 200
+    - pointType: 133
+      amount: 74
   - id: ach_equipment_10
     action: 5
     subKey: 
