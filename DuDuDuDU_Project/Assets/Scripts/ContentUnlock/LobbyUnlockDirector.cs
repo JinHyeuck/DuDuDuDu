@@ -10,6 +10,7 @@ using OJ.Equipment;
 using OJ.Hunting;
 using OJ.IdleReward;
 using OJ.Lobby;
+using OJ.Pinball;
 using OJ.Point;
 using OJ.Synergy;
 using OJ.StageReward;
@@ -73,9 +74,6 @@ namespace OJ.ContentUnlock
             ContentUnlockManager manager = ContentUnlockManager.Instance;
             if (manager == null || gate == null)
                 return;
-
-            // 시작 고기(고기 축제가 1스테이지 클리어 뒤로 빠졌다). 한 번만 준다.
-            manager.GrantStarterMeat();
 
             List<ContentUnlockDefinition> queue = manager.GetVisitQueue();
             if (queue.Count == 0)
@@ -266,8 +264,9 @@ namespace OJ.ContentUnlock
             overlay.SetTalk(d.guideDetailText, tapToContinue: true, UITutorialOverlay.TalkPlacement.Top);
             await UniTask.WaitUntil(overlay.ConsumeTap, PlayerLoopTiming.Update, token);
 
-            if (d.contentId == ContentId.Tower && ShouldGuideTowerLoadout())
-                await TowerLoadoutGuideAsync(d);
+            // 핀볼 가이드는 설명으로 끝나지 않는다 — 한 발 쏘게 하고, 그 한 발이 센터핀을 맞혀 보상 라운드(대박)까지 간다. 거기서 킹 썬더를 준다.
+            if (d.contentId == ContentId.Pinball && ShouldGuidePinballBonus())
+                await PinballBonusGuideAsync();
 
             // 스테이지 보상 가이드는 설명으로 끝나지 않는다 — 받을 보상이 있으면 받게 하고 창을 닫는다.
             if (d.contentId == ContentId.StageReward)
@@ -289,7 +288,7 @@ namespace OJ.ContentUnlock
 
         private static bool IsTabGuide(ContentId id)
         {
-            return id == ContentId.Dice || id == ContentId.Equipment;
+            return id == ContentId.Dice || id == ContentId.Equipment || id == ContentId.Promotion;
         }
 
         /// <summary>노멀 다이스가 목표 레벨 미만일 때만 — 이미 올렸으면(재시도·옛 세이브) 다시 시키지 않는다.</summary>
@@ -698,6 +697,9 @@ namespace OJ.ContentUnlock
 
             try
             {
+                // 핀볼 가이드는 보상 라운드를 유저에게 맡기고 끝난다 — 핀볼 화면을 닫고 나온 뒤에 가리킨다.
+                await UniTask.WaitUntil(() => !IsPinballOpen(), PlayerLoopTiming.Update, token);
+
                 // 홈에서 가이드가 연 보상 창 같은 것이 아직 떠 있으면 입장 버튼이 가려 있다 — 다 닫힌 뒤에 가리킨다.
                 // 다른 탭(다이스·장비 페이지)은 페이지 자체가 열린 창으로 잡히므로 기다리지 않는다(아래에서 홈 탭을 먼저 가리킨다).
                 if (LobbyLayoutController.CurrentTab == LobbyTab.Home)
@@ -752,6 +754,12 @@ namespace OJ.ContentUnlock
                     overlay.Exit();
                 }
             }
+        }
+
+        private static bool IsPinballOpen()
+        {
+            UIPinballPage page = UnityEngine.Object.FindFirstObjectByType<UIPinballPage>(FindObjectsInactive.Include);
+            return page != null && page.isEnter;
         }
 
         private static RectTransform FindHomeTab()
@@ -938,97 +946,81 @@ namespace OJ.ContentUnlock
             }
         }
 
-        // ── 탑 1층: 킹 썬더 장착 ────────────────────────────────────────
+        // ── 핀볼 첫 가이드: 대박(보상 라운드)까지 → 킹 썬더 ──────────────────
 
-        /// <summary>킹 썬더가 있는데 탑을 한 번도 안 깼을 때만 — 장착을 눌러 보게 하는 첫 안내다.</summary>
-        private static bool ShouldGuideTowerLoadout()
+        /// <summary>핀볼 첫 가이드가 선물로 주는 킹 다이스.</summary>
+        private const DiceType PinballGuideKing = DiceType.KingThunder;
+
+        /// <summary>킹 썬더가 아직 없을 때만 — 이미 가진 세이브(옛 흐름에서 3스테이지로 받았다)는 설명으로 끝낸다.</summary>
+        private static bool ShouldGuidePinballBonus()
         {
-            TowerProgressManager tower = TowerProgressManager.Instance;
             DiceOwnershipManager ownership = DiceOwnershipManager.Instance;
-            return tower != null && ownership != null
-                && tower.HighestClearedFloor == 0 && ownership.IsOwned(DiceType.KingThunder);
+            return ownership != null && PinballManager.Instance != null && !ownership.IsOwned(PinballGuideKing);
         }
 
-        private async UniTask TowerLoadoutGuideAsync(ContentUnlockDefinition d)
+        /// <summary>
+        /// 발사 버튼을 누르게 한다. 그 한 발은 센터핀을 맞히는 궤적으로 정해지고 게이지가 한 번 남기고 채워져 있어
+        /// 공이 다 떨어지면 판이 돌아 보상 라운드가 열린다(<see cref="UIPinballPage.GuideBonusNextShot"/>).
+        /// 라운드가 열리면 킹 썬더를 주고 알린 뒤, 라운드는 유저가 스스로 한다.
+        /// </summary>
+        private async UniTask PinballBonusGuideAsync()
         {
-            UITowerFloorSelectDialog floorSelect = GameContainer.UI?.Get<UITowerFloorSelectDialog>();
-            Button challenge = floorSelect != null ? floorSelect.ChallengeButton : null;
-            if (challenge == null)
+            UIPinballPage page = GameContainer.UI?.Get<UIPinballPage>();
+            Button launch = page != null ? page.LaunchButton : null;
+            PinballManager pinball = PinballManager.Instance;
+            if (launch == null || pinball == null)
             {
-                Debug.LogError("[해금] 탑 도전 버튼을 못 찾아 편성 가이드를 건너뛴다.");
+                Debug.LogError("[해금] 핀볼 발사 버튼을 못 찾아 대박 가이드를 건너뛴다.");
                 return;
             }
 
-            bool clicked = false;
-            void OnClick() => clicked = true;
-            challenge.onClick.AddListener(OnClick);
+            // 쏠 티켓이 없으면 버튼이 안 눌려 멈춘다. 한 발치가 모자라면 얹어 둔다.
+            int lack = pinball.ShotCost(1) - pinball.TicketCount;
+            if (lack > 0)
+                PointManager.Instance?.Add(PointType.PinballTicket, lack);
+
+            // 발사는 버튼의 onClick 이 아니라 누르고 있기(UIHoldRepeat)로 나간다 — 쏜 순간 페이지가 깃발을 내리므로 그것을 기다린다.
+            var target = launch.transform as RectTransform;
+            UIPinballPage.GuideBonusNextShot = true;
+
             try
             {
-                overlay.SetFinger(challenge.transform as RectTransform);
-                overlay.SetDim(challenge.transform as RectTransform);
-                overlay.SetTalk("1층에 도전해 볼까요?");
-                await UniTask.WaitUntil(() => clicked, PlayerLoopTiming.Update, token);
+                overlay.SetDim(target);
+                overlay.SetFinger(target);
+                overlay.SetTalk("공을 쏴 봐요!");
+                await UniTask.WaitUntil(() => !UIPinballPage.GuideBonusNextShot || !page.isEnter, PlayerLoopTiming.Update, token);
+
+                // 공이 굴러가는 동안은 화면을 막고 지켜보게 한다.
+                overlay.SetFinger(null);
+                overlay.SetTalk(null);
+                overlay.SetDim();
+
+                // 공이 다 떨어지면 칸 보상 결과창이 먼저 뜬다 — 그것을 닫아야 판이 돌아 보상 라운드가 열린다. 막지 않고 닫게 둔다.
+                await UniTask.WaitUntil(() => page.ShowingBonus || IsRewardResultOpen() || !page.isEnter, PlayerLoopTiming.Update, token);
+                overlay.ClearDim();
+                await UniTask.WaitUntil(() => page.ShowingBonus || !page.isEnter, PlayerLoopTiming.Update, token);
             }
             finally
             {
-                if (challenge != null)
-                    challenge.onClick.RemoveListener(OnClick);
+                UIPinballPage.GuideBonusNextShot = false;
             }
 
-            overlay.SetFinger(null);
-            overlay.SetDim();
-            overlay.SetTalk(null);
-
-            UITowerLoadoutDialog loadout = GameContainer.UI?.Get<UITowerLoadoutDialog>();
-            if (loadout == null)
+            if (!page.ShowingBonus)
                 return;
 
-            await UniTask.WaitUntil(() => loadout.isEnter, PlayerLoopTiming.Update, token);
-
-            // 추천 편성이 킹 썬더를 끼워 놓았으면 빼서, 유저가 직접 눌러 끼우게 한다.
-            loadout.ClearForGuide(DiceType.KingThunder);
+            var refunds = new List<PointRewardEntry>();
+            DiceOwnershipManager.Instance?.GrantFromContent(PinballGuideKing, refunds);
+            if (refunds.Count > 0)
+                PointRewardUtility.GrantRewards(refunds);
 
             float settle = Time.unscaledTime + SettleSeconds;
             await UniTask.WaitUntil(() => Time.unscaledTime >= settle, PlayerLoopTiming.Update, token);
 
-            RectTransform cell = loadout.GuideCellRect(DiceType.KingThunder);
-            if (cell == null)
-            {
-                Debug.LogError("[해금] 편성 화면에서 킹 썬더 칸을 못 찾아 가이드를 건너뛴다.");
-                return;
-            }
+            overlay.SetTalk("대박! 보너스 게임이 열렸어요!\n선물로 <b>킹 썬더</b>도 드려요.", tapToContinue: true, UITutorialOverlay.TalkPlacement.Top);
+            await UniTask.WaitUntil(overlay.ConsumeTap, PlayerLoopTiming.Update, token);
 
-            overlay.SetDim(cell);
-            overlay.SetFinger(cell);
-            overlay.SetTalk("<b>킹 썬더</b>를 눌러 장착해요!\n신화 다이스는 강력해요.");
-            await UniTask.WaitUntil(() => loadout.IsEquipped(DiceType.KingThunder) || !loadout.isEnter,
-                PlayerLoopTiming.Update, token);
-
-            // 장착까지 봤으면 여기서 기록한다 — 이어지는 출발은 씬이 바뀌어 이 코드가 끝까지 못 간다.
-            ContentUnlockManager.Instance?.MarkAnnounced(d.contentId);
-
-            if (!loadout.isEnter)
-                return;
-
-            Button start = loadout.StartButton;
-            if (start == null)
-                return;
-
-            bool started = false;
-            void OnStart() => started = true;
-            start.onClick.AddListener(OnStart);
-            try
-            {
-                overlay.SetDim(start.transform as RectTransform);
-                overlay.SetFinger(start.transform as RectTransform);
-                overlay.SetTalk("좋아요! 전투를 시작해요.");
-                await UniTask.WaitUntil(() => started || !loadout.isEnter, PlayerLoopTiming.Update, token);
-            }
-            finally
-            {
-                if (start != null)
-                    start.onClick.RemoveListener(OnStart);
-            }
+            overlay.SetTalk("주사위를 굴려 족보가 좋을수록\n공이 많이 나가요. 직접 해 봐요!", tapToContinue: true, UITutorialOverlay.TalkPlacement.Top);
+            await UniTask.WaitUntil(overlay.ConsumeTap, PlayerLoopTiming.Update, token);
         }
 
         // ── 탑 1층 클리어 뒤: 킹 다이스 강화 ────────────────────────────

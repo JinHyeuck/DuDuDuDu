@@ -247,6 +247,18 @@ namespace OJ.Pinball
         /// <summary>세션이 열려 있는가 — 공이 굴러가거나 결과 팝업을 기다리는 중.</summary>
         public bool SessionOpen => sessionMultiplier > 0;
 
+        /// <summary>
+        /// 핀볼 첫 가이드가 켠다. 켜져 있으면 다음 한 발은 <b>센터핀을 맞히는 궤적</b>으로 쏘고 센터핀 게이지를 한 번만 더 맞으면
+        /// 차게 채워 둔다 — 첫 판에 보상 라운드(대박)까지 보여 주려는 것이다. 쏘면 꺼진다. 가이드가 끊겨도 디렉터가 끈다.
+        /// </summary>
+        public static bool GuideBonusNextShot;
+
+        /// <summary>가이드가 가리키는 발사 버튼.</summary>
+        public Button LaunchButton => launchButton;
+
+        /// <summary>보상 라운드 면을 보고 있는가(판이 돌아간 뒤).</summary>
+        public bool ShowingBonus => showingBonus;
+
         private bool BallsInPlay => playback != null && playback.IsBusy;
 
         // ──────────────────────────────────────────────── 수명
@@ -478,9 +490,24 @@ namespace OJ.Pinball
                 return;
             }
 
+            // 첫 가이드의 한 발은 센터핀을 맞히는 궤적으로 정하고 게이지를 한 번 남기고 채워 둔다(대박 연출).
+            int forcedSlot = -1;
+            uint forcedSeed = 0u;
+            if (GuideBonusNextShot && playback != null
+                && playback.TryFindSeedHittingTag(BonusTriggerTag, out forcedSlot, out forcedSeed))
+            {
+                manager.PrimeGauge(BonusTriggerTag, multiplier);
+            }
+            else
+            {
+                forcedSlot = -1;
+            }
+
+            GuideBonusNextShot = false;
+
             // 여기서 티켓이 빠지고 칸 경품이 들어오고 저장까지 끝난다.
             IReadOnlyList<PointRewardEntry> granted =
-                manager.TryShoot(DeclaredProbability(), multiplier, out int slot);
+                manager.TryShoot(DeclaredProbability(), multiplier, out int slot, forcedSlot);
 
             if (granted == null)
                 return;
@@ -491,7 +518,8 @@ namespace OJ.Pinball
 
             // 시드 풀이 비면 -1 이고 아무것도 발사되지 않는다. 지급은 이미 끝났으므로
             // 유저가 손해 보지는 않지만, 공이 안 보이는 것은 사고라 로그를 남긴다.
-            if (playback.PlayForSlot(slot) < 0)
+            int launched = forcedSlot >= 0 ? playback.PlayForSeed(slot, forcedSeed) : playback.PlayForSlot(slot);
+            if (launched < 0)
                 Debug.LogError("[핀볼] " + slot + "번 칸의 궤적을 재생하지 못했다. 지급은 끝났다.");
             else
                 springLauncher?.Fire();

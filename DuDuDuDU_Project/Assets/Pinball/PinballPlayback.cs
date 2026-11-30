@@ -248,6 +248,45 @@ namespace Pinball
             return _sim == null ? -1 : Launch(slot, seed);
         }
 
+        /// <summary>
+        /// 그 특수 핀(<paramref name="tag"/>)을 맞히는 궤적 하나를 고른다 — 칸은 가리지 않고, 고른 궤적이 가는 칸을 돌려준다.
+        /// 핀볼 첫 가이드가 "센터핀을 맞혀 보상 라운드까지" 를 보여 주려고 쓴다. 같은 조건이면 재미 점수(fun)가 높은 것.
+        /// </summary>
+        /// <returns>그런 궤적이 표에 없으면 false.</returns>
+        public bool TryFindSeedHittingTag(int tag, out int slot, out uint seed)
+        {
+            slot = -1;
+            seed = 0u;
+            if (_board == null || seedTable == null)
+                return false;
+
+            int bit = _board.SpecialTags().IndexOf(tag);
+            if (bit < 0)
+                return false;
+
+            int want = 1 << bit;
+            float bestFun = float.MinValue;
+            for (int s = 0; s < seedTable.SlotCount; s++)
+            {
+                SlotPool pool = seedTable.pools[s];
+                for (int i = 0; i < pool.Count; i++)
+                {
+                    if ((pool.MaskAt(i) & want) == 0)
+                        continue;
+
+                    float fun = pool.fun != null && i < pool.fun.Length ? pool.fun[i] : 0f;
+                    if (fun <= bestFun)
+                        continue;
+
+                    bestFun = fun;
+                    slot = s;
+                    seed = pool.seeds[i];
+                }
+            }
+
+            return slot >= 0;
+        }
+
         private int Launch(int slot, uint seed)
         {
             var ball = _ballPool.Count > 0 ? _ballPool.Pop() : new Ball();

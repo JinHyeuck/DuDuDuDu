@@ -51,24 +51,8 @@ namespace OJ.ContentUnlock
         /// <summary>첫 판에서 진 적이 있는가. 시너지 가이드는 이긴 판이 아니라 <b>진 판</b> 뒤에 나온다.</summary>
         public bool Defeated => firstDefeated;
 
-        /// <summary>시작 고기를 줬는가(<see cref="ContentUnlockRules.StarterMeat"/>).</summary>
+        /// <summary>옛 시작 고기 기록. 2026-11 재설계로 고기 축제가 튜토리얼 직후로 돌아와 더는 주지 않는다 — 세이브 왕복을 위해 들고만 있다.</summary>
         private bool starterMeatGranted;
-
-        /// <summary>
-        /// 시작 고기를 한 번만 준다. 이미 판을 해 본 세이브(이 기능 이전)는 주지 않고 기록만 한다.
-        /// 고기 축제가 1스테이지 클리어 뒤로 빠져서, 그 전에는 이것으로 입장료를 낸다.
-        /// </summary>
-        public void GrantStarterMeat()
-        {
-            if (starterMeatGranted)
-                return;
-
-            starterMeatGranted = true;
-            if (LastClearedStage == 0 && !firstRunEnded)
-                OJ.Point.PointManager.Instance?.Add(PointType.Stamina, ContentUnlockRules.StarterMeat);
-
-            GameContainer.SaveService?.SaveAll();
-        }
 
         /// <summary>
         /// 시너지 가이드를 보기 전까지 입장 버튼을 가린다(<see cref="ContentUnlockRules.IsStageEntryHeldForSynergyGuide"/>).
@@ -110,6 +94,29 @@ namespace OJ.ContentUnlock
         public int LastClearedStage =>
             StageProgressManager.Instance != null ? StageProgressManager.Instance.GetLastClearedStageIndex() : 0;
 
+        /// <summary>가진 다이스 중 가장 높은 레벨. 다이스 레벨로 여는 컨텐츠(<c>requiredDiceLevel</c>, 승급)가 본다.</summary>
+        public static int MaxDiceLevel
+        {
+            get
+            {
+                OJ.Dice.DiceLevelManager levels = OJ.Dice.DiceLevelManager.Instance;
+                if (levels == null)
+                    return 0;
+
+                int max = 0;
+                for (int i = 0; i < (int)OJ.DiceType.Max; i++)
+                    max = Math.Max(max, levels.GetLevel((OJ.DiceType)i));
+                return max;
+            }
+        }
+
+        /// <summary>연출(조용한 컨텐츠는 첫 누름)을 이미 봤는가. 조용한 입구의 "새로 열림" 레드닷이 본다.</summary>
+        public bool IsAnnounced(ContentId id)
+        {
+            ApplyBackfillIfNeeded();
+            return announced.Contains(id);
+        }
+
         /// <summary>그 스테이지에서 깬 가장 높은 웨이브. 웨이브로 여는 컨텐츠(<c>requiredWave</c>)가 본다.</summary>
         private static int BestWaveOf(int stage) =>
             StageProgressManager.Instance != null ? StageProgressManager.Instance.GetBestClearedWave(stage) : 0;
@@ -123,7 +130,7 @@ namespace OJ.ContentUnlock
         public bool IsOpen(ContentId id)
         {
             ContentUnlockDefinition definition = GetDefinition(id);
-            return definition == null || ContentUnlockRules.IsOpen(definition, LastClearedStage, BestWaveOf, firstRunEnded);
+            return definition == null || ContentUnlockRules.IsOpen(definition, LastClearedStage, BestWaveOf, firstRunEnded, MaxDiceLevel);
         }
 
         /// <summary>입구를 보이는가. 열렸어도 연출 전이면 숨는다.</summary>
@@ -131,14 +138,14 @@ namespace OJ.ContentUnlock
         {
             ApplyBackfillIfNeeded();
             ContentUnlockDefinition definition = GetDefinition(id);
-            return definition == null || ContentUnlockRules.IsVisible(definition, LastClearedStage, announced, BestWaveOf, firstRunEnded);
+            return definition == null || ContentUnlockRules.IsVisible(definition, LastClearedStage, announced, BestWaveOf, firstRunEnded, MaxDiceLevel);
         }
 
         /// <summary>이번 로비 진입에 보여 줄 연출(가이드 하나에서 끊긴다).</summary>
         public List<ContentUnlockDefinition> GetVisitQueue()
         {
             ApplyBackfillIfNeeded();
-            return ContentUnlockRules.VisitQueue(Definitions, LastClearedStage, announced, BestWaveOf, firstRunEnded);
+            return ContentUnlockRules.VisitQueue(Definitions, LastClearedStage, announced, BestWaveOf, firstRunEnded, MaxDiceLevel);
         }
 
         /// <summary>
@@ -148,7 +155,7 @@ namespace OJ.ContentUnlock
         public bool HasPending()
         {
             ApplyBackfillIfNeeded();
-            return ContentUnlockRules.HasPending(Definitions, LastClearedStage, announced, BestWaveOf, firstRunEnded);
+            return ContentUnlockRules.HasPending(Definitions, LastClearedStage, announced, BestWaveOf, firstRunEnded, MaxDiceLevel);
         }
 
         /// <summary>
@@ -189,7 +196,7 @@ namespace OJ.ContentUnlock
             for (int i = 0; i < definitions.Count; i++)
             {
                 ContentUnlockDefinition d = definitions[i];
-                if (d != null && ContentUnlockRules.IsOpen(d, lastCleared, BestWaveOf, firstRunEnded))
+                if (d != null && ContentUnlockRules.IsOpen(d, lastCleared, BestWaveOf, firstRunEnded, MaxDiceLevel))
                     announced.Add(d.contentId);
             }
         }

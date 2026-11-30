@@ -39,14 +39,16 @@ namespace OJ.Core.Tests
             CollectionAssert.IsEmpty(ContentUnlockRules.Validate(Defaults, 30));
         }
 
-        /// <summary>합의한 순서표(2026-10-29 개정 — 다이스는 튜토리얼 직후, 스테이지 보상은 첫 판 종료, 고기 축제는 1스테이지 클리어, 장비는 2-10). 숫자를 바꾸려면 이 테스트와 Docs 를 같이 고친다.</summary>
+        /// <summary>합의한 순서표(2026-11 재설계 — 튜토리얼 직후 다이스·고기 축제, 첫 판 종료에 클리어 보상, 1스테이지 클리어에 핀볼과 조용한 셋, 장비는 2-10). 숫자를 바꾸려면 이 테스트와 Docs 를 같이 고친다.</summary>
         [TestCase(ContentId.Dice, 0, UnlockPresentation.Guide)]
+        [TestCase(ContentId.MeatFestival, 0, UnlockPresentation.Guide)]
+        [TestCase(ContentId.Promotion, 0, UnlockPresentation.Guide)]
         [TestCase(ContentId.StageReward, 1, UnlockPresentation.Guide)]
-        [TestCase(ContentId.StageStar, 0, UnlockPresentation.Quiet)]
-        [TestCase(ContentId.MeatFestival, 1, UnlockPresentation.Guide)]
+        [TestCase(ContentId.IdleReward, 1, UnlockPresentation.Quiet)]
+        [TestCase(ContentId.StageStar, 1, UnlockPresentation.Quiet)]
+        [TestCase(ContentId.EventMinigame, 1, UnlockPresentation.Quiet)]
+        [TestCase(ContentId.Pinball, 1, UnlockPresentation.Guide)]
         [TestCase(ContentId.Equipment, 2, UnlockPresentation.Guide)]
-        [TestCase(ContentId.IdleReward, 1, UnlockPresentation.Announce)]
-        [TestCase(ContentId.Pinball, 2, UnlockPresentation.Guide)]
         [TestCase(ContentId.Tower, 3, UnlockPresentation.Guide)]
         [TestCase(ContentId.Quest, 3, UnlockPresentation.Announce)]
         [TestCase(ContentId.Sweep, 4, UnlockPresentation.Guide)]
@@ -63,49 +65,51 @@ namespace OJ.Core.Tests
             Assert.AreEqual(presentation, d.presentation, id + " 알리는 방법");
         }
 
-        /// <summary>가이드가 열리는 조건. 다이스는 처음부터, 스테이지 보상은 첫 판 종료, 고기 축제는 1스테이지 클리어, 장비는 2-10.</summary>
+        /// <summary>가이드가 열리는 조건. 다이스·고기 축제는 처음부터, 클리어 보상은 첫 판 종료, 승급은 다이스 Lv5, 장비는 2-10.</summary>
         [Test]
         public void GuideOpeningConditions()
         {
             Assert.AreEqual(0, Get(ContentId.Dice).requiredWave);
             Assert.IsTrue(Get(ContentId.StageReward).requiresRunEnded);
-            Assert.AreEqual(0, Get(ContentId.StageReward).requiredWave);
             Assert.AreEqual(0, Get(ContentId.MeatFestival).requiredWave);
             Assert.IsFalse(Get(ContentId.MeatFestival).requiresRunEnded);
+            Assert.AreEqual(ContentUnlockRules.PromotionGuideDiceLevel, Get(ContentId.Promotion).requiredDiceLevel);
             Assert.AreEqual(10, Get(ContentId.Equipment).requiredWave);
             Assert.AreEqual(2, Get(ContentId.Equipment).requiredWaveStage);
 
-            // 표 순서가 곧 나오는 순서다 — 다이스, 스테이지 보상, 방치 보상(연출), 고기 축제, 장비.
+            // 표 순서가 곧 나오는 순서다 — 다이스 → 고기 축제, 클리어 보상 → 핀볼 → 장비.
             int dice = Defaults.FindIndex(d => d.contentId == ContentId.Dice);
-            int reward = Defaults.FindIndex(d => d.contentId == ContentId.StageReward);
-            int idle = Defaults.FindIndex(d => d.contentId == ContentId.IdleReward);
             int meat = Defaults.FindIndex(d => d.contentId == ContentId.MeatFestival);
+            int reward = Defaults.FindIndex(d => d.contentId == ContentId.StageReward);
+            int pinball = Defaults.FindIndex(d => d.contentId == ContentId.Pinball);
             int equipment = Defaults.FindIndex(d => d.contentId == ContentId.Equipment);
-            Assert.Less(dice, reward);
-            Assert.Less(reward, idle);
-            Assert.Less(idle, meat);
-            Assert.Less(meat, equipment);
+            Assert.Less(dice, meat);
+            Assert.Less(meat, reward);
+            Assert.Less(reward, pinball);
+            Assert.Less(pinball, equipment);
         }
 
-        /// <summary>튜토리얼만 마친 신규 유저: 다이스 가이드 하나뿐이다. 판을 마치기 전에는 아무것도 더 안 열린다.</summary>
+        /// <summary>튜토리얼만 마친 신규 유저: 다이스 가이드 → 고기 축제 가이드. 판을 마치기 전에는 아무것도 더 안 열린다.</summary>
         [Test]
-        public void FreshPlayerGetsOnlyDice()
+        public void FreshPlayerGetsDiceThenMeatFestival()
         {
             var seen = new HashSet<ContentId>();
-            var first = ContentUnlockRules.VisitQueue(Defaults, 0, seen);
-            CollectionAssert.AreEqual(new[] { ContentId.Dice }, Ids(first));
+            CollectionAssert.AreEqual(new[] { ContentId.Dice }, Ids(ContentUnlockRules.VisitQueue(Defaults, 0, seen)));
 
             seen.Add(ContentId.Dice);
+            CollectionAssert.AreEqual(new[] { ContentId.MeatFestival }, Ids(ContentUnlockRules.VisitQueue(Defaults, 0, seen)));
+
+            seen.Add(ContentId.MeatFestival);
             CollectionAssert.IsEmpty(ContentUnlockRules.VisitQueue(Defaults, 0, seen));
         }
 
-        /// <summary>첫 판이 끝나면 몇 웨이브에서 죽었든(0 이든) 스테이지 보상 가이드가 나온다.</summary>
+        /// <summary>첫 판이 끝나면 몇 웨이브에서 죽었든(0 이든) 클리어 보상 가이드가 나온다.</summary>
         [TestCase(0)]
         [TestCase(1)]
         [TestCase(4)]
         public void AnyDeathShowsStageRewardGuide(int bestWave)
         {
-            var seen = new HashSet<ContentId> { ContentId.Dice };
+            var seen = new HashSet<ContentId> { ContentId.Dice, ContentId.MeatFestival };
 
             // 판을 마치기 전에는 웨이브 기록이 없으면 나오지 않는다.
             if (bestWave == 0)
@@ -121,22 +125,38 @@ namespace OJ.Core.Tests
         [Test]
         public void WaveRecordCountsAsFinishedRun()
         {
-            var seen = new HashSet<ContentId> { ContentId.Dice };
+            var seen = new HashSet<ContentId> { ContentId.Dice, ContentId.MeatFestival };
             CollectionAssert.AreEqual(new[] { ContentId.StageReward }, Ids(ContentUnlockRules.VisitQueue(Defaults, 0, seen, W(2), runEnded: false)));
         }
 
-        /// <summary>
-        /// <b>1스테이지를 클리어하기 전에는 몇 웨이브를 깼든 스테이지 보상 말고는 아무것도 안 열린다</b> —
-        /// 고기 축제도, 장비도(2-10). 웨이브로 열리는 것은 2-10 장비 하나뿐이다.
-        /// </summary>
+        /// <summary><b>1스테이지를 클리어하기 전에는 몇 웨이브를 깼든 클리어 보상 말고는 아무것도 안 열린다.</b></summary>
         [Test]
         public void Stage1WavesOpenNothingBeyondStageReward()
         {
             for (int wave = 0; wave <= 30; wave++)
             {
-                var seen = new HashSet<ContentId> { ContentId.Dice, ContentId.StageReward };
+                var seen = new HashSet<ContentId> { ContentId.Dice, ContentId.MeatFestival, ContentId.StageReward };
                 CollectionAssert.IsEmpty(ContentUnlockRules.VisitQueue(Defaults, 0, seen, W(wave), runEnded: true), "웨이브 " + wave);
+                Assert.IsFalse(ContentUnlockRules.IsVisible(Get(ContentId.EventMinigame), 0, seen, W(wave), true), "웨이브 " + wave);
             }
+        }
+
+        /// <summary>1스테이지를 깨면 핀볼 가이드 하나. 방치 보상·별의 축제·이벤트는 연출 없이 바로 보인다.</summary>
+        [Test]
+        public void FirstClearShowsPinballAndQuietEntries()
+        {
+            var seen = new HashSet<ContentId> { ContentId.Dice, ContentId.MeatFestival, ContentId.StageReward };
+            CollectionAssert.AreEqual(new[] { ContentId.Pinball }, Ids(ContentUnlockRules.VisitQueue(Defaults, 1, seen)));
+
+            foreach (ContentId quiet in new[] { ContentId.IdleReward, ContentId.StageStar, ContentId.EventMinigame })
+            {
+                Assert.IsFalse(ContentUnlockRules.IsVisible(Get(quiet), 0, seen), quiet + " 은 클리어 전에 숨는다");
+                Assert.IsTrue(ContentUnlockRules.IsVisible(Get(quiet), 1, seen), quiet + " 은 클리어하면 바로 보인다");
+            }
+
+            // 한 번도 안 지고 깼으면 클리어 보상 가이드가 먼저다.
+            CollectionAssert.AreEqual(new[] { ContentId.StageReward },
+                Ids(ContentUnlockRules.VisitQueue(Defaults, 1, new HashSet<ContentId> { ContentId.Dice, ContentId.MeatFestival })));
         }
 
         /// <summary>장비는 2스테이지 10웨이브(2-10)에서 열린다. 1스테이지를 깼어도 2-9 까지는 닫혀 있다.</summary>
@@ -145,7 +165,7 @@ namespace OJ.Core.Tests
         {
             var seen = new HashSet<ContentId>
             {
-                ContentId.Dice, ContentId.StageReward, ContentId.IdleReward, ContentId.MeatFestival,
+                ContentId.Dice, ContentId.MeatFestival, ContentId.StageReward, ContentId.Pinball,
             };
 
             CollectionAssert.IsEmpty(ContentUnlockRules.VisitQueue(Defaults, 1, seen, W(30, 9), runEnded: true));
@@ -157,25 +177,28 @@ namespace OJ.Core.Tests
             Assert.IsFalse(ContentUnlockRules.IsOpen(Get(ContentId.Equipment), 1, W(0, 0), true));
         }
 
-        /// <summary>1스테이지를 깨면 방치 보상 연출 → 고기 축제 가이드 순서로 나온다(연출이 가이드 앞).</summary>
+        /// <summary>승급 가이드는 스테이지와 무관하게 다이스 하나가 Lv5 에 닿으면 나온다.</summary>
         [Test]
-        public void FirstClearShowsIdleThenMeatFestival()
+        public void PromotionOpensAtDiceLevel5()
         {
-            var seen = new HashSet<ContentId> { ContentId.Dice, ContentId.StageReward };
-            CollectionAssert.AreEqual(new[] { ContentId.IdleReward, ContentId.MeatFestival },
-                Ids(ContentUnlockRules.VisitQueue(Defaults, 1, seen)));
+            var seen = new HashSet<ContentId> { ContentId.Dice, ContentId.MeatFestival };
+            int level = ContentUnlockRules.PromotionGuideDiceLevel;
 
-            CollectionAssert.AreEqual(new[] { ContentId.StageReward },
-                Ids(ContentUnlockRules.VisitQueue(Defaults, 1, new HashSet<ContentId> { ContentId.Dice })));
+            CollectionAssert.IsEmpty(ContentUnlockRules.VisitQueue(Defaults, 0, seen, maxDiceLevel: level - 1));
+            CollectionAssert.AreEqual(new[] { ContentId.Promotion },
+                Ids(ContentUnlockRules.VisitQueue(Defaults, 0, seen, maxDiceLevel: level)));
+
+            // 레벨 조건은 클리어로 대신 채워지지 않는다.
+            Assert.IsFalse(ContentUnlockRules.IsOpen(Get(ContentId.Promotion), 30, null, true, level - 1));
         }
 
-        /// <summary>3클리어: 퀘스트 연출 → 탑 가이드. 탑 가이드가 봉인 연출로 이어지는 이야기다.</summary>
+        /// <summary>3클리어: 퀘스트 연출 → 탑 가이드.</summary>
         [Test]
         public void ThirdClearShowsQuestThenTowerGuide()
         {
             var seen = new HashSet<ContentId>
             {
-                ContentId.Dice, ContentId.MeatFestival, ContentId.IdleReward, ContentId.Equipment, ContentId.Pinball, ContentId.StageReward,
+                ContentId.Dice, ContentId.MeatFestival, ContentId.StageReward, ContentId.Pinball, ContentId.Equipment,
             };
 
             var queue = ContentUnlockRules.VisitQueue(Defaults, 3, seen);
@@ -188,8 +211,8 @@ namespace OJ.Core.Tests
         {
             var seen = new HashSet<ContentId>
             {
-                ContentId.Dice, ContentId.MeatFestival, ContentId.IdleReward, ContentId.Equipment, ContentId.StageReward,
-                ContentId.Pinball, ContentId.Quest, ContentId.Tower,
+                ContentId.Dice, ContentId.MeatFestival, ContentId.StageReward, ContentId.Pinball, ContentId.Equipment,
+                ContentId.Quest, ContentId.Tower,
             };
 
             var queue = ContentUnlockRules.VisitQueue(Defaults, 4, seen);
@@ -200,9 +223,9 @@ namespace OJ.Core.Tests
         [Test]
         public void UnfinishedGuideRepeats()
         {
-            var seen = new HashSet<ContentId> { ContentId.Dice, ContentId.MeatFestival, ContentId.IdleReward, ContentId.StageReward };
+            var seen = new HashSet<ContentId> { ContentId.Dice, ContentId.MeatFestival, ContentId.StageReward };
             var queue = ContentUnlockRules.VisitQueue(Defaults, 2, seen);
-            CollectionAssert.AreEqual(new[] { ContentId.Equipment }, Ids(queue));
+            CollectionAssert.AreEqual(new[] { ContentId.Pinball }, Ids(queue));
         }
 
         /// <summary>첫 판을 지고 나온 뒤 시너지를 한 번도 안 굴렸을 때만 입장 버튼을 가린다.</summary>
@@ -215,18 +238,12 @@ namespace OJ.Core.Tests
             Assert.AreEqual(expected, ContentUnlockRules.IsStageEntryHeldForSynergyGuide(runEnded, open, rerolls));
         }
 
-        /// <summary>시작 고기는 입장료로 여러 판을 할 만큼이다.</summary>
-        [Test]
-        public void StarterMeatCoversSeveralEntries()
-        {
-            Assert.AreEqual(30, ContentUnlockRules.StarterMeat);
-        }
-
         [Test]
         public void QuietIsVisibleAsSoonAsOpen()
         {
             var none = new HashSet<ContentId>();
-            Assert.IsTrue(ContentUnlockRules.IsVisible(Get(ContentId.StageStar), 0, none));
+            Assert.IsFalse(ContentUnlockRules.IsVisible(Get(ContentId.StageStar), 0, none));
+            Assert.IsTrue(ContentUnlockRules.IsVisible(Get(ContentId.StageStar), 1, none));
             Assert.IsFalse(ContentUnlockRules.IsVisible(Get(ContentId.Membership), 3, none));
             Assert.IsTrue(ContentUnlockRules.IsVisible(Get(ContentId.Membership), 4, none));
         }

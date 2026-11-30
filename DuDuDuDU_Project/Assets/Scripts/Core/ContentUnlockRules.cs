@@ -26,6 +26,8 @@ namespace OJ.Core
         SeasonPass,
         Relic,
         Tower,
+        EventMinigame,
+        Promotion,
     }
 
     /// <summary>열렸을 때 유저에게 어떻게 알리는가.</summary>
@@ -70,6 +72,12 @@ namespace OJ.Core
         public int requiredWaveStage = 1;
 
         /// <summary>
+        /// 0 보다 크면 <b>다이스 하나라도 이 레벨에 닿아야</b> 열린다(요구 클리어와 함께 — 둘 다 채워야 한다).
+        /// 승급 가이드처럼 스테이지가 아니라 성장 상태에 걸리는 것.
+        /// </summary>
+        public int requiredDiceLevel;
+
+        /// <summary>
         /// 참이면 <b>첫 판이 끝난 뒤</b>(이겼든 졌든, 몇 웨이브든) 열린다. 스테이지 보상 가이드처럼 "한 번 죽어 봐야 의미가 있는" 것.
         /// 이미 웨이브를 깬 기록이 있는 세이브는 판을 마친 것으로 본다. <see cref="requiredClear"/> 는 그대로 1 이다(통째로 깨도 열린다).
         /// </summary>
@@ -97,8 +105,9 @@ namespace OJ.Core
             ContentId contentId, int requiredClear, UnlockPresentation presentation,
             string displayName, string description,
             string guideTapText = "", string guideDetailText = "", int requiredWave = 0, bool requiresRunEnded = false,
-            int requiredWaveStage = 1)
+            int requiredWaveStage = 1, int requiredDiceLevel = 0)
         {
+            this.requiredDiceLevel = requiredDiceLevel;
             this.requiredWave = requiredWave;
             this.requiredWaveStage = requiredWaveStage;
             this.requiresRunEnded = requiresRunEnded;
@@ -121,11 +130,8 @@ namespace OJ.Core
     /// </summary>
     public static class ContentUnlockRules
     {
-        /// <summary>
-        /// 시작할 때 미리 주는 고기. 고기 축제가 1스테이지 클리어로 뒤로 빠졌으므로(그 전에는 고기를 받을 길이 없다)
-        /// 입장료(<c>StageEntryRules.StaminaCost</c> 5)로 여섯 판을 할 만큼 쥐여 준다.
-        /// </summary>
-        public const int StarterMeat = 30;
+        /// <summary>승급 가이드가 열리는 다이스 레벨(승급 첫 단계 <c>PromotionRules</c> 의 레벨 5).</summary>
+        public const int PromotionGuideDiceLevel = 5;
 
         /// <summary>
         /// 시너지 가이드를 보기 전까지 스테이지 입장 버튼을 가리는가. 첫 판에서 지고 나왔는데(<paramref name="defeated"/>)
@@ -136,9 +142,13 @@ namespace OJ.Core
             return defeated && diceSynergyOpen && diceRerolls <= 0;
         }
 
-        public static bool IsOpen(ContentUnlockDefinition definition, int lastClearedStage, Func<int, int> bestWaveOf = null, bool runEnded = false)
+        public static bool IsOpen(ContentUnlockDefinition definition, int lastClearedStage, Func<int, int> bestWaveOf = null, bool runEnded = false,
+            int maxDiceLevel = 0)
         {
             if (definition == null)
+                return false;
+
+            if (definition.requiredDiceLevel > 0 && maxDiceLevel < definition.requiredDiceLevel)
                 return false;
 
             if (lastClearedStage >= definition.requiredClear)
@@ -163,9 +173,9 @@ namespace OJ.Core
         /// </summary>
         public static bool IsVisible(
             ContentUnlockDefinition definition, int lastClearedStage, ICollection<ContentId> announced, Func<int, int> bestWaveOf = null,
-            bool runEnded = false)
+            bool runEnded = false, int maxDiceLevel = 0)
         {
-            if (!IsOpen(definition, lastClearedStage, bestWaveOf, runEnded))
+            if (!IsOpen(definition, lastClearedStage, bestWaveOf, runEnded, maxDiceLevel))
                 return false;
 
             return definition.presentation == UnlockPresentation.Quiet || announced.Contains(definition.contentId);
@@ -174,9 +184,9 @@ namespace OJ.Core
         /// <summary>열렸는데 연출을 아직 안 본 것이 있는가.</summary>
         public static bool HasPending(
             IReadOnlyList<ContentUnlockDefinition> definitions, int lastClearedStage, ICollection<ContentId> announced, Func<int, int> bestWaveOf = null,
-            bool runEnded = false)
+            bool runEnded = false, int maxDiceLevel = 0)
         {
-            return VisitQueue(definitions, lastClearedStage, announced, bestWaveOf, runEnded).Count > 0;
+            return VisitQueue(definitions, lastClearedStage, announced, bestWaveOf, runEnded, maxDiceLevel).Count > 0;
         }
 
         /// <summary>
@@ -188,7 +198,7 @@ namespace OJ.Core
         /// </summary>
         public static List<ContentUnlockDefinition> VisitQueue(
             IReadOnlyList<ContentUnlockDefinition> definitions, int lastClearedStage, ICollection<ContentId> announced,
-            Func<int, int> bestWaveOf = null, bool runEnded = false)
+            Func<int, int> bestWaveOf = null, bool runEnded = false, int maxDiceLevel = 0)
         {
             var queue = new List<ContentUnlockDefinition>();
             if (definitions == null)
@@ -200,7 +210,7 @@ namespace OJ.Core
                 if (d == null || d.presentation == UnlockPresentation.Quiet)
                     continue;
 
-                if (!IsOpen(d, lastClearedStage, bestWaveOf, runEnded) || announced.Contains(d.contentId))
+                if (!IsOpen(d, lastClearedStage, bestWaveOf, runEnded, maxDiceLevel) || announced.Contains(d.contentId))
                     continue;
 
                 queue.Add(d);
@@ -298,6 +308,9 @@ namespace OJ.Core
                 if (d.requiresRunEnded && d.requiredClear < 1)
                     problems.Add(at + ": 판 종료 조건이 있는데 요구 클리어가 0 이다 — 처음부터 열려 있어 조건이 뜻이 없다.");
 
+                if (d.requiredDiceLevel < 0)
+                    problems.Add(at + ": 요구 다이스 레벨이 음수다.");
+
                 if (d.requiredClear < 0)
                     problems.Add(at + ": 요구 클리어가 음수다.");
                 else if (stageCount > 0 && d.requiredClear > stageCount)
@@ -331,29 +344,41 @@ namespace OJ.Core
         {
             return new List<ContentUnlockDefinition>
             {
-                // 0클리어 — 튜토리얼 직후는 다이스 강화 가이드 하나뿐이다(예전 고기 축제 자리).
-                new ContentUnlockDefinition(ContentId.StageStar, 0, UnlockPresentation.Quiet,
-                    "별의 축제", "별을 모으면 보상을 받아요."),
+                // 0클리어 — 튜토리얼 직후 다이스 강화 가이드 → 고기 축제 가이드 → 입장 유도(2026-11 재설계).
                 new ContentUnlockDefinition(ContentId.Dice, 0, UnlockPresentation.Guide,
                     "다이스", "다이스를 강화하면\n전투에서 더 강해져요.",
                     "다이스가 열렸어요!\n강화해 봐요.",
                     "여기서 다이스를 강화하고\n새 다이스를 열 수 있어요."),
+                new ContentUnlockDefinition(ContentId.MeatFestival, 0, UnlockPresentation.Guide,
+                    "고기 축제", "시간이 지나면 고기가 구워져요.\n눌러서 받아요!",
+                    "고기가 구워졌어요! 눌러 보세요.",
+                    "고기는 시간이 지나면 쌓여요.\n가득 차기 전에 받아 가요."),
+
+                // 다이스 하나가 Lv5 가 되면(승급 첫 단계) 승급 가이드. 스테이지와 무관해 요구 클리어 0 줄에 둔다.
+                new ContentUnlockDefinition(ContentId.Promotion, 0, UnlockPresentation.Guide,
+                    "다이스 승급", "Lv5 가 된 다이스는\n승급 미션으로 더 강해져요.",
+                    "다이스가 Lv5 가 됐어요!\n승급을 확인해 봐요.",
+                    "다이스 정보에서 승급 미션을 등록하고\n채우면 다이스가 한 단계 강해져요.",
+                    requiredDiceLevel: PromotionGuideDiceLevel),
 
                 // 1스테이지 — <b>이 순서가 곧 나오는 순서다</b>(표 순서 = VisitQueue 순서).
-                // 첫 판이 끝난 뒤(몇 웨이브에서 죽었든) 스테이지 보상 가이드가 나오고, 시너지 가이드가 이어진다(표 밖, 디렉터가 건다).
-                // 고기 축제는 1스테이지를 <b>클리어</b>해야 나온다 — 그 전 고기는 시작할 때 미리 준 30개로 쓴다.
-                // 연출(방치 보상)을 가이드(고기 축제)보다 앞에 둔다. 장비는 2스테이지 10웨이브라 요구 클리어 2 줄에 있다.
+                // 첫 판이 끝난 뒤(몇 웨이브에서 죽었든) 클리어 보상 가이드가 나오고, 진 판이면 시너지 가이드가 이어진다(표 밖, 디렉터가 건다).
+                // 1스테이지를 깨면 핀볼 가이드(첫 판은 대박까지 고정, 킹 썬더 지급). 방치 보상·별의 축제·이벤트는 입구만 보이고 레드닷.
                 new ContentUnlockDefinition(ContentId.StageReward, 1, UnlockPresentation.Guide,
                     "클리어 보상", "웨이브를 깰수록\n보상을 받아요.",
                     "웨이브를 깨면 보상을 받아요!\n눌러서 확인해 봐요.",
                     "웨이브를 많이 깰수록\n더 좋은 보상이 열려요.",
                     requiresRunEnded: true),
-                new ContentUnlockDefinition(ContentId.IdleReward, 1, UnlockPresentation.Announce,
+                new ContentUnlockDefinition(ContentId.IdleReward, 1, UnlockPresentation.Quiet,
                     "방치 보상", "게임을 꺼 둬도 보상이 쌓여요.\n자주 받으러 와요!"),
-                new ContentUnlockDefinition(ContentId.MeatFestival, 1, UnlockPresentation.Guide,
-                    "고기 축제", "시간이 지나면 고기가 구워져요.\n눌러서 받아요!",
-                    "고기가 구워졌어요! 눌러 보세요.",
-                    "고기는 시간이 지나면 쌓여요.\n가득 차기 전에 받아 가요."),
+                new ContentUnlockDefinition(ContentId.StageStar, 1, UnlockPresentation.Quiet,
+                    "별의 축제", "별을 모으면 보상을 받아요."),
+                new ContentUnlockDefinition(ContentId.EventMinigame, 1, UnlockPresentation.Quiet,
+                    "이벤트", "핀볼에서 모은 재화로\n이벤트를 즐겨요."),
+                new ContentUnlockDefinition(ContentId.Pinball, 1, UnlockPresentation.Guide,
+                    "핀볼", "티켓으로 핀볼을 굴려\n고기와 보상을 받아요.",
+                    "핀볼이 열렸어요! 눌러 보세요.",
+                    "티켓으로 공을 쏘면\n맞힌 핀만큼 보상을 받아요."),
 
                 // 2클리어 — 장비는 2스테이지 10웨이브(2-10)를 깨도 열린다. 무기를 눌러 강화해 보는 데까지 간다.
                 new ContentUnlockDefinition(ContentId.Equipment, 2, UnlockPresentation.Guide,
@@ -361,19 +386,15 @@ namespace OJ.Core
                     "2스테이지 10웨이브를 넘었어요!\n장비가 열렸어요. 눌러 보세요.",
                     "골드로 장비를 강화하면\n모든 다이스의 공격력이 올라요.",
                     requiredWave: 10, requiredWaveStage: 2),
-                new ContentUnlockDefinition(ContentId.Pinball, 2, UnlockPresentation.Guide,
-                    "핀볼", "티켓으로 핀볼을 굴려\n고기와 보상을 받아요.",
-                    "핀볼이 열렸어요! 눌러 보세요.",
-                    "티켓으로 공을 쏘면\n맞힌 핀만큼 보상을 받아요."),
 
-                // 3클리어 — 킹 썬더가 열리는 스테이지. 클리어 직후 아랫줄이 봉인되고(TowerSealDirector)
-                // 탑 1층을 깨야 풀린다. 연출(퀘스트)을 가이드(탑)보다 앞에 둔다.
+                // 3클리어 — 클리어 직후 아랫줄이 봉인되고(TowerSealDirector) 탑 1층을 깨야 풀린다.
+                // 탑 가이드는 진행 방식만 말한다(킹 썬더는 핀볼 가이드가 이미 줬다). 연출(퀘스트)을 가이드(탑)보다 앞에 둔다.
                 new ContentUnlockDefinition(ContentId.Quest, 3, UnlockPresentation.Announce,
                     "퀘스트", "미션을 깨고 보상을 받아요."),
                 new ContentUnlockDefinition(ContentId.Tower, 3, UnlockPresentation.Guide,
-                    "무한의 탑", "층을 올라 킹 다이스를 얻어요.\n봉인된 아랫줄도 탑에서 풀어요.",
+                    "무한의 탑", "층을 하나씩 올라\n보상을 받아요.",
                     "무한의 탑이 열렸어요! 눌러 보세요.",
-                    "1층을 깨면 봉인이 풀려요.\n층을 깰수록 보상이 커지고,\n정해진 층에서 킹 다이스가 열려요."),
+                    "층을 골라 도전하고, 깨면 다음 층이 열려요.\n1층을 깨면 봉인된 아랫줄이 풀리고,\n층을 깰수록 보상이 커져요."),
 
                 // 4클리어
                 new ContentUnlockDefinition(ContentId.Membership, 4, UnlockPresentation.Quiet,

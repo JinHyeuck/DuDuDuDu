@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using OJ.Core;
+using OJ.EventMinigame;
 using OJ.IdleReward;
 using OJ.Lobby;
 using OJ.Mission;
@@ -13,6 +14,7 @@ using OJ.Stage;
 using OJ.StageReward;
 using OJ.StageStar;
 using OJ.Tower;
+using OJ.UI;
 
 namespace OJ.ContentUnlock
 {
@@ -49,6 +51,7 @@ namespace OJ.ContentUnlock
             { ContentId.Membership, typeof(UIMembershipLobbyButton) },
             { ContentId.SeasonPass, typeof(UISeasonPassLobbyButton) },
             { ContentId.Tower, typeof(UITowerEntryButton) },
+            { ContentId.EventMinigame, typeof(UIEventMinigameLobbyButton) },
         };
 
         /// <summary>탭 → 컨텐츠. 홈은 언제나 열려 있다.</summary>
@@ -66,6 +69,13 @@ namespace OJ.ContentUnlock
 
         private static bool TabOf(ContentId id, out LobbyTab tab)
         {
+            // 승급은 자기 입구가 없다 — 다이스 탭 안(다이스 정보)에 있으므로 가이드는 다이스 탭을 가리킨다.
+            if (id == ContentId.Promotion)
+            {
+                tab = LobbyTab.Bullet;
+                return true;
+            }
+
             foreach (LobbyTab candidate in (LobbyTab[])Enum.GetValues(typeof(LobbyTab)))
             {
                 if (TryGetContentOfTab(candidate, out ContentId mapped) && mapped == id)
@@ -81,6 +91,9 @@ namespace OJ.ContentUnlock
 
         private readonly Dictionary<ContentId, GameObject> entries = new Dictionary<ContentId, GameObject>();
         private readonly Dictionary<LobbyTab, LobbyBottomBtn> tabs = new Dictionary<LobbyTab, LobbyBottomBtn>();
+
+        /// <summary>조용한(Quiet) 입구의 "새로 열림" 레드닷. 처음 누를 때까지 뜬다.</summary>
+        private readonly Dictionary<ContentId, GameObject> newDots = new Dictionary<ContentId, GameObject>();
 
         /// <summary>이번 진입에서 연출이 꺼내 보인 것. 연출을 다 보기 전에도 눌러야 하므로(가이드) 따로 든다.</summary>
         private readonly HashSet<ContentId> revealed = new HashSet<ContentId>();
@@ -118,6 +131,12 @@ namespace OJ.ContentUnlock
                 }
 
                 entries[pair.Key] = ((Component)found[0]).gameObject;
+
+                // 조용한 입구는 연출이 없으니 첫 누름을 "봤다" 로 적는다(새로 열림 레드닷을 끈다).
+                ContentId id = pair.Key;
+                Button button = entries[id].GetComponentInChildren<Button>(true);
+                if (button != null)
+                    button.onClick.AddListener(() => OnEntryClicked(id));
             }
 
             foreach (LobbyBottomBtn button in FindObjectsByType<LobbyBottomBtn>(FindObjectsInactive.Include, FindObjectsSortMode.None))
@@ -146,6 +165,44 @@ namespace OJ.ContentUnlock
                 if (pair.Value != null && TryGetContentOfTab(pair.Key, out ContentId id))
                     pair.Value.SetLocked(!IsAccessible(id));
             }
+
+            ApplyNewDots(manager);
+        }
+
+        /// <summary>
+        /// 조용한 입구는 가이드 없이 나타나므로, 열렸는데 아직 한 번도 안 눌렀으면 레드닷을 띄워 "새로 생겼다" 를 알린다
+        /// (2026-11 재설계: 방치 보상·별의 축제·이벤트 …). 입구 자신의 레드닷(받을 것 있음)과는 따로다.
+        /// </summary>
+        private void ApplyNewDots(ContentUnlockManager manager)
+        {
+            foreach (KeyValuePair<ContentId, GameObject> pair in entries)
+            {
+                if (pair.Value == null)
+                    continue;
+
+                ContentUnlockDefinition d = manager.GetDefinition(pair.Key);
+                bool show = d != null && d.presentation == UnlockPresentation.Quiet
+                    && pair.Value.activeSelf && !manager.IsAnnounced(pair.Key);
+
+                newDots.TryGetValue(pair.Key, out GameObject dot);
+                UpgradeRedDot.Set(ref dot, pair.Value.transform, show, 40f, new Vector2(-22f, -22f));
+                if (dot != null)
+                    newDots[pair.Key] = dot;
+            }
+        }
+
+        private void OnEntryClicked(ContentId id)
+        {
+            ContentUnlockManager manager = ContentUnlockManager.Instance;
+            if (manager == null || manager.IsAnnounced(id))
+                return;
+
+            ContentUnlockDefinition d = manager.GetDefinition(id);
+            if (d == null || d.presentation != UnlockPresentation.Quiet || !manager.IsOpen(id))
+                return;
+
+            // MarkAnnounced 가 OnChanged 를 울려 Apply 가 레드닷을 끈다.
+            manager.MarkAnnounced(id);
         }
 
         /// <summary>눌러도 되는가 — 보이거나, 이번 진입의 연출이 꺼내 놓았거나.</summary>
