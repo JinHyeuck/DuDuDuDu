@@ -14,14 +14,20 @@ namespace OJ.EventMinigame
     /// 위 = 누적 거리·다음 목표 진행 띠, 가운데 = <b>강 위의 보트</b>(오른쪽 끝에 다음 상자·다음 보상 거리 표식),
     /// 아래 = <b>반원 룰렛</b>(가운데 둥근 돌리기 버튼, 위 꼭짓점의 바늘, 오른쪽 배율·왼쪽 보상 버튼).
     /// 룰렛은 결과가 이미 정해진 뒤 바퀴가 돌아 그 칸에서 멈추는 연출이고, 무료 칸이 나오면 같은 배율로 한 번 더 돈다.
+    /// 칸에 멈추면 보트 위에 "전력 질주! N m"가 뜨고, 보트가 물보라를 일으키며 앞으로 나아간다(레퍼런스 영상):
+    /// 둑의 나무·바위와 물결이 왼쪽으로 흐르고, 그동안 누적 거리는 오르고 표식의 남은 거리는 1m씩 줄어든다.
     /// 큰 마일스톤은 3택1 상자라 선택 창으로 연다(회차가 끝나면 첫 묶음이 자동 지급된다).
     /// 그림이 없어 원·둥근 상자를 색으로 칠한 임시 모습이다.
     /// </summary>
     public sealed class UIRaftingPage : UIEventMinigameDialog
     {
         private const float SpinSeconds = 1.4f;
-        private const float HoldSeconds = 0.5f;
-        private const float GainSeconds = 1.1f;
+        private const float HoldSeconds = 0.45f;
+        private const float GainFadeSeconds = 0.35f;
+        private const float SplashSeconds = 0.55f;
+        private const float SceneSpan = 1240f;
+        private const float FarParallax = 0.55f;
+        private const float NearParallax = 1.3f;
         private const int SpinTurns = 2;
         private const float TrackWidth = 880f;
         private const float SegmentAngle = 360f / RaftingRules.CellCount;
@@ -46,6 +52,9 @@ namespace OJ.EventMinigame
         [SerializeField] private RectTransform trackBoat;
         [SerializeField] private RectTransform boat;
         [SerializeField] private RectTransform[] waves;
+        [SerializeField] private RectTransform[] sceneryFar;
+        [SerializeField] private RectTransform[] sceneryNear;
+        [SerializeField] private Image[] splashes;
         [SerializeField] private GameObject chestMarker;
         [SerializeField] private TMP_Text chestMarkerText;
         [SerializeField] private GameObject rewardMarker;
@@ -68,9 +77,16 @@ namespace OJ.EventMinigame
         private int multiplierIndex;
         private int choiceRow = -1;
 
-        // 룰렛 연출
+        private enum Phase
+        {
+            Spin,
+            Hold,
+            Dash,
+        }
+
+        // 룰렛 연출: 돌기 → 멈춤(전력 질주 글자) → 질주(배경이 흐르고 거리가 오른다) → 다음 칸 또는 끝
         private bool animating;
-        private bool holding;
+        private Phase phase;
         private RaftingSpinResult animResult;
         private int animStep;
         private float animTime;
@@ -82,10 +98,22 @@ namespace OJ.EventMinigame
         // 돌리는 동안 아직 화면에 안 올린 거리. 매니저는 돌리는 순간 거리를 다 더하지만, 화면은 칸에 멈출 때마다 올린다.
         private long unshownMeters;
 
-        // 강물·보트
-        private float waveSpeed;
+        // 질주: 이번 칸 거리, 질주가 끝난 뒤 남을 미표시 거리, 길이와 배경이 흐를 총 거리
+        private long stepMeters;
+        private long unshownAfterStep;
+        private float dashSeconds;
+        private float dashScroll;
+        private float dashScrolled;
+        private float dashLean;
+        private float splashTimer;
+        private int splashNext;
+        private Vector2[] splashVelocity;
+        private float[] splashLife;
+
+        // 강물·보트·글자
         private float bobTime;
-        private float gainTimer;
+        private float gainAge;
+        private float gainFade = -1f;
 
         protected override EventKind Kind
         {
@@ -112,11 +140,13 @@ namespace OJ.EventMinigame
         protected override void OnOpened()
         {
             animating = false;
-            holding = false;
+            phase = Phase.Spin;
             highlight = -1;
             unshownMeters = 0;
-            gainTimer = 0f;
+            dashLean = 0f;
+            gainFade = -1f;
             gainText.gameObject.SetActive(false);
+            HideSplashes();
             choicePanel.SetActive(false);
             SetStatus(string.Empty);
             RefreshPlay();
@@ -168,7 +198,7 @@ namespace OJ.EventMinigame
         /// <summary>바퀴가 지금 각도에서 <see cref="SpinTurns"/> 바퀴 넘게 돌아 이번 칸의 가운데가 바늘(위) 아래에 오게 한다.</summary>
         private void BeginStep()
         {
-            holding = false;
+            phase = Phase.Spin;
             animTime = 0f;
             highlight = -1;
             PaintSegments();
@@ -183,32 +213,92 @@ namespace OJ.EventMinigame
         protected override void OnFrame()
         {
             float dt = Time.unscaledDeltaTime;
+
+            if (animating && animResult != null)
+                StepAnimation(dt);
+
             AnimateRiver(dt);
+        }
 
-            if (!animating || animResult == null)
-                return;
-
+        private void StepAnimation(float dt)
+        {
             animTime += dt;
 
-            if (!holding)
+            switch (phase)
             {
-                // 감속하며 멈춘다(3차 이즈아웃).
-                float t = Mathf.Clamp01(animTime / SpinSeconds);
-                float eased = 1f - Mathf.Pow(1f - t, 3f);
-                SetWheelAngle(Mathf.Lerp(startAngle, targetAngle, eased));
-                waveSpeed = Mathf.Lerp(900f, 60f, eased);
+                case Phase.Spin:
+                {
+                    // 감속하며 멈춘다(3차 이즈아웃).
+                    float t = Mathf.Clamp01(animTime / SpinSeconds);
+                    float eased = 1f - Mathf.Pow(1f - t, 3f);
+                    SetWheelAngle(Mathf.Lerp(startAngle, targetAngle, eased));
 
-                if (t < 1f)
+                    if (t >= 1f)
+                    {
+                        phase = Phase.Hold;
+                        animTime = 0f;
+                        Land(animResult.Cells[animStep]);
+                    }
+
+                    return;
+                }
+
+                case Phase.Hold:
+                    if (animTime >= HoldSeconds)
+                    {
+                        phase = Phase.Dash;
+                        animTime = 0f;
+                        dashScrolled = 0f;
+                        splashTimer = 0f;
+                    }
+
                     return;
 
-                holding = true;
-                animTime = 0f;
-                Land(animResult.Cells[animStep]);
-                return;
+                default:
+                    Dash();
+                    return;
+            }
+        }
+
+        /// <summary>
+        /// 질주: 배경이 부드럽게 출발했다 멈추며 왼쪽으로 흐르고, 화면의 거리는 같은 곡선으로 1m씩 오른다.
+        /// 보트는 앞을 들고 물보라를 뒤로 뿜는다.
+        /// </summary>
+        private void Dash()
+        {
+            float t = Mathf.Clamp01(animTime / dashSeconds);
+            float eased = t * t * (3f - 2f * t);
+
+            float scrolled = dashScroll * eased;
+            ScrollScenery(scrolled - dashScrolled);
+            dashScrolled = scrolled;
+
+            // 앞을 든 각도: 빨리 들고 끝에서 내린다.
+            dashLean = Mathf.Clamp01(t * 5f) * Mathf.Clamp01((1f - t) * 4f);
+
+            if (t < 0.85f)
+            {
+                splashTimer -= Time.unscaledDeltaTime;
+                if (splashTimer <= 0f)
+                {
+                    SpawnSplash();
+                    splashTimer = 0.04f;
+                }
             }
 
-            if (animTime < HoldSeconds)
+            long shown = unshownAfterStep + (long)Mathf.Round(stepMeters * (1f - eased));
+            if (shown != unshownMeters)
+            {
+                unshownMeters = shown;
+                RefreshPlay();
+            }
+
+            if (t < 1f)
                 return;
+
+            dashLean = 0f;
+            unshownMeters = unshownAfterStep;
+            gainFade = GainFadeSeconds;
 
             animStep++;
             if (animStep < animResult.Cells.Count)
@@ -220,53 +310,143 @@ namespace OJ.EventMinigame
             FinishAnimation();
         }
 
-        /// <summary>칸에 멈춘 순간: 칸을 밝히고 보트 위에 이번에 간 거리를 띄운다.</summary>
+        /// <summary>칸에 멈춘 순간: 칸을 밝히고 보트 위에 "전력 질주! N m"를 띄운다. 거리는 질주하며 오른다.</summary>
         private void Land(int cell)
         {
             highlight = cell;
             PaintSegments();
 
-            long meters = (long)RaftingRules.CellDistance[cell] * animResult.Multiplier;
-            string gain = "+" + EventMinigameText.Number(meters) + "m";
-            gainText.text = RaftingRules.IsFreeCell(cell) ? "무료! " + gain : gain;
+            int baseMeters = RaftingRules.CellDistance[cell];
+            stepMeters = (long)baseMeters * animResult.Multiplier;
+            unshownAfterStep = System.Math.Max(0L, unshownMeters - stepMeters);
+
+            // 칸이 길수록 오래, 멀리 흐른다(1m 약 0.85초 ~ 20m 1.6초). 배율은 칸 길이를 바꾸지 않는다.
+            dashSeconds = 0.8f + 0.04f * baseMeters;
+            dashScroll = 260f + 55f * baseMeters;
+
+            string meters = EventMinigameText.Number(stepMeters) + "m";
+            gainText.text = RaftingRules.IsFreeCell(cell) ? "무료 질주!\n" + meters : "전력 질주!\n" + meters;
             gainText.color = RaftingRules.IsFreeCell(cell) ? SegmentFree : Color.white;
             gainText.gameObject.SetActive(true);
-            gainTimer = GainSeconds;
+            gainAge = 0f;
+            gainFade = -1f;
+        }
 
-            unshownMeters = System.Math.Max(0L, unshownMeters - meters);
-            RefreshPlay();
+        /// <summary>둑의 나무·바위와 물결을 왼쪽으로 민다. 먼 둑은 느리게, 가까운 둑은 빠르게(원근).</summary>
+        private void ScrollScenery(float delta)
+        {
+            Scroll(sceneryFar, delta * FarParallax);
+            Scroll(sceneryNear, delta * NearParallax);
+            Scroll(waves, delta);
+        }
+
+        private static void Scroll(RectTransform[] items, float delta)
+        {
+            if (items == null)
+                return;
+
+            // 화면 밖으로 나가면 오른쪽 끝으로 돌린다.
+            for (int i = 0; i < items.Length; i++)
+            {
+                Vector2 position = items[i].anchoredPosition;
+                position.x -= delta;
+                while (position.x < -SceneSpan / 2f)
+                    position.x += SceneSpan;
+                items[i].anchoredPosition = position;
+            }
+        }
+
+        private void SpawnSplash()
+        {
+            if (splashes == null || splashes.Length == 0)
+                return;
+
+            if (splashLife == null || splashLife.Length != splashes.Length)
+            {
+                splashLife = new float[splashes.Length];
+                splashVelocity = new Vector2[splashes.Length];
+            }
+
+            int index = splashNext % splashes.Length;
+            splashNext++;
+
+            Image splash = splashes[index];
+            float size = Random.Range(22f, 48f);
+            splash.rectTransform.sizeDelta = new Vector2(size, size);
+            splash.rectTransform.anchoredPosition = boat.anchoredPosition + new Vector2(-150f + Random.Range(-10f, 10f), -70f);
+            splash.gameObject.SetActive(true);
+            splashVelocity[index] = new Vector2(Random.Range(-560f, -260f), Random.Range(160f, 420f));
+            splashLife[index] = SplashSeconds;
+        }
+
+        private void HideSplashes()
+        {
+            if (splashes == null)
+                return;
+
+            for (int i = 0; i < splashes.Length; i++)
+                splashes[i].gameObject.SetActive(false);
         }
 
         private void AnimateRiver(float dt)
         {
-            if (!animating)
-                waveSpeed = Mathf.MoveTowards(waveSpeed, 60f, 900f * dt);
-
-            // 물결이 왼쪽으로 흘러 보트가 앞으로 나아가 보인다. 화면 밖으로 나가면 오른쪽 끝으로 돌린다.
-            for (int i = 0; i < waves.Length; i++)
-            {
-                Vector2 position = waves[i].anchoredPosition;
-                position.x -= waveSpeed * dt;
-                if (position.x < -WaveSpan / 2f)
-                    position.x += WaveSpan;
-                waves[i].anchoredPosition = position;
-            }
+            // 평소엔 물결만 천천히 흐른다(질주 중에는 ScrollScenery 가 더 민다).
+            Scroll(waves, 60f * dt);
 
             bobTime += dt;
-            boat.anchoredPosition = new Vector2(BoatX, BoatY + Mathf.Sin(bobTime * 2.4f) * 6f);
-            boat.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(bobTime * 1.7f) * 2f);
+            float bob = Mathf.Sin(bobTime * (dashLean > 0f ? 6f : 2.4f)) * 6f;
+            boat.anchoredPosition = new Vector2(BoatX + dashLean * 36f, BoatY + bob + dashLean * 10f);
+            boat.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(bobTime * 1.7f) * 2f + dashLean * 8f);
 
-            if (gainTimer > 0f)
+            if (splashLife != null)
             {
-                gainTimer -= dt;
-                float k = 1f - Mathf.Clamp01(gainTimer / GainSeconds);
-                gainText.rectTransform.anchoredPosition = new Vector2(BoatX, BoatY + 150f + k * 60f);
-                Color c = gainText.color;
-                c.a = k < 0.7f ? 1f : 1f - (k - 0.7f) / 0.3f;
-                gainText.color = c;
-                if (gainTimer <= 0f)
-                    gainText.gameObject.SetActive(false);
+                for (int i = 0; i < splashes.Length; i++)
+                {
+                    if (splashLife[i] <= 0f)
+                        continue;
+
+                    splashLife[i] -= dt;
+                    if (splashLife[i] <= 0f)
+                    {
+                        splashes[i].gameObject.SetActive(false);
+                        continue;
+                    }
+
+                    splashVelocity[i].y -= 1400f * dt;
+                    RectTransform rect = splashes[i].rectTransform;
+                    rect.anchoredPosition += splashVelocity[i] * dt;
+                    float k = splashLife[i] / SplashSeconds;
+                    rect.localScale = Vector3.one * (0.5f + 0.5f * k);
+                    splashes[i].color = new Color(1f, 1f, 1f, 0.9f * k);
+                }
             }
+
+            if (!gainText.gameObject.activeSelf)
+                return;
+
+            // 보트를 따라다니며 처음엔 크게 튀어나온다. 질주가 끝나면 떠오르며 사라진다.
+            gainAge += dt;
+            float pop = gainAge < 0.18f ? Mathf.Lerp(1.5f, 1f, gainAge / 0.18f) : 1f;
+            gainText.rectTransform.localScale = Vector3.one * pop;
+
+            float alpha = 1f;
+            float rise = 0f;
+            if (gainFade >= 0f)
+            {
+                gainFade -= dt;
+                alpha = Mathf.Clamp01(gainFade / GainFadeSeconds);
+                rise = (1f - alpha) * 40f;
+                if (gainFade <= 0f)
+                {
+                    gainText.gameObject.SetActive(false);
+                    return;
+                }
+            }
+
+            gainText.rectTransform.anchoredPosition = boat.anchoredPosition + new Vector2(0f, 175f + rise);
+            Color c = gainText.color;
+            c.a = alpha;
+            gainText.color = c;
         }
 
         private void SetWheelAngle(float angle)
@@ -279,7 +459,7 @@ namespace OJ.EventMinigame
         {
             RaftingSpinResult result = animResult;
             animating = false;
-            holding = false;
+            phase = Phase.Spin;
             animResult = null;
             unshownMeters = 0;
 
@@ -551,6 +731,91 @@ namespace OJ.EventMinigame
             return root;
         }
 
+        /// <summary>강 위쪽 둑의 나무·덤불·바위·깃대 8개(간격 155 = 한 바퀴 <see cref="SceneSpan"/>). 진행 띠 밑으로 넘지 않게 잘라 낸다.</summary>
+        private static RectTransform[] BakeFarScenery(Transform parent)
+        {
+            GameObject root = UIMissionUIFactory.CreateRect("SceneryFar", parent);
+            UIMissionUIFactory.SetRect(root.GetComponent<RectTransform>(), new Vector2(1080f, 92f), new Vector2(0f, RiverY + RiverHeight / 2f));
+            root.AddComponent<RectMask2D>();
+
+            Color trunk = UIMissionUIFactory.Hex(0x7a4b2a);
+            Color leafDark = UIMissionUIFactory.Hex(0x2f7a2c);
+            Color leafLight = UIMissionUIFactory.Hex(0x7fd06a);
+            Color rock = UIMissionUIFactory.Hex(0x9aa0ae);
+
+            var items = new RectTransform[8];
+            for (int i = 0; i < items.Length; i++)
+            {
+                GameObject item = UIMissionUIFactory.CreateRect("Far" + i, root.transform);
+                UIMissionUIFactory.SetRect(item.GetComponent<RectTransform>(), new Vector2(120f, 92f), new Vector2(-SceneSpan / 2f + 70f + i * 155f, 0f));
+                switch (i % 4)
+                {
+                    case 0: // 나무
+                        Image stem = UIMissionUIFactory.CreateImage("Trunk", item.transform, trunk);
+                        UIMissionUIFactory.SetRect(stem.rectTransform, new Vector2(14f, 30f), new Vector2(0f, 4f));
+                        Circle(item.transform, "Leaf", 46f, new Vector2(0f, 22f), leafDark);
+                        break;
+                    case 1: // 덤불
+                        Circle(item.transform, "Bush", 56f, new Vector2(-16f, 4f), leafLight);
+                        Circle(item.transform, "Bush2", 44f, new Vector2(20f, 0f), leafLight);
+                        break;
+                    case 2: // 바위
+                        Circle(item.transform, "Rock", 44f, new Vector2(-6f, 4f), rock);
+                        Circle(item.transform, "Rock2", 28f, new Vector2(20f, 0f), UIMissionUIFactory.Hex(0x7c8191));
+                        break;
+                    default: // 깃대
+                        Image pole = UIMissionUIFactory.CreateImage("Pole", item.transform, UIMissionUIFactory.Hex(0xeeeeee));
+                        UIMissionUIFactory.SetRect(pole.rectTransform, new Vector2(6f, 64f), new Vector2(0f, 10f));
+                        Image flag = UIMissionUIFactory.CreateImage("Flag", item.transform, UIMissionUIFactory.Hex(0xe0485a));
+                        UIMissionUIFactory.SetRect(flag.rectTransform, new Vector2(30f, 20f), new Vector2(16f, 32f));
+                        break;
+                }
+
+                foreach (Image image in item.GetComponentsInChildren<Image>())
+                    image.raycastTarget = false;
+                items[i] = item.GetComponent<RectTransform>();
+            }
+
+            return items;
+        }
+
+        /// <summary>강 아래쪽 둑의 바위·갈대 8개. 가까워서 질주 때 가장 빨리 흐른다.</summary>
+        private static RectTransform[] BakeNearScenery(Transform parent)
+        {
+            GameObject root = UIMissionUIFactory.CreateRect("SceneryNear", parent);
+            UIMissionUIFactory.SetRect(root.GetComponent<RectTransform>(), new Vector2(1080f, 110f), new Vector2(0f, RiverY - RiverHeight / 2f - 10f));
+            root.AddComponent<RectMask2D>();
+
+            Color rock = UIMissionUIFactory.Hex(0x8a8f9e);
+            Color reed = UIMissionUIFactory.Hex(0x2f7a2c);
+
+            var items = new RectTransform[8];
+            for (int i = 0; i < items.Length; i++)
+            {
+                GameObject item = UIMissionUIFactory.CreateRect("Near" + i, root.transform);
+                UIMissionUIFactory.SetRect(item.GetComponent<RectTransform>(), new Vector2(120f, 100f), new Vector2(-SceneSpan / 2f + 40f + i * 155f, 0f));
+                if (i % 2 == 0)
+                {
+                    Circle(item.transform, "Rock", 58f, new Vector2(-10f, -4f), rock);
+                    Circle(item.transform, "Rock2", 38f, new Vector2(26f, -10f), UIMissionUIFactory.Hex(0x6e7383));
+                }
+                else
+                {
+                    for (int r = 0; r < 3; r++)
+                    {
+                        Image stalk = UIMissionUIFactory.CreateImage("Reed" + r, item.transform, reed);
+                        UIMissionUIFactory.SetRect(stalk.rectTransform, new Vector2(10f, 54f + r * 10f), new Vector2(-18f + r * 18f, 6f + r * 5f));
+                    }
+                }
+
+                foreach (Image image in item.GetComponentsInChildren<Image>())
+                    image.raycastTarget = false;
+                items[i] = item.GetComponent<RectTransform>();
+            }
+
+            return items;
+        }
+
         public static UIRaftingPage Create(Transform parent, TMP_FontAsset font)
         {
             GameObject root = UIMissionUIFactory.CreateRect("UIRaftingPage", parent);
@@ -591,6 +856,9 @@ namespace OJ.EventMinigame
             bankTop.raycastTarget = false;
             UIMissionUIFactory.SetRect(bankTop.rectTransform, new Vector2(1080f, 34f), new Vector2(0f, RiverY + RiverHeight / 2f + 10f));
 
+            // 먼 둑 위의 나무·덤불·바위·깃대. 강보다 먼저 그려 물이 밑동을 가린다(진행 띠 아래 좁은 띠라 낮게).
+            page.sceneryFar = BakeFarScenery(p);
+
             Image river = UIMissionUIFactory.CreateImage("River", p, UIMissionUIFactory.Hex(0x35b9d6));
             river.raycastTarget = false;
             UIMissionUIFactory.SetRect(river.rectTransform, new Vector2(1080f, RiverHeight), new Vector2(0f, RiverY));
@@ -598,6 +866,8 @@ namespace OJ.EventMinigame
             Image bankBottom = UIMissionUIFactory.CreateImage("BankBottom", p, UIMissionUIFactory.Hex(0x4f9a3c));
             bankBottom.raycastTarget = false;
             UIMissionUIFactory.SetRect(bankBottom.rectTransform, new Vector2(1080f, 34f), new Vector2(0f, RiverY - RiverHeight / 2f - 10f));
+
+            page.sceneryNear = BakeNearScenery(p);
 
             GameObject waveRoot = UIMissionUIFactory.CreateRect("Waves", p);
             UIMissionUIFactory.SetRect(waveRoot.GetComponent<RectTransform>(), new Vector2(1080f, RiverHeight), new Vector2(0f, RiverY));
@@ -611,6 +881,31 @@ namespace OJ.EventMinigame
                     new Vector2(90f + (i % 3) * 40f, 10f), new Vector2(-560f + i * 127f, waveRows[i]), new Color(1f, 1f, 1f, 0.38f));
                 wave.raycastTarget = false;
                 page.waves[i] = wave.rectTransform;
+            }
+
+            // 물에 뜬 부표: 물결과 같이 흘러 질주가 잘 보인다.
+            float[] buoyRows = { 205f, -200f, 190f };
+            float[] buoyXs = { -330f, 120f, 470f };
+            var waveList = new List<RectTransform>(page.waves);
+            for (int i = 0; i < buoyRows.Length; i++)
+            {
+                GameObject buoy = UIMissionUIFactory.CreateRect("Buoy" + i, waveRoot.transform);
+                UIMissionUIFactory.SetRect(buoy.GetComponent<RectTransform>(), new Vector2(44f, 44f), new Vector2(buoyXs[i], buoyRows[i]));
+                Circle(buoy.transform, "Body", 40f, Vector2.zero, UIMissionUIFactory.Hex(0xe0485a)).raycastTarget = false;
+                Circle(buoy.transform, "Band", 22f, Vector2.zero, Color.white).raycastTarget = false;
+                waveList.Add(buoy.GetComponent<RectTransform>());
+            }
+
+            page.waves = waveList.ToArray();
+
+            // 물보라: 질주 중 보트 꽁무니에서 뒤로 튄다(보트 뒤에 그린다).
+            page.splashes = new Image[14];
+            for (int i = 0; i < page.splashes.Length; i++)
+            {
+                Image splash = Circle(p, "Splash" + i, 36f, new Vector2(BoatX - 150f, BoatY - 70f), Color.white);
+                splash.raycastTarget = false;
+                splash.gameObject.SetActive(false);
+                page.splashes[i] = splash;
             }
 
             // 보트: 주황 선체 + 위에 탄 동료(임시 상자) + 깃발. 위아래로 흔들린다.
@@ -632,9 +927,12 @@ namespace OJ.EventMinigame
             stripe.raycastTarget = false;
 
             page.gainText = UIMissionUIFactory.CreateText(
-                "GainText", p, string.Empty, 64f, TextAlignmentOptions.Center, Color.white, font);
+                "GainText", p, string.Empty, 60f, TextAlignmentOptions.Center, Color.white, font);
             page.gainText.raycastTarget = false;
-            UIMissionUIFactory.SetRect(page.gainText.rectTransform, new Vector2(600f, 90f), new Vector2(BoatX, BoatY + 150f));
+            page.gainText.lineSpacing = -20f;
+            page.gainText.outlineWidth = 0.25f;
+            page.gainText.outlineColor = new Color32(40, 30, 60, 255);
+            UIMissionUIFactory.SetRect(page.gainText.rectTransform, new Vector2(600f, 170f), new Vector2(BoatX, BoatY + 175f));
             page.gainText.gameObject.SetActive(false);
 
             // 강 오른쪽 끝 표식(레퍼런스의 상자 6816m · 보상 816m 자리).
