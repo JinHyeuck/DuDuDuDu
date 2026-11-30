@@ -5,7 +5,9 @@ using UnityEngine;
 using UnityEngine.UI;
 using OJ.DI;
 using OJ.Hunting;
+using Cysharp.Threading.Tasks;
 using OJ.Point;
+using OJ.Tutorial;
 using OJ.UI;
 
 namespace OJ.EventMinigame
@@ -185,6 +187,100 @@ namespace OJ.EventMinigame
             CloseRewardSheet();
             RefreshAll();
             OnOpened();
+
+            if (!guideRunning && IsOpenNow && manager != null && !manager.IsGuided(Kind))
+                FirstEntryGuideAsync().Forget();
+        }
+
+        // ── 첫 입장 가이드(이벤트마다 계정에 한 번) ─────────────────────────
+
+        /// <summary>가이드가 가리키는 주 행동(낚시 던지기·보물 칸·래프팅 돌리기).</summary>
+        protected abstract RectTransform GuideActionTarget { get; }
+
+        /// <summary>주 행동을 가리키며 하는 말.</summary>
+        protected abstract string GuideActionTalk { get; }
+
+        /// <summary>주 행동 한 번에 드는 재화. 모자라면 가이드가 그만큼 얹어 둔다.</summary>
+        protected abstract int GuideActionCost { get; }
+
+        /// <summary>주 행동의 연출이 아직 도는가(낚시 릴 감기·룰렛·곡괭이). 끝나야 보상 목록으로 넘어간다.</summary>
+        protected virtual bool GuideBusy => false;
+
+        private bool guideRunning;
+
+        /// <summary>
+        /// 이벤트에 처음 들어왔을 때(2026-11 해금 재설계): 재화를 써서 주 행동을 한 번 하게 하고 → 보상 목록을 눌러 보게 한다.
+        /// 끝까지 보면 <see cref="EventMinigameManager.MarkGuided"/>. 도중에 화면을 닫으면 다음 입장에 처음부터 다시 나온다.
+        /// </summary>
+        private async UniTaskVoid FirstEntryGuideAsync()
+        {
+            guideRunning = true;
+            UITutorialOverlay overlay = null;
+            var token = this.GetCancellationTokenOnDestroy();
+            try
+            {
+                // 첫 그리기와 레이아웃이 자리를 잡은 뒤에 잰다.
+                await UniTask.Yield(PlayerLoopTiming.Update, token);
+                await UniTask.Yield(PlayerLoopTiming.Update, token);
+
+                overlay = GameContainer.UI?.Get<UITutorialOverlay>();
+                RectTransform action = GuideActionTarget;
+                if (overlay == null || action == null || rewardButton == null || !_isEnter)
+                    return;
+
+                // 재화가 없으면 해 볼 수가 없다. 한 번치가 모자라면 얹어 둔다.
+                int lack = GuideActionCost - HeldCurrency;
+                if (lack > 0)
+                    PointManager.Instance?.Add(CurrencyType, lack);
+
+                overlay.Enter();
+
+                // 1) 재화를 써서 주 행동을 한 번 — 재화가 줄면 한 것이다. 연출(낚시 릴 감기 등)은 막지 않고 끝까지 하게 둔다.
+                int before = HeldCurrency;
+                overlay.SetDim(action);
+                overlay.SetFinger(action);
+                overlay.SetTalk(GuideActionTalk);
+                await UniTask.WaitUntil(() => HeldCurrency < before || !_isEnter, PlayerLoopTiming.Update, token);
+                if (!_isEnter)
+                    return;
+
+                overlay.SetFinger(null);
+                overlay.SetTalk(null);
+                overlay.ClearDim();
+                await UniTask.WaitUntil(() => !GuideBusy || !_isEnter, PlayerLoopTiming.Update, token);
+                float settle = Time.unscaledTime + 0.6f;
+                await UniTask.WaitUntil(() => Time.unscaledTime >= settle || !_isEnter, PlayerLoopTiming.Update, token);
+                if (!_isEnter)
+                    return;
+
+                // 2) 보상 목록을 눌러 보게 한다.
+                var rewardRect = rewardButton.transform as RectTransform;
+                overlay.SetDim(rewardRect);
+                overlay.SetFinger(rewardRect);
+                overlay.SetTalk("모으면 받는 보상은\n여기서 볼 수 있어요. 눌러 보세요!");
+                await UniTask.WaitUntil(() => (listRoot != null && listRoot.activeSelf) || !_isEnter, PlayerLoopTiming.Update, token);
+                if (!_isEnter)
+                    return;
+
+                overlay.SetFinger(null);
+                overlay.SetDim();
+                overlay.SetTalk("많이 모을수록 보상이 커져요.\n이벤트가 끝나기 전에 받아 가요!", tapToContinue: true, UITutorialOverlay.TalkPlacement.Top);
+                await UniTask.WaitUntil(overlay.ConsumeTap, PlayerLoopTiming.Update, token);
+
+                Manager?.MarkGuided(Kind);
+            }
+            catch (OperationCanceledException)
+            {
+            }
+            finally
+            {
+                guideRunning = false;
+                if (overlay != null)
+                {
+                    overlay.ClearAll();
+                    overlay.Exit();
+                }
+            }
         }
 
         protected override void OnExit()
