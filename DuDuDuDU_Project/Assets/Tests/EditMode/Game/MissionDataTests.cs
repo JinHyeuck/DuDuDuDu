@@ -40,10 +40,8 @@ namespace OJ.Game.Tests
 
                 DiceTier tier = DiceEvolution.GetTier(diceType);
 
-                string expected =
-                    tier == DiceTier.King ? MissionSubKeys.DiceMythic :
-                    tier == DiceTier.Special ? MissionSubKeys.DiceRare :
-                    MissionSubKeys.DiceNormal;
+                // 레어·킹은 한 키로 센다(2026-11-30, 같은 위상).
+                string expected = tier == DiceTier.Base ? MissionSubKeys.DiceNormal : MissionSubKeys.DiceRare;
 
                 Assert.AreEqual(expected, MissionSubKeys.ForDice(diceType), diceType.ToString());
             }
@@ -54,7 +52,7 @@ namespace OJ.Game.Tests
         {
             Assert.AreEqual("DiceLevelUp:Normal", MissionSubKeys.DiceLevelUpKey(DiceType.Fire));
             Assert.AreEqual("DiceLevelUp:Rare", MissionSubKeys.DiceLevelUpKey(DiceType.Tornado));
-            Assert.AreEqual("DiceLevelUp:Mythic", MissionSubKeys.DiceLevelUpKey(DiceType.KingFire));
+            Assert.AreEqual("DiceLevelUp:Rare", MissionSubKeys.DiceLevelUpKey(DiceType.KingFire));
         }
 
         [Test]
@@ -212,7 +210,6 @@ namespace OJ.Game.Tests
                 "IapPurchase",
                 "DiceLevelUp:Normal",
                 "DiceLevelUp:Rare",
-                "DiceLevelUp:Mythic",
                 "EquipmentLevelUp",
                 "GemDraw",
                 "GemMerge:Common",

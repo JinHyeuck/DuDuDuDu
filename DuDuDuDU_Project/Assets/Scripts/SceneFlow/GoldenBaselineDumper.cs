@@ -249,8 +249,8 @@ namespace OJ.SceneFlow
                 // 같이 찍는다(진화 개편에서 비용이 규칙의 일부가 됐다).
                 sb.AppendLine($"dice[{diceType}].tier = {DiceEvolution.GetTier(diceType)}");
                 sb.AppendLine($"dice[{diceType}].evolveTo = " +
-                              (DiceEvolution.TryGetEvolveTarget(diceType, out DiceType evolveTarget)
-                                  ? evolveTarget.ToString()
+                              (DiceEvolution.TryGetEvolveTargets(diceType, out DiceType evolveRare, out DiceType evolveKing)
+                                  ? evolveRare + "|" + evolveKing
                                   : "<none>"));
                 sb.AppendLine($"dice[{diceType}].evolveCost = {DiceEvolution.GetEvolveCost(diceType)}");
                 sb.AppendLine($"dice[{diceType}].exchangeCost = {DiceEvolution.GetExchangeCost(diceType)}");

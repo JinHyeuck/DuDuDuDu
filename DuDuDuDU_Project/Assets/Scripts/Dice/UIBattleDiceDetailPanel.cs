@@ -294,14 +294,19 @@ namespace OJ.Dice
             if (ownedStoneText != null)
                 ownedStoneText.SetText(owned.ToString("N0", System.Globalization.CultureInfo.InvariantCulture));
 
-            bool hasEvolvePath = DiceEvolution.TryGetEvolveTarget(currentDiceType, out DiceType evolveTarget);
+            // 진화는 두 갈래다(같은 계열의 레어·킹 중 고른다). 버튼은 하나이고, 누르면 선택 창이 뜬다.
+            bool hasEvolvePath = DiceEvolution.TryGetEvolveTargets(currentDiceType, out DiceType rareTarget, out DiceType kingTarget);
             bool starOk = DiceEvolution.CanEvolve(currentDiceType, currentDiceStar);
             int evolveCost = DiceEvolution.GetEvolveCost(currentDiceType);
 
             // 보유 판정을 CanEvolve 안에 접지 않고 따로 둔다. 접으면 "성급이 모자라다" 와
             // "그 다이스를 아직 못 얻었다" 가 한 값으로 뭉쳐져, 아래 안내가 둘을 구분해
             // 말할 수 없게 된다 — 유저가 다음에 할 일이 완전히 다른 두 상황이다.
-            bool targetOwned = !hasEvolvePath || ownership == null || ownership.IsOwned(evolveTarget);
+            // 두 갈래 중 <b>하나라도</b> 가지고 있으면 진화할 수 있다.
+            bool rareOwned = !hasEvolvePath || ownership == null || ownership.IsOwned(rareTarget);
+            bool kingOwned = !hasEvolvePath || ownership == null || ownership.IsOwned(kingTarget);
+            bool targetOwned = rareOwned || kingOwned;
+            DiceType evolveTarget = rareOwned || !kingOwned ? rareTarget : kingTarget;
 
             if (evolveButton != null)
             {
@@ -310,7 +315,7 @@ namespace OJ.Dice
                 evolveButton.gameObject.SetActive(hasEvolvePath);
                 if (hasEvolvePath)
                 {
-                    // 진화하면 무엇이 되는지 아이콘으로 보여 준다. 아직 보유하지 않은 다이스는 어둡게 —
+                    // 진화하면 무엇이 되는지 아이콘으로 보여 준다(갈래가 둘이라 보유한 쪽 하나를 대표로). 아무것도 없으면 어둡게 —
                     // "그 다이스를 먼저 얻어야 한다" 는 안내 문구와 같은 뜻을 눈으로 잇는다.
                     if (evolveTargetIcon != null)
                     {
@@ -352,7 +357,7 @@ namespace OJ.Dice
                 }
             }
 
-            RefreshRequirementText(hasEvolvePath, starOk, targetOwned, evolveTarget,
+            RefreshRequirementText(hasEvolvePath, starOk, targetOwned, rareTarget, kingTarget,
                 canAct, owned, evolveCost, canExchange, exchangeCost);
         }
 
@@ -382,7 +387,7 @@ namespace OJ.Dice
         }
 
         private void RefreshRequirementText(
-            bool hasEvolvePath, bool starOk, bool targetOwned, DiceType evolveTarget, bool canAct,
+            bool hasEvolvePath, bool starOk, bool targetOwned, DiceType rareTarget, DiceType kingTarget, bool canAct,
             int owned, int evolveCost, bool canExchange, int exchangeCost)
         {
             if (requirementText == null)
@@ -406,7 +411,7 @@ namespace OJ.Dice
             // "사실 못 쓴다" 를 알게 된다.
             if (hasEvolvePath && !targetOwned)
             {
-                ShowRequirement(NameOf(evolveTarget) + " 을(를) 아직 보유하지 않았습니다 (로비 → 다이스 성장)",
+                ShowRequirement(NameOf(rareTarget) + ", " + NameOf(kingTarget) + " 둘 다 아직 보유하지 않았습니다 (로비의 다이스 성장에서 해금)",
                     LackingColor);
                 return;
             }
@@ -449,7 +454,7 @@ namespace OJ.Dice
             if (currentDice == null)
                 return;
 
-            if (!DiceEvolution.TryGetEvolveTarget(currentDiceType, out DiceType target))
+            if (!DiceEvolution.TryGetEvolveTargets(currentDiceType, out DiceType rare, out DiceType king))
                 return;
 
             // 순서는 안내 줄(RefreshRequirementText)과 같다 — 고치기 어려운 것부터 하나만 말한다.
@@ -459,9 +464,10 @@ namespace OJ.Dice
                 return;
             }
 
-            if (ownership != null && !ownership.IsOwned(target))
+            System.Func<DiceType, bool> isOwned = ownership != null ? (System.Func<DiceType, bool>)ownership.IsOwned : null;
+            if (isOwned != null && !isOwned(rare) && !isOwned(king))
             {
-                ShowToast(NameOf(target) + " 을(를) 아직 보유하지 않았습니다");
+                ShowToast(NameOf(rare) + ", " + NameOf(king) + " 둘 다 아직 보유하지 않았습니다");
                 return;
             }
 
@@ -477,12 +483,27 @@ namespace OJ.Dice
                 return;
             }
 
-            if (!battle.Merge.TryEvolve(currentDice))
+            // 레어와 킹 중 무엇으로 갈지 고르는 창(딤드 + 카드). 미보유 쪽 카드는 잠겨 있다.
+            UIEvolveChoiceDialog choice = GameContainer.UI?.Get<UIEvolveChoiceDialog>();
+            if (choice == null)
+                return;
+
+            UIDice dice = currentDice;
+            choice.transform.SetAsLastSibling();
+            choice.Open(rare, king, isOwned, target => EvolveTo(dice, target));
+        }
+
+        /// <summary>선택 창에서 고른 갈래로 진화한다. 창이 떠 있는 사이 다이스가 바뀌었으면 아무것도 하지 않는다.</summary>
+        private void EvolveTo(UIDice dice, DiceType target)
+        {
+            if (dice == null || dice != currentDice)
+                return;
+
+            if (!battle.Merge.TryEvolve(dice, target))
                 return;
 
             // 같은 오브젝트가 타입만 바뀌어 남는다(MergeSystem.ReplaceInPlace). 그래서
-            // 창을 닫지 않고 새 다이스 기준으로 다시 그린다 — 진화 직후 무엇이 됐는지
-            // 보는 것이 이 창의 목적이고, 특수 → 킹 진화를 이어서 누를 수도 있다.
+            // 창을 닫지 않고 새 다이스 기준으로 다시 그린다 — 진화 직후 무엇이 됐는지 보는 것이 이 창의 목적이다.
             currentDiceType = currentDice.Type;
             currentDiceStar = Mathf.Max(1, currentDice.Star);
             Refresh();

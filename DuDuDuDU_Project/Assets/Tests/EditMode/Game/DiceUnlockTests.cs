@@ -52,11 +52,12 @@ namespace OJ.Game.Tests
         /// 것(기본 5종·특수 5종)이 들어 있으면 이미 가진 것을 파는 화면이 만들어진다.
         /// </summary>
         [Test]
-        public void 기본표가_킹_다섯_종만_덮는다()
+        public void 기본표가_레어와_킹_열_종을_덮는다()
         {
+            // 레어·킹 같은 위상(2026-11-30) — 둘 다 해금 대상이다.
             List<DiceUnlockDefinition> defaults = DiceUnlockDatabase.BuildDefaults();
 
-            Assert.That(defaults, Has.Count.EqualTo(5));
+            Assert.That(defaults, Has.Count.EqualTo(10));
 
             var covered = new HashSet<DiceType>();
             foreach (DiceUnlockDefinition definition in defaults)
@@ -68,6 +69,8 @@ namespace OJ.Game.Tests
 
             foreach (DiceType king in DiceEvolution.KingTypes)
                 Assert.That(covered, Contains.Item(king));
+            foreach (DiceType rare in DiceEvolution.SpecialTypes)
+                Assert.That(covered, Contains.Item(rare));
         }
 
         /// <summary>
@@ -85,16 +88,17 @@ namespace OJ.Game.Tests
         }
 
         /// <summary>
-        /// 킹 5종 전부 컨텐츠 보상처를 하나씩 갖는다.
-        ///
-        /// 기획의 "다이스 잠금 시 보상처를 보여 줘 컨텐츠 플레이를 유도한다"가 성립하려면
-        /// 보여 줄 것이 있어야 한다. 재화만 있는 다이스는 그 화면이 빈칸이 된다.
+        /// 킹 5종은 컨텐츠 보상처를 하나씩 갖는다. 레어 5종은 <b>카피 1장으로만</b> 연다(사용자 결정 2026-11-30) —
+        /// 핀볼의 랜덤 레어·킹 카피로 자연히 열리고, 타임은 튜토리얼이 준다.
         /// </summary>
         [Test]
-        public void 모든_다이스가_컨텐츠_보상처를_갖는다()
+        public void 킹은_컨텐츠_보상처를_갖고_레어는_카피로만_연다()
         {
             foreach (DiceUnlockDefinition definition in DiceUnlockDatabase.BuildDefaults())
-                Assert.That(definition.HasContentSource, Is.True, definition.diceType.ToString());
+            {
+                bool isKing = DiceEvolution.GetTier(definition.diceType) == DiceTier.King;
+                Assert.That(definition.HasContentSource, Is.EqualTo(isKing), definition.diceType.ToString());
+            }
         }
 
         /// <summary>
@@ -171,12 +175,10 @@ namespace OJ.Game.Tests
         // ── 처음부터 보유하는 열 종 ─────────────────────────────────────
 
         /// <summary>
-        /// 특수(레어) 5종은 언락 표에 없다. 판 안에서 <b>진화로 만드는</b> 전술 선택이라
-        /// 처음부터 보유이고(<c>DiceEvolution.IsOwnedFromStart</c>), 표에 넣으면
-        /// 이미 가진 것을 파는 화면이 생긴다.
+        /// 레어 5종은 킹처럼 언락 표에 있고 처음부터 보유가 아니다(2026-11-30, 같은 위상).
         /// </summary>
         [Test]
-        public void 특수_다이스는_언락_표에_없다()
+        public void 레어_다이스는_언락_표에_있고_처음부터_보유가_아니다()
         {
             var covered = new HashSet<DiceType>();
             foreach (DiceUnlockDefinition definition in DiceUnlockDatabase.BuildDefaults())
@@ -184,8 +186,8 @@ namespace OJ.Game.Tests
 
             foreach (DiceType special in DiceEvolution.SpecialTypes)
             {
-                Assert.That(covered.Contains(special), Is.False, special.ToString());
-                Assert.That(DiceEvolution.IsOwnedFromStart(special), Is.True, special.ToString());
+                Assert.That(covered.Contains(special), Is.True, special.ToString());
+                Assert.That(DiceEvolution.IsOwnedFromStart(special), Is.False, special.ToString());
             }
         }
 
@@ -207,13 +209,13 @@ namespace OJ.Game.Tests
         }
 
         /// <summary>
-        /// 스테이지 3 은 KingThunder 다(2026-10-20 개정, 전엔 14) — 그 진화 재료인 Time 이 처음부터 보유라
-        /// "3성 썬더 → 타임 → 킹썬더" 가 첫 판부터 이어지는 길이 된다. 3스테이지를 깨면 신화 다이스를 바로 체감시키려는 흐름이다.
+        /// 스테이지 3 은 KingThunder 다(2026-10-20 개정, 전엔 14) — 3성 썬더에서 바로 킹썬더로 진화할 수 있어
+        /// 3스테이지를 깨면 그 킹을 바로 체감시키려는 흐름이다.
         /// </summary>
         [Test]
-        public void 스테이지_3_은_Time_의_진화_대상_KingThunder_다()
+        public void 스테이지_3_은_Thunder_의_킹_갈래_KingThunder_다()
         {
-            Assert.That(DiceEvolution.TryGetEvolveTarget(DiceType.Time, out DiceType king), Is.True);
+            Assert.That(DiceEvolution.TryGetEvolveTargets(DiceType.Thunder, out _, out DiceType king), Is.True);
 
             DiceUnlockDefinition atStage3 = null;
             foreach (DiceUnlockDefinition definition in DiceUnlockDatabase.BuildDefaults())
@@ -250,12 +252,11 @@ namespace OJ.Game.Tests
         }
 
         /// <summary>
-        /// 기본 5종과 특수(레어) 5종은 상태 없이 보유다. 세이브가 비어도 참이라
-        /// 게임이 시작 불가로 떨어지지 않고, <b>첫 판부터 다섯 계통의 진화가 다 열려 있다</b>.
-        /// 킹 5종만 해금 대상이다.
+        /// 기본 5종만 상태 없이 보유다. 세이브가 비어도 참이라 게임이 시작 불가로 떨어지지 않는다.
+        /// 레어 5종과 킹 5종은 해금 대상이다(2026-11-30).
         /// </summary>
         [Test]
-        public void 기본과_특수는_처음부터_보유다()
+        public void 기본만_처음부터_보유다()
         {
             DiceOwnershipManager ownership = MakeOwnership();
 
@@ -263,7 +264,7 @@ namespace OJ.Game.Tests
                 Assert.That(ownership.IsOwned(baseType), Is.True, baseType.ToString());
 
             foreach (DiceType special in DiceEvolution.SpecialTypes)
-                Assert.That(ownership.IsOwned(special), Is.True, special.ToString());
+                Assert.That(ownership.IsOwned(special), Is.False, special.ToString());
 
             foreach (DiceType king in DiceEvolution.KingTypes)
                 Assert.That(ownership.IsOwned(king), Is.False, king.ToString());
@@ -334,7 +335,7 @@ namespace OJ.Game.Tests
             var rewards = new List<PointRewardEntry>();
 
             Assert.That(DiceOwnershipManager.ShouldGrant(DiceType.Normal, alreadyOwned: true, price: 0, rewards), Is.False);
-            Assert.That(DiceOwnershipManager.ShouldGrant(DiceType.Time, alreadyOwned: true, price: 0, rewards), Is.False);
+            Assert.That(DiceOwnershipManager.ShouldGrant(DiceType.Fire, alreadyOwned: true, price: 0, rewards), Is.False);
             Assert.That(DiceOwnershipManager.ShouldGrant(DiceType.Max, alreadyOwned: false, price: 100, rewards), Is.False);
             Assert.That(rewards, Is.Empty);
         }
@@ -432,7 +433,7 @@ namespace OJ.Game.Tests
             var seed = new SaveState();
             seed.OwnedDice["KingNormal"] = 1;
             seed.OwnedDice["KingIce"] = 1;
-            seed.OwnedDice["Tornado"] = 1;      // 특수가 해금 대상이던 시절의 옛 세이브 줄
+            seed.OwnedDice["Tornado"] = 1;      // 레어도 해금 대상이라 파일에 남는다
 
             DiceOwnershipManager written = MakeOwnership();
             written.ReadFrom(seed);
@@ -440,11 +441,10 @@ namespace OJ.Game.Tests
             var state = new SaveState();
             written.WriteTo(state);
 
-            Assert.That(state.OwnedDice, Has.Count.EqualTo(2),
-                "처음부터 보유인 것(기본·특수)은 파일에 나가지 않는다");
+            Assert.That(state.OwnedDice, Has.Count.EqualTo(3));
             Assert.That(state.OwnedDice.ContainsKey("KingNormal"), Is.True);
             Assert.That(state.OwnedDice.ContainsKey("KingIce"), Is.True);
-            Assert.That(state.OwnedDice.ContainsKey("Tornado"), Is.False);
+            Assert.That(state.OwnedDice.ContainsKey("Tornado"), Is.True);
 
             DiceOwnershipManager read = MakeOwnership();
             read.ReadFrom(state);
@@ -453,8 +453,8 @@ namespace OJ.Game.Tests
             Assert.That(read.IsOwned(DiceType.KingIce), Is.True);
             Assert.That(read.IsOwned(DiceType.KingFire), Is.False);
 
-            // 줄이 빠져도 보유는 유지된다 — 규칙이 답하기 때문이다.
             Assert.That(read.IsOwned(DiceType.Tornado), Is.True);
+            Assert.That(read.IsOwned(DiceType.Wind), Is.False);
         }
 
         /// <summary>
@@ -472,7 +472,7 @@ namespace OJ.Game.Tests
             state.OwnedDice["없어진다이스"] = 1;
             state.OwnedDice["999"] = 1;
             state.OwnedDice["Normal"] = 1;      // 기본 다이스
-            state.OwnedDice["Tornado"] = 1;     // 특수 — 규칙으로 보유
+            state.OwnedDice["Tornado"] = 1;     // 레어 — 해금 대상이라 남는다
             state.OwnedDice["KingFire"] = 0;    // 값이 0
 
             DiceOwnershipManager ownership = MakeOwnership();
@@ -484,8 +484,9 @@ namespace OJ.Game.Tests
             var rewritten = new SaveState();
             ownership.WriteTo(rewritten);
 
-            Assert.That(rewritten.OwnedDice, Has.Count.EqualTo(1));
+            Assert.That(rewritten.OwnedDice, Has.Count.EqualTo(2));
             Assert.That(rewritten.OwnedDice.ContainsKey("KingThunder"), Is.True);
+            Assert.That(rewritten.OwnedDice.ContainsKey("Tornado"), Is.True);
         }
     }
 }

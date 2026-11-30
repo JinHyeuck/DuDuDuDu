@@ -392,7 +392,16 @@ namespace OJ.Tutorial
 
                 Enter(TutorialStep.EvolveConfirm);
                 Guide(detail.EvolveButtonRect, "'진화'를 눌러 변신시켜요!", dim: true);
-                await Until(() => gift == null || gift.Type == TutorialStage.EvolveTarget);
+
+                // 진화는 두 갈래(레어·킹) 중 고르는 창이 뜬다. 튜토리얼에선 킹이 아직 잠겨 있어
+                // 고를 수 있는 것은 EvolveTarget 하나뿐이다 — 그 카드를 짚어 준다.
+                UIEvolveChoiceDialog choice = GameContainer.UI?.Get<UIEvolveChoiceDialog>();
+                await Until(() => gift == null || gift.Type == TutorialStage.EvolveTarget || (choice != null && choice.isEnter));
+                if (choice != null && choice.isEnter && gift != null && gift.Type != TutorialStage.EvolveTarget)
+                {
+                    Guide(choice.CardRect(TutorialStage.EvolveTarget), DiceName(TutorialStage.EvolveTarget) + "(으)로 변신시켜요!", dim: true);
+                    await Until(() => gift == null || gift.Type == TutorialStage.EvolveTarget);
+                }
 
                 Enter(TutorialStep.EvolveClose);
                 overlay.ClearAll();
@@ -504,15 +513,17 @@ namespace OJ.Tutorial
         /// <summary>
         /// 보스 앞의 선물 둘 — 마석, 3성 번개. 놓은 4성을 돌려준다(못 놓으면 null).
         ///
-        /// <b>보유를 지급하던 줄이 사라졌다(2026-10-14).</b> <c>MergeSystem.TryEvolve</c> 가
-        /// 대상 보유를 보는 것은 그대로지만, 진화 대상(<c>TutorialStage.EvolveTarget</c>)이
-        /// 포함된 특수 5종이 <b>처음부터 보유</b>로 바뀌었다
-        /// (<c>DiceEvolution.IsOwnedFromStart</c>). 줄 것이 없으니 지급도 환급도 없다.
+        /// <b>진화 대상(<c>TutorialStage.EvolveTarget</c>, 타임)의 보유를 여기서 준다(2026-11-30).</b>
+        /// 레어도 킹처럼 해금 대상이 되어(<c>DiceEvolution.IsOwnedFromStart</c> 는 기본 5종뿐)
+        /// <c>MergeSystem.TryEvolve</c> 가 대상 보유를 보기 때문이다. 이게 튜토리얼 보상인 타임이다.
+        /// 이미 가졌으면 아무것도 하지 않는다(환급 목록은 버린다 — 튜토리얼은 재화를 주지 않는다).
         /// </summary>
         private UIDice GrantEvolveGift()
         {
             // 마석은 "맞춘다". 더하면 앞 웨이브 수급에 따라 진화 뒤 남는 양이 달라진다.
             // 이미 더 있으면 깎지 않는다 — 번 것을 튜토리얼이 가져가지 않는다.
+            DiceOwnershipManager.Instance?.GrantFromContent(TutorialStage.EvolveTarget, new List<PointRewardEntry>());
+
             int cost = DiceEvolution.GetEvolveCost(TutorialStage.GiftDice);
             int stones = battle.BattlePoints.Get(BattlePointType.EnhanceStone);
             if (stones < cost)

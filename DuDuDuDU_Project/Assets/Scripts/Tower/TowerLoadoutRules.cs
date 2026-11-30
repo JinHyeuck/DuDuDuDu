@@ -40,8 +40,8 @@ namespace OJ.Tower
         {
             switch (DiceEvolution.GetTier(diceType))
             {
+                // 레어·킹은 같은 위상이라 같은 공용 칸에 들어간다(2026-11-30). Mythic 칸은 더 쓰지 않는다.
                 case DiceTier.King:
-                    return TowerSlotTier.Mythic;
                 case DiceTier.Special:
                     return TowerSlotTier.Special;
                 default:

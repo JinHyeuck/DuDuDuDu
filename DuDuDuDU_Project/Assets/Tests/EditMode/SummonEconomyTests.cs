@@ -179,8 +179,9 @@ namespace OJ.Core.Tests
             Assert.AreEqual(25, SummonStarRules.UpgradeCost(1));
             Assert.AreEqual(40, SummonStarRules.UpgradeCost(2));
             Assert.AreEqual(1f, BalanceProfile.TierMultiplier(0));
-            Assert.AreEqual(3f, BalanceProfile.TierMultiplier(1));
-            Assert.AreEqual(2.55f, BalanceProfile.TierMultiplier(2));
+            // 레어·킹 같은 배수(2026-11-30, 같은 위상).
+            Assert.AreEqual(2.68f, BalanceProfile.TierMultiplier(1));
+            Assert.AreEqual(BalanceProfile.TierMultiplier(1), BalanceProfile.TierMultiplier(2));
         }
 
         [TestCase(1, 1f)]

@@ -14,11 +14,11 @@ namespace OJ.Mission
         /// <summary>기본 5종(일반·불·얼음·번개·독).</summary>
         public const string DiceNormal = "Normal";
 
-        /// <summary>특수 5종(토네이도·스턴·방깎·바람·시간). 강화 재화가 레어석이다.</summary>
+        /// <summary>
+        /// 레어 5종과 킹 5종(2026-11-30, 같은 위상 — 한 키로 센다). 키 문자열은 옛 레어 키 "Rare" 를 그대로 쓴다.
+        /// 킹만 따로 세던 "Mythic" 키는 없앴다.
+        /// </summary>
         public const string DiceRare = "Rare";
-
-        /// <summary>킹 5종. 강화 재화가 신화석이다.</summary>
-        public const string DiceMythic = "Mythic";
 
         /// <summary>
         /// 다이스의 등급 하위 키.
@@ -35,9 +35,6 @@ namespace OJ.Mission
         /// </summary>
         public static string ForDice(DiceType diceType)
         {
-            if (diceType >= DiceType.KingNormal)
-                return DiceMythic;
-
             if (diceType >= DiceType.Tornado)
                 return DiceRare;
 

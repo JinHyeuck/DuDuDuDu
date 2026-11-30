@@ -209,13 +209,11 @@ namespace OJ.Mission
                 "일반 다이스 레벨업 {0}회",
                 new[] { 10, 50, 200 }, PointType.NormalScroll, new[] { 1, 3, 10 });
 
-            AddSeries(list, "ach_dice_rare", MissionAction.DiceLevelUp, MissionSubKeys.DiceRare,
-                "레어 다이스 레벨업 {0}회",
-                new[] { 10, 50, 200 }, PointType.RandomRareCopy, new[] { 2, 10, 40 });
-
-            AddSeries(list, "ach_dice_mythic", MissionAction.DiceLevelUp, MissionSubKeys.DiceMythic,
-                "신화 다이스 레벨업 {0}회",
-                new[] { 5, 25, 100 }, PointType.RandomKingCopy, new[] { 2, 9, 34 });
+            // 레어·킹 한 시리즈(2026-11-30, 같은 위상). 옛 레어(10/50/200) + 신화(5/25/100) 시리즈를 합쳤다 —
+            // 기준은 둘의 합, 보상은 랜덤 레어·킹 카피로 옛 두 보상의 합(2+2 / 10+9 / 40+34).
+            AddSeries(list, "ach_dice_rareking", MissionAction.DiceLevelUp, MissionSubKeys.DiceRare,
+                "레어/킹 다이스 레벨업 {0}회",
+                new[] { 15, 75, 300 }, PointType.RandomRareKingCopy, new[] { 4, 19, 74 });
 
             AddSeries(list, "ach_equipment", MissionAction.EquipmentLevelUp, string.Empty,
                 "장비 레벨업 {0}회",

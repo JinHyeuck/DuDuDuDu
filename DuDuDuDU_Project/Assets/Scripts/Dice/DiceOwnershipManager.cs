@@ -197,7 +197,7 @@ namespace OJ.Dice
             if (diceType == DiceType.Max)
                 return false;
 
-            // 처음부터 보유하는 것(기본 5종·특수 5종)은 줄 것도 환급할 것도 없다.
+            // 처음부터 보유하는 것(기본 5종)은 줄 것도 환급할 것도 없다.
             // <b>아래 price 검사보다 먼저여야 한다</b> — 그쪽은 "보유인데 가격이 없다" 를
             // 사고로 보고 LogError 를 내므로, 가격 자체가 없는 이 10종이 거기 닿으면
             // 정상 동작이 에러 로그가 된다. DiceUnlockDatabase.Validate 가 목록에
