@@ -600,7 +600,7 @@ namespace OJ.Core
         /// </summary>
         public bool FirstRunEnded { get; set; }
 
-        /// <summary>시작 고기(<c>ContentUnlockRules.StarterMeat</c>)를 이미 줬는가. 고기 축제가 1스테이지 클리어로 뒤로 빠져서 처음에 미리 준다.</summary>
+        /// <summary>옛 시작 고기(30개)를 이미 줬는가. 2026-11 재설계로 고기 축제가 튜토리얼 직후로 돌아와 더는 주지 않는다 — 세이브 호환으로만 남긴다.</summary>
         public bool StarterMeatGranted { get; set; }
 
         /// <summary>첫 판에서 <b>졌는가</b>(이긴 것은 세지 않는다). 시너지 가이드와 시너지 입구 잠금이 본다.</summary>
