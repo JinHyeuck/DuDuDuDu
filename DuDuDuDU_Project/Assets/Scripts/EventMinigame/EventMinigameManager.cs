@@ -117,6 +117,19 @@ namespace OJ.EventMinigame
         /// <summary>진행도·보상·회차가 바뀌어 화면이 다시 그려져야 할 때.</summary>
         public event Action OnChanged;
 
+        /// <summary>첫 입장 가이드를 끝까지 본 이벤트. 회차가 바뀌어도 남는다(계정에 한 번).</summary>
+        private readonly HashSet<EventKind> guided = new HashSet<EventKind>();
+
+        /// <summary>이 이벤트의 첫 입장 가이드를 이미 봤는가.</summary>
+        public bool IsGuided(EventKind kind) => guided.Contains(kind);
+
+        /// <summary>첫 입장 가이드를 끝까지 봤다. 드문 일이라 그 자리에서 저장한다 — 끄고 다시 켜서 또 나오지 않게.</summary>
+        public void MarkGuided(EventKind kind)
+        {
+            if (guided.Add(kind))
+                OJ.DI.GameContainer.SaveService?.SaveAll();
+        }
+
         /// <summary>회차가 바뀌며 자동 지급한 선택 상자 보상. 앱을 연 사이에 회차가 넘어갔을 때 알림 화면이 구독한다.</summary>
         public event Action<IReadOnlyList<PointRewardEntry>> OnSettled;
 
@@ -602,6 +615,13 @@ namespace OJ.EventMinigame
             target.RaftingClaimed = raftingClaimed;
             target.RaftingPending.Clear();
             target.RaftingPending.AddRange(raftingPending);
+
+            target.Guided.Clear();
+            var names = new List<string>();
+            foreach (EventKind kind in guided)
+                names.Add(kind.ToString());
+            names.Sort(StringComparer.Ordinal);
+            target.Guided.AddRange(names);
         }
 
         public void ReadFrom(SaveState saveState)
@@ -610,6 +630,13 @@ namespace OJ.EventMinigame
 
             ResetProgress();
             fishingRecords.Clear();
+
+            guided.Clear();
+            foreach (string name in source.Guided)
+            {
+                if (Enum.TryParse(name, out EventKind kind) && Enum.IsDefined(typeof(EventKind), kind))
+                    guided.Add(kind);
+            }
             occurrenceId = source.OccurrenceId;
 
             fishingScore = source.FishingScore < 0 ? 0 : source.FishingScore;

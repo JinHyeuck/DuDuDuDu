@@ -51,7 +51,7 @@
 - **핀볼 대박.** `UIPinballPage.GuideBonusNextShot` 이 켜진 한 발은 센터핀을 맞히는 궤적(`PinballPlayback.TryFindSeedHittingTag`)의 칸으로 정해지고(`PinballManager.TryShoot` 의 `forcedSlot`), 센터핀 게이지를 한 번 남기고 채운다(`PrimeGauge`). 공이 다 떨어지면 칸 보상 결과창 → 닫으면 판이 돌아 보상 라운드. 킹 썬더를 이미 가진 세이브는 설명으로 끝난다.
   3스테이지 클리어 보상의 킹 썬더(`DiceUnlockDatabase`)는 이미 가졌으므로 환급(카피)으로 바뀐다. 탑 1층의 킹 썬더 카피와 그 뒤의 킹 강화 안내는 그대로다.
 - **가이드 뒤 입장 유도**는 핀볼 화면이 닫힌 뒤에 나온다.
-- 이벤트 화면별 첫 입장 가이드(재화로 액션 1회 → 보상 목록 보기)는 이 표 밖에서 화면이 건다(2차 작업).
+- 이벤트 화면별 첫 입장 가이드(재화로 액션 1회 → 보상 목록 보기)는 이 표 밖에서 화면이 건다 — 이벤트마다 계정에 한 번(Docs/EventMinigamesDesign.md).
 
 ## 이전 순서표 (2026-10-29 두 번째 개정)
 

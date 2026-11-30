@@ -679,6 +679,9 @@ namespace OJ.Core
 
         /// <summary>고르기를 기다리는 3택1 줄 번호. 회차가 끝나면 첫 묶음으로 자동 지급된다.</summary>
         public List<int> RaftingPending { get; } = new List<int>();
+
+        /// <summary>첫 입장 가이드를 끝까지 본 이벤트(<c>EventKind</c> 이름, 오름차순). <b>회차가 바뀌어도 지우지 않는다</b> — 계정에 한 번.</summary>
+        public List<string> Guided { get; } = new List<string>();
     }
 
     /// <summary>시너지 저장분.</summary>

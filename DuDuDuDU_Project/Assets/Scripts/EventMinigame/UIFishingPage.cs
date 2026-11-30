@@ -124,6 +124,14 @@ namespace OJ.EventMinigame
             get { return EventKind.Fishing; }
         }
 
+        protected override RectTransform GuideActionTarget => castButton != null ? castButton.transform as RectTransform : null;
+
+        protected override string GuideActionTalk => "낚싯대를 던져 봐요!\n물고기가 물면 다시 눌러 끌어올려요.";
+
+        protected override int GuideActionCost => FishingRules.Multipliers[multiplierIndex];
+
+        protected override bool GuideBusy => phase != Phase.Idle;
+
         protected override void OnLoadPlay()
         {
             multiplierButton.onClick.AddListener(CycleMultiplier);

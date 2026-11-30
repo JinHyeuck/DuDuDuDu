@@ -84,6 +84,30 @@ namespace OJ.EventMinigame
             get { return EventKind.TreasureHunt; }
         }
 
+        /// <summary>가이드가 가리킬 칸 — 아직 안 판 첫 칸.</summary>
+        protected override RectTransform GuideActionTarget
+        {
+            get
+            {
+                if (tiles == null)
+                    return null;
+
+                foreach (Button tile in tiles)
+                {
+                    if (tile != null && tile.gameObject.activeInHierarchy && tile.interactable)
+                        return tile.transform as RectTransform;
+                }
+
+                return null;
+            }
+        }
+
+        protected override string GuideActionTalk => "곡괭이로 칸을 파 봐요!\n보물을 다 찾으면 다음 스테이지예요.";
+
+        protected override int GuideActionCost => Manager != null ? TreasureHuntRules.DigCost(Manager.TreasureStage) : 1;
+
+        protected override bool GuideBusy => digTime < DigSeconds;
+
         protected override void OnLoadPlay()
         {
             for (int i = 0; i < tiles.Length; i++)

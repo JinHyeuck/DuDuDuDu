@@ -120,6 +120,14 @@ namespace OJ.EventMinigame
             get { return EventKind.Rafting; }
         }
 
+        protected override RectTransform GuideActionTarget => spinButton != null ? spinButton.transform as RectTransform : null;
+
+        protected override string GuideActionTalk => "보트를 써서 룰렛을 돌려 봐요!\n나온 만큼 강을 내려가요.";
+
+        protected override int GuideActionCost => RaftingRules.Multipliers[multiplierIndex];
+
+        protected override bool GuideBusy => animating || (choicePanel != null && choicePanel.activeSelf);
+
         protected override void OnLoadPlay()
         {
             multiplierButton.onClick.AddListener(CycleMultiplier);

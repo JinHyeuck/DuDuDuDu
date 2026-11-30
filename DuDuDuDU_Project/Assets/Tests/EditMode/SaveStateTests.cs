@@ -574,7 +574,8 @@ namespace OJ.Core.Tests
                 "    \"treasureRevealed\": [],",
                 "    \"raftingDistance\": 0,",
                 "    \"raftingClaimed\": 0,",
-                "    \"raftingPending\": []",
+                "    \"raftingPending\": [],",
+                "    \"guided\": []",
                 "  }",
                 "}",
             })));
