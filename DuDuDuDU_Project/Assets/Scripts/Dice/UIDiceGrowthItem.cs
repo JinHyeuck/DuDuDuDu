@@ -63,6 +63,18 @@ namespace OJ.Dice
         /// <summary>오른쪽 위 "승급" 버튼(등록 가능할 때만 보인다). 가이드가 짚는다.</summary>
         public Button PromoteButton => promoteButton;
 
+        /// <summary>
+        /// 승급 탭의 대기 목록용 카드. 켜면 누를 때 늘 콜백(승급 창)을 부르고, 레벨업 바탕색·모서리 버튼을 쓰지 않는다 —
+        /// 다이스 탭과 같은 카드 모양을 그대로 쓰되 그 탭의 동작은 빼기 위해서다.
+        /// </summary>
+        public bool PromotionMode
+        {
+            get => promotionMode;
+            set { promotionMode = value; Refresh(); }
+        }
+
+        private bool promotionMode;
+
         public DiceType DiceType => diceType;
 
         /// <summary>해금 가이드가 "눌렀는가" 를 듣는다(<c>LobbyUnlockDirector</c> 의 다이스 강화 가이드).</summary>
@@ -139,6 +151,9 @@ namespace OJ.Dice
             if (lockedRoot != null)
                 lockedRoot.SetActive(!owned);
 
+            if (infoButton != null)
+                infoButton.gameObject.SetActive(!promotionMode);
+
             if (!owned)
             {
                 if (iconImage != null)
@@ -206,11 +221,13 @@ namespace OJ.Dice
                     canUpgradeDot.SetActive(false);
 
                 OJ.UI.UpgradeRedDot.Set(ref upgradeRedDot, transform, false);
-                canUpgradeNow = canUpgrade;
+                canUpgradeNow = canUpgrade && !promotionMode;
+                if (bgImage != null && !canUpgradeNow)
+                    bgImage.color = baseBgColor;
             }
 
             PromotionManager promotion = PromotionManager.Instance;
-            SetPromoteButton(promotion != null
+            SetPromoteButton(!promotionMode && promotion != null
                 && promotion.CanRegister(diceType, System.DateTime.UtcNow) == OJ.Core.PromotionRegisterResult.Ok);
         }
 
@@ -235,7 +252,7 @@ namespace OJ.Dice
 
             promoteButton = CreateCornerButton("PromoteButton", "승급", new Vector2(1f, 1f), new Vector2(-72f, -54f),
                 new Vector2(104f, 52f), new Color(0.95f, 0.62f, 0.16f, 1f), 30f, font);
-            promoteButton.onClick.AddListener(() => PromotionRegisterFlow.Open(diceType, Refresh));
+            promoteButton.onClick.AddListener(() => OJ.DI.GameContainer.UI?.Get<UIPromotionPopup>()?.Open(diceType, Refresh));
             promoteButton.gameObject.SetActive(false);
         }
 
@@ -338,7 +355,7 @@ namespace OJ.Dice
         /// </summary>
         private void HandleClick()
         {
-            if (canUpgradeNow && !QuickLevelUpSuspended && DiceLevelManager.Instance != null
+            if (!promotionMode && canUpgradeNow && !QuickLevelUpSuspended && DiceLevelManager.Instance != null
                 && DiceLevelManager.Instance.TryLevelUp(diceType))
             {
                 punchStart = Time.unscaledTime;

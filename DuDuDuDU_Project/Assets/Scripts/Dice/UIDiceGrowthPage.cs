@@ -233,7 +233,7 @@ namespace OJ.Dice
             diceTabImage = CreateTab(barRect, "DiceTab", "다이스", 0f, 0.5f, font, out diceTabText, () => SetTab(PageTab.Dice));
             promotionTabImage = CreateTab(barRect, "PromotionTab", "승급", 0.5f, 1f, font, out promotionTabText, () => SetTab(PageTab.Promotion));
 
-            promotionTab = UIDicePromotionTab.Create(panel, font);
+            promotionTab = UIDicePromotionTab.Create(panel, font, itemPrefab, listRoot.GetComponent<GridLayoutGroup>());
             promotionTab.gameObject.SetActive(false);
         }
 
@@ -318,7 +318,8 @@ namespace OJ.Dice
                 System.DateTime now = System.DateTime.UtcNow;
                 foreach (DiceType dice in PromotionOrder)
                 {
-                    if (manager.CanRegister(dice, now) == OJ.Core.PromotionRegisterResult.Ok)
+                    bool owned = DiceOwnershipManager.Instance == null || DiceOwnershipManager.Instance.IsOwned(dice);
+                    if (owned && manager.CanRegister(dice, now) == OJ.Core.PromotionRegisterResult.Ok)
                     {
                         any = true;
                         break;

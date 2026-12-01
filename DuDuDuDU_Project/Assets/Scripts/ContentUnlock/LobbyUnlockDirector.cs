@@ -797,6 +797,7 @@ namespace OJ.ContentUnlock
                 tapToContinue: true, UITutorialOverlay.TalkPlacement.Top);
             await UniTask.WaitUntil(overlay.ConsumeTap, PlayerLoopTiming.Update, token);
 
+            GameContainer.UI?.Hide<UIPromotionPopup>();
             GameContainer.UI?.Hide<UIConfirmDialog>();
             GameContainer.UI?.Hide<UIDiceGrowthDetailPanel>();
         }

@@ -21,14 +21,12 @@ namespace OJ.Dice
     /// </summary>
     public sealed class UIDicePromotionTab : MonoBehaviour
     {
-        private static readonly Color BoxColor = new Color(0.06f, 0.09f, 0.20f, 0.92f);
-        private static readonly Color SlotColor = new Color(0.12f, 0.17f, 0.34f, 1f);
+        private static readonly Color BoxColor = new Color32(0x45, 0x46, 0x5F, 0xFF); // 다이스 정보 창의 칸 색
+        private static readonly Color SlotColor = new Color32(0x63, 0x64, 0x81, 0xFF);
         private static readonly Color BarBackColor = new Color(0.03f, 0.05f, 0.12f, 1f);
         private static readonly Color BarColor = new Color(0.42f, 0.78f, 1f, 1f);
         private static readonly Color BarDoneColor = new Color(0.36f, 0.86f, 0.46f, 1f);
         private static readonly Color MutedColor = new Color(0.78f, 0.84f, 0.94f, 1f);
-        private static readonly Color CardColor = new Color(0.14f, 0.20f, 0.40f, 1f);
-        private static readonly Color CardLockedColor = new Color(0.14f, 0.16f, 0.24f, 1f);
 
         private const int MaxMissionRows = 3;
         private const float HeaderHeight = 400f;
@@ -44,7 +42,8 @@ namespace OJ.Dice
         private readonly List<MissionRow> missionRows = new List<MissionRow>();
         private RectTransform waitingContent;
         private TMP_Text waitingEmptyText;
-        private readonly List<WaitingCard> cards = new List<WaitingCard>();
+        private readonly List<UIDiceGrowthItem> cards = new List<UIDiceGrowthItem>();
+        private UIDiceGrowthItem cardPrefab;
 
         private float nextLockRefresh;
 
@@ -57,23 +56,17 @@ namespace OJ.Dice
             public TMP_Text Count;
         }
 
-        private sealed class WaitingCard
-        {
-            public GameObject Root;
-            public Image Back;
-            public Image Icon;
-            public TMP_Text Name;
-            public TMP_Text Info;
-            public DiceType Dice;
-        }
-
         /// <summary>그 다이스를 대기 목록에 올리는가: 레벨이 차서 등록할 수 있거나, 다른 다이스의 교체 잠금 때문에만 막혔다.</summary>
         public static bool IsWaiting(PromotionRegisterResult result)
         {
             return result == PromotionRegisterResult.Ok || result == PromotionRegisterResult.ReplaceLocked;
         }
 
-        public static UIDicePromotionTab Create(RectTransform parent, TMP_FontAsset font)
+        /// <summary>
+        /// <paramref name="itemPrefab"/>·<paramref name="referenceGrid"/> 는 다이스 탭의 카드 프리팹과 그리드다 — 대기 목록을 다이스 탭과 같은
+        /// 카드·같은 칸 크기·같은 간격으로 깐다(2026-12-01 사용자: "승급창 레이아웃도 다이스 레이아웃 참고").
+        /// </summary>
+        public static UIDicePromotionTab Create(RectTransform parent, TMP_FontAsset font, UIDiceGrowthItem itemPrefab, GridLayoutGroup referenceGrid)
         {
             var go = new GameObject("PromotionTab", typeof(RectTransform));
             go.layer = parent.gameObject.layer;
@@ -83,7 +76,8 @@ namespace OJ.Dice
 
             var tab = go.AddComponent<UIDicePromotionTab>();
             tab.font = font;
-            tab.Build(rect);
+            tab.cardPrefab = itemPrefab;
+            tab.Build(rect, referenceGrid);
             return tab;
         }
 
@@ -215,6 +209,10 @@ namespace OJ.Dice
                     if (dice == queuedDice)
                         continue;
 
+                    // 아직 없는 다이스는 승급할 수 없다(정보 창도 "미보유는 승급할 수 없어요").
+                    if (DiceOwnershipManager.Instance != null && !DiceOwnershipManager.Instance.IsOwned(dice))
+                        continue;
+
                     PromotionRegisterResult result = manager.CanRegister(dice, now);
                     if (IsWaiting(result))
                         waiting.Add((dice, result));
@@ -223,26 +221,30 @@ namespace OJ.Dice
 
             for (int i = 0; i < waiting.Count; i++)
             {
-                WaitingCard card = i < cards.Count ? cards[i] : CreateCard();
-                card.Root.SetActive(true);
-                card.Dice = waiting[i].dice;
-                card.Icon.sprite = DiceMetaDataProvider.GetIcon(card.Dice);
-                card.Name.SetText(PromotionText.DiceName(card.Dice));
-                int level = DiceLevelManager.Instance != null ? DiceLevelManager.Instance.GetLevel(card.Dice) : 1;
-                int target = (manager != null ? manager.GetTier(card.Dice) : 0) + 1;
-                card.Info.SetText("Lv." + level + "  " + target + "단계로");
-                card.Back.color = waiting[i].result == PromotionRegisterResult.Ok ? CardColor : CardLockedColor;
+                UIDiceGrowthItem card = i < cards.Count ? cards[i] : CreateCard();
+                if (card == null)
+                    break;
+
+                card.gameObject.SetActive(true);
+                card.Bind(waiting[i].dice, OpenPopup);
+                card.PromotionMode = true;
+
+                // 다른 다이스의 교체 잠금 때문에만 막힌 카드는 흐리게(눌러 보면 남은 시간이 나온다).
+                CanvasGroup group = card.GetComponent<CanvasGroup>();
+                if (group == null)
+                    group = card.gameObject.AddComponent<CanvasGroup>();
+                group.alpha = waiting[i].result == PromotionRegisterResult.Ok ? 1f : 0.55f;
             }
 
             for (int i = waiting.Count; i < cards.Count; i++)
-                cards[i].Root.SetActive(false);
+                cards[i].gameObject.SetActive(false);
 
             waitingEmptyText.gameObject.SetActive(waiting.Count == 0);
         }
 
         // ── 만들기 ─────────────────────────────────────────────────────
 
-        private void Build(RectTransform root)
+        private void Build(RectTransform root, GridLayoutGroup referenceGrid)
         {
             // 위: 큐 칸 + 진행도
             RectTransform header = NewRect("Header", root);
@@ -253,7 +255,7 @@ namespace OJ.Dice
             header.anchoredPosition = Vector2.zero;
 
             // 큐 칸(왼쪽)
-            RectTransform queueBox = NewImage("QueueBox", header, BoxColor).rectTransform;
+            RectTransform queueBox = NewBox("QueueBox", header, BoxColor).rectTransform;
             queueBox.anchorMin = new Vector2(0f, 0f);
             queueBox.anchorMax = new Vector2(0f, 1f);
             queueBox.pivot = new Vector2(0f, 0.5f);
@@ -262,7 +264,7 @@ namespace OJ.Dice
 
             Label("QueueTitle", queueBox, "승급 큐", 32f, Color.white, TextAlignmentOptions.Center, new Vector2(0.5f, 1f), new Vector2(0f, -32f), new Vector2(300f, 48f));
 
-            Image slot = NewImage("Slot", queueBox, SlotColor);
+            Image slot = NewBox("Slot", queueBox, SlotColor);
             SetCenter(slot.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -160f), new Vector2(200f, 200f));
 
             queueIcon = NewImage("Icon", slot.rectTransform, Color.white);
@@ -275,7 +277,7 @@ namespace OJ.Dice
             lockText = Label("Lock", queueBox, string.Empty, 24f, MutedColor, TextAlignmentOptions.Center, new Vector2(0.5f, 0f), new Vector2(0f, 40f), new Vector2(300f, 64f));
 
             // 진행도(오른쪽)
-            RectTransform progressBox = NewImage("ProgressBox", header, BoxColor).rectTransform;
+            RectTransform progressBox = NewBox("ProgressBox", header, BoxColor).rectTransform;
             progressBox.anchorMin = new Vector2(0f, 0f);
             progressBox.anchorMax = new Vector2(1f, 1f);
             progressBox.pivot = new Vector2(0.5f, 0.5f);
@@ -307,11 +309,13 @@ namespace OJ.Dice
             waitingContent.pivot = new Vector2(0.5f, 1f);
             waitingContent.sizeDelta = Vector2.zero;
             var grid = waitingContent.gameObject.AddComponent<GridLayoutGroup>();
-            grid.cellSize = new Vector2(230f, 250f);
-            grid.spacing = new Vector2(18f, 18f);
+            // 다이스 탭 그리드와 같은 칸·간격·열 수(다이스 탭은 줄끼리 살짝 겹친다 — 카드 그림 둘레 여백 때문).
+            grid.cellSize = referenceGrid != null ? referenceGrid.cellSize : new Vector2(283.54f, 270f);
+            grid.spacing = referenceGrid != null ? referenceGrid.spacing : new Vector2(7.4f, -47.3f);
             grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
-            grid.constraintCount = 4;
-            grid.childAlignment = TextAnchor.UpperCenter;
+            grid.constraintCount = referenceGrid != null && referenceGrid.constraint == GridLayoutGroup.Constraint.FixedColumnCount
+                ? referenceGrid.constraintCount : 3;
+            grid.childAlignment = referenceGrid != null ? referenceGrid.childAlignment : TextAnchor.UpperCenter;
             grid.padding = new RectOffset(0, 0, 8, 8);
             var fitter = waitingContent.gameObject.AddComponent<ContentSizeFitter>();
             fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
@@ -351,27 +355,23 @@ namespace OJ.Dice
             return row;
         }
 
-        private WaitingCard CreateCard()
+        private UIDiceGrowthItem CreateCard()
         {
-            var card = new WaitingCard();
-            Image back = NewImage("Card", waitingContent, CardColor);
-            back.raycastTarget = true;
-            card.Root = back.gameObject;
-            card.Back = back;
+            if (cardPrefab == null || waitingContent == null)
+                return null;
 
-            var button = back.gameObject.AddComponent<Button>();
-            button.targetGraphic = back;
-            button.onClick.AddListener(() => PromotionRegisterFlow.Open(card.Dice, Refresh));
-
-            card.Icon = NewImage("Icon", back.rectTransform, Color.white);
-            card.Icon.preserveAspect = true;
-            SetCenter(card.Icon.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -86f), new Vector2(140f, 140f));
-
-            card.Name = Label("Name", back.rectTransform, string.Empty, 28f, Color.white, TextAlignmentOptions.Center, new Vector2(0.5f, 0f), new Vector2(0f, 64f), new Vector2(220f, 40f));
-            card.Info = Label("Info", back.rectTransform, string.Empty, 22f, MutedColor, TextAlignmentOptions.Center, new Vector2(0.5f, 0f), new Vector2(0f, 26f), new Vector2(220f, 34f));
-
+            UIDiceGrowthItem card = Instantiate(cardPrefab, waitingContent);
             cards.Add(card);
             return card;
+        }
+
+        private void OpenPopup(DiceType dice)
+        {
+            UIPromotionPopup popup = OJ.DI.GameContainer.UI?.Get<UIPromotionPopup>();
+            if (popup != null)
+                popup.Open(dice, Refresh);
+            else
+                PromotionRegisterFlow.Open(dice, Refresh);
         }
 
         // ── 도구 ───────────────────────────────────────────────────────
@@ -391,6 +391,16 @@ namespace OJ.Dice
             var image = rect.gameObject.AddComponent<Image>();
             image.color = color;
             image.raycastTarget = false;
+            return image;
+        }
+
+        /// <summary>다이스 정보 창의 칸과 같은 어두운 상자(<c>Ui_Popup_SmallBox</c> 9분할).</summary>
+        private Image NewBox(string name, Transform parent, Color color)
+        {
+            Image image = NewImage(name, parent, color);
+            image.sprite = OJ.Bounty.UIBountyUIFactory.LoadSprite("Upgrade/Ui_Popup_SmallBox");
+            image.type = Image.Type.Sliced;
+            image.pixelsPerUnitMultiplier = 0.2f;
             return image;
         }
 
