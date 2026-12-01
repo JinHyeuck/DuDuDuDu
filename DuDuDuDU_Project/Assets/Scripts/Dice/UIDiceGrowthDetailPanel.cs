@@ -843,7 +843,12 @@ namespace OJ.Dice
 
         private void OnClickPromotion()
         {
-            OpenPromotionPopup();
+            // 승급 창은 다이스 정보 창과 같은 모양의 전용 창이다(UIPromotionPopup, 2026-12-01). 예전 범용 확인 창 버전은 아래에 남아 있다.
+            UIPromotionPopup popup = GameContainer.UI?.Get<UIPromotionPopup>();
+            if (popup != null)
+                popup.Open(currentDiceType, Refresh);
+            else
+                OpenPromotionPopup();
         }
 
         /// <summary>
