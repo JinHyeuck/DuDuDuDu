@@ -111,3 +111,5 @@ MonoBehaviour:
     prefab: {fileID: 7691649208885057689, guid: 8b21200f978a88e429eef53b6f050d72, type: 3}
   - typeName: 
     prefab: {fileID: 575815729745332446, guid: ba9cffde816311943bbb5cdb35b7e76f, type: 3}
+  - typeName: 
+    prefab: {fileID: 5803573016455710371, guid: 2b1ef55b07c91e24bb518c94b8945aba, type: 3}

@@ -22,6 +22,7 @@ namespace OJ.SceneFlow
             gameObject.AddComponent<OJ.Lobby.LobbyUpgradeBadges>();
             // 끝난 이벤트 재화를 핀볼로 환급했으면 로비에서 한 번 알려 준다.
             gameObject.AddComponent<OJ.Lobby.LobbyRefundNotice>();
+            gameObject.AddComponent<OJ.Lobby.LobbyPromotionNotice>();
         }
 
         /// <summary>

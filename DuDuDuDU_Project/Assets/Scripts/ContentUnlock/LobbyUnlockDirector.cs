@@ -279,12 +279,21 @@ namespace OJ.ContentUnlock
                 await EquipmentUpgradeGuideAsync();
 
             // 승급 가이드도 설명으로 끝나지 않는다 — Lv5 가 된 다이스를 눌러 정보 창의 승급 칸까지 짚어 준다.
+            // 두 가이드는 "카드 → 정보 창" 순서를 짚는다. 목록에서 바로 레벨업하는 동작은 그동안 끈다.
             if (d.contentId == ContentId.Promotion)
-                await PromotionGuideAsync();
+            {
+                UIDiceGrowthItem.QuickLevelUpSuspended = true;
+                try { await PromotionGuideAsync(); }
+                finally { UIDiceGrowthItem.QuickLevelUpSuspended = false; }
+            }
 
             // 다이스 가이드는 설명으로 끝나지 않는다 — 노멀 다이스를 한 번 강화해 보게 한다(강제). 강화할 줄 모르면 뉴비가 약한 채로 막힌다.
             if (d.contentId == ContentId.Dice && ShouldGuideDiceUpgrade())
-                await DiceUpgradeGuideAsync();
+            {
+                UIDiceGrowthItem.QuickLevelUpSuspended = true;
+                try { await DiceUpgradeGuideAsync(); }
+                finally { UIDiceGrowthItem.QuickLevelUpSuspended = false; }
+            }
         }
 
         // ── 다이스 가이드: 노멀 3레벨까지 + 3레벨 마일스톤 강조 ──────────────
