@@ -24,6 +24,7 @@ namespace OJ.Game.Tests
         public void SetUp()
         {
             points = new PointManager();
+            points.CopyPick = n => 0;   // 랜덤 카피는 첫 후보로 푼다(Unity 난수 없이)
             levels = new DiceLevelManager(points);
             promotion = new PromotionManager(points, levels);
             manager = NewManager();
@@ -240,16 +241,52 @@ namespace OJ.Game.Tests
             return cells;
         }
 
+        /// <summary>지금 상자의 판에서 보물 칸만 전부 판다(빈칸은 건드리지 않는다). 마지막 결과를 돌려준다.</summary>
+        private TreasureDigOutcome ClearBoard(DateTime now)
+        {
+            manager.GetTreasureBoard(now, out TreasureBoard board, out bool[] _);
+            TreasureDigOutcome last = null;
+            foreach (int cell in TreasureCells(board))
+                last = manager.Dig(cell % board.Width, cell / board.Width, now);
+            return last;
+        }
+
+        /// <summary>상자 하나를 3페이즈 끝까지 깬다.</summary>
+        private TreasureDigOutcome ClearBox(int box, DateTime now)
+        {
+            Assert.IsTrue(manager.SelectTreasureBox(box, now));
+            TreasureDigOutcome last = null;
+            for (int phase = 0; phase < TreasureHuntRules.PhasesPerBox; phase++)
+                last = ClearBoard(now);
+            return last;
+        }
+
         [Test]
-        public void 칸을_파면_곡괭이를_단계_비용만큼_쓴다()
+        public void 상자에_들어가지_않으면_판도_없고_파지도_못한다()
         {
             Give(EventKind.TreasureHunt, 10);
             DateTime now = At(EventKind.TreasureHunt);
+
+            manager.GetTreasureBoard(now, out TreasureBoard board, out bool[] revealed);
+
+            Assert.IsNull(board);
+            Assert.IsNull(revealed);
+            Assert.IsFalse(manager.Dig(0, 0, now).Valid);
+            Assert.AreEqual(10, Held(EventKind.TreasureHunt));
+        }
+
+        [Test]
+        public void 칸을_파면_곡괭이를_판_비용만큼_쓴다()
+        {
+            Give(EventKind.TreasureHunt, 10);
+            DateTime now = At(EventKind.TreasureHunt);
+            manager.SelectTreasureBox(0, now);
 
             TreasureDigOutcome outcome = manager.Dig(0, 0, now);
 
             Assert.IsTrue(outcome.Valid);
             Assert.AreEqual(1, outcome.PicksSpent);
+            Assert.AreEqual(1, outcome.Phase);
             Assert.AreEqual(9, Held(EventKind.TreasureHunt));
         }
 
@@ -258,6 +295,7 @@ namespace OJ.Game.Tests
         {
             Give(EventKind.TreasureHunt, 10);
             DateTime now = At(EventKind.TreasureHunt);
+            manager.SelectTreasureBox(0, now);
 
             Assert.IsTrue(manager.Dig(0, 0, now).Valid);
             Assert.IsFalse(manager.Dig(0, 0, now).Valid);
@@ -271,62 +309,134 @@ namespace OJ.Game.Tests
         public void 곡괭이가_모자라면_파지_못한다()
         {
             DateTime now = At(EventKind.TreasureHunt);
+            manager.SelectTreasureBox(0, now);
 
             Assert.IsFalse(manager.Dig(0, 0, now).Valid);
         }
 
         [Test]
-        public void 닫힌_이벤트에서는_파지_못한다()
+        public void 닫힌_이벤트에서는_상자에_들어가지도_파지도_못한다()
         {
             Give(EventKind.TreasureHunt, 10);
 
+            Assert.IsFalse(manager.SelectTreasureBox(0, At(EventKind.Fishing)));
             Assert.IsFalse(manager.Dig(0, 0, At(EventKind.Fishing)).Valid);
             Assert.AreEqual(10, Held(EventKind.TreasureHunt));
         }
 
         [Test]
-        public void 보물을_다_찾으면_스테이지_보상이_나가고_다음_스테이지로_넘어간다()
+        public void 판을_다_깨면_페이즈_보상이_나가고_다음_페이즈로_넘어간다()
         {
             Give(EventKind.TreasureHunt, 200);
             DateTime now = At(EventKind.TreasureHunt);
+            manager.SelectTreasureBox(0, now);
 
             manager.GetTreasureBoard(now, out TreasureBoard board, out bool[] _);
-            List<int> cells = TreasureCells(board);
+            int cells = TreasureCells(board).Count;
+            TreasureDigOutcome last = ClearBoard(now);
 
-            TreasureDigOutcome last = null;
-            foreach (int cell in cells)
-                last = manager.Dig(cell % board.Width, cell / board.Width, now);
+            Assert.IsTrue(last.PhaseCleared);
+            Assert.IsFalse(last.BoxCompleted);
+            Assert.AreEqual(1, last.Phase);
+            Assert.AreEqual(1, manager.TreasureBoxPhases(0));
+            Assert.AreEqual(0, manager.TreasureCurrentBox);
+            Assert.AreEqual(2, manager.TreasureStageOfBox(0));
 
-            Assert.IsTrue(last.StageCleared);
-            Assert.IsFalse(last.KeyGranted);
-            Assert.AreEqual(0, last.ChestOpened);
-            Assert.AreEqual(1, last.Stage);
-            Assert.AreEqual(2, manager.TreasureStage);
-
-            // 1스테이지 보상: 핀볼 23발 + 골드(가치 약 20,520데시원).
-            Assert.AreEqual(TreasureHuntRules.StageReward(1).PinballShots, points.Get(PointType.PinballTicket));
-            Assert.AreEqual(TreasureHuntRules.StageReward(1).Gold, points.Get(PointType.Gold));
-            Assert.AreEqual(200 - cells.Count, Held(EventKind.TreasureHunt));
+            Assert.AreEqual(TreasureHuntRules.PhaseReward(1).PinballShots, points.Get(PointType.PinballTicket));
+            Assert.AreEqual(TreasureHuntRules.PhaseReward(1).Gold, points.Get(PointType.Gold));
+            Assert.AreEqual(200 - cells, Held(EventKind.TreasureHunt));
         }
 
         [Test]
-        public void 세_번째_스테이지를_깨면_열쇠를_얻는다()
+        public void 상자_3페이즈를_다_깨면_상자_보상과_열쇠를_받고_고르는_화면으로_나간다()
         {
             Give(EventKind.TreasureHunt, 1000);
             DateTime now = At(EventKind.TreasureHunt);
 
-            TreasureDigOutcome last = null;
-            for (int stage = 1; stage <= 3; stage++)
-            {
-                manager.GetTreasureBoard(now, out TreasureBoard board, out bool[] _);
-                foreach (int cell in TreasureCells(board))
-                    last = manager.Dig(cell % board.Width, cell / board.Width, now);
-            }
+            TreasureDigOutcome last = ClearBox(2, now);
 
-            Assert.IsTrue(last.StageCleared);
-            Assert.IsTrue(last.KeyGranted);
-            Assert.AreEqual(4, manager.TreasureStage);
+            Assert.IsTrue(last.PhaseCleared);
+            Assert.IsTrue(last.BoxCompleted);
+            Assert.IsFalse(last.FinalOpened);
+            Assert.AreEqual(3, last.Phase);
             Assert.AreEqual(1, manager.TreasureKeys);
+            Assert.AreEqual(-1, manager.TreasureCurrentBox);
+            Assert.AreEqual(TreasureHuntRules.BoxReward(2).NormalGemTickets
+                            + TreasureHuntRules.PhaseReward(2).NormalGemTickets
+                            + TreasureHuntRules.PhaseReward(3).NormalGemTickets,
+                points.Get(PointType.NormalGemTicket));
+
+            // 다 깬 상자에는 다시 들어가지 못한다.
+            Assert.IsFalse(manager.SelectTreasureBox(2, now));
+        }
+
+        [Test]
+        public void 상자는_언제든_옮겨_다닐_수_있고_판_진행은_상자에_남는다()
+        {
+            Give(EventKind.TreasureHunt, 100);
+            DateTime now = At(EventKind.TreasureHunt);
+
+            manager.SelectTreasureBox(0, now);
+            manager.Dig(0, 0, now);
+            manager.GetTreasureBoard(now, out TreasureBoard first, out bool[] _);
+
+            manager.SelectTreasureBox(1, now);
+            manager.Dig(1, 1, now);
+
+            manager.LeaveTreasureBox();
+            Assert.AreEqual(-1, manager.TreasureCurrentBox);
+
+            manager.SelectTreasureBox(0, now);
+            manager.GetTreasureBoard(now, out TreasureBoard again, out bool[] revealed);
+
+            CollectionAssert.AreEqual(first.Owner, again.Owner);
+            Assert.IsTrue(revealed[0]);
+            Assert.IsFalse(revealed[1 * again.Width + 1]);
+        }
+
+        [Test]
+        public void 난이도는_상자를_처음_들어간_순서로_정해진다()
+        {
+            Give(EventKind.TreasureHunt, 10);
+            DateTime now = At(EventKind.TreasureHunt);
+
+            // 안 들어가 본 상자는 지금 들어가면 받을 순번으로 보인다.
+            Assert.AreEqual(1, manager.TreasureStageOfBox(3));
+
+            manager.SelectTreasureBox(3, now);
+            Assert.AreEqual(1, manager.TreasureStageOfBox(3));
+            Assert.AreEqual(4, manager.TreasureStageOfBox(0));
+
+            manager.SelectTreasureBox(0, now);
+            manager.SelectTreasureBox(3, now);
+            Assert.AreEqual(4, manager.TreasureStageOfBox(0));
+            Assert.AreEqual(7, manager.TreasureStageOfBox(1));
+        }
+
+        [Test]
+        public void 상자_4개를_다_깨면_최종_상자가_열리고_2라운드는_곡괭이가_2배다()
+        {
+            Give(EventKind.TreasureHunt, 5000);
+            DateTime now = At(EventKind.TreasureHunt);
+
+            TreasureDigOutcome last = null;
+            for (int box = 0; box < TreasureHuntRules.BoxCount; box++)
+                last = ClearBox(box, now);
+
+            Assert.IsTrue(last.BoxCompleted);
+            Assert.IsTrue(last.FinalOpened);
+            Assert.AreEqual(1, last.Round);
+            Assert.AreEqual(2, manager.TreasureRound);
+            Assert.AreEqual(0, manager.TreasureKeys);
+            Assert.IsFalse(manager.IsTreasureBoxStarted(0));
+            Assert.Greater(points.Get(PointType.PremiumGemTicket), 0);
+
+            int before = Held(EventKind.TreasureHunt);
+            manager.SelectTreasureBox(1, now);
+            TreasureDigOutcome dig = manager.Dig(0, 0, now);
+
+            Assert.AreEqual(2, dig.PicksSpent);
+            Assert.AreEqual(before - 2, Held(EventKind.TreasureHunt));
         }
 
         // ── 래프팅 ─────────────────────────────────────────────────────
@@ -536,12 +646,17 @@ namespace OJ.Game.Tests
         public void 회차가_바뀌면_보물찾기_판도_비운다()
         {
             Give(EventKind.TreasureHunt, 10);
+            manager.SelectTreasureBox(0, At(EventKind.TreasureHunt));
             manager.Dig(0, 0, At(EventKind.TreasureHunt));
             Assert.AreEqual(9, Held(EventKind.TreasureHunt));
 
             manager.Tick(At(EventKind.TreasureHunt, 1));
 
-            Assert.AreEqual(1, manager.TreasureStage);
+            Assert.AreEqual(1, manager.TreasureRound);
+            Assert.AreEqual(-1, manager.TreasureCurrentBox);
+            Assert.IsFalse(manager.IsTreasureBoxStarted(0));
+
+            manager.SelectTreasureBox(0, At(EventKind.TreasureHunt, 1));
             manager.GetTreasureBoard(At(EventKind.TreasureHunt, 1), out TreasureBoard _, out bool[] revealed);
             Assert.IsFalse(System.Array.Exists(revealed, r => r));
         }
@@ -593,7 +708,13 @@ namespace OJ.Game.Tests
             Assert.AreEqual(a.FishingClaimedCount, b.FishingClaimedCount);
             Assert.AreEqual(a.GetFishingLuck(now), b.GetFishingLuck(now));
             Assert.AreEqual(a.GetFishingRecord(FishingRules.SpeciesId(0, 0)), b.GetFishingRecord(FishingRules.SpeciesId(0, 0)));
-            Assert.AreEqual(a.TreasureStage, b.TreasureStage);
+            Assert.AreEqual(a.TreasureRound, b.TreasureRound);
+            Assert.AreEqual(a.TreasureCurrentBox, b.TreasureCurrentBox);
+            for (int box = 0; box < TreasureHuntRules.BoxCount; box++)
+            {
+                Assert.AreEqual(a.TreasureBoxPhases(box), b.TreasureBoxPhases(box), "box " + box);
+                Assert.AreEqual(a.TreasureStageOfBox(box), b.TreasureStageOfBox(box), "box " + box);
+            }
             Assert.AreEqual(a.RaftingDistance, b.RaftingDistance);
             Assert.AreEqual(a.RaftingClaimedCount, b.RaftingClaimedCount);
             CollectionAssert.AreEqual(a.GetRaftingPending(), b.GetRaftingPending());
@@ -642,15 +763,21 @@ namespace OJ.Game.Tests
         public void 읽은_보물찾기_판은_이미_판_칸을_이어_간다()
         {
             DateTime now = At(EventKind.TreasureHunt);
-            Give(EventKind.TreasureHunt, 50);
+            Give(EventKind.TreasureHunt, 500);
             manager.Roll = Rolls(0.5f);
+            manager.SelectTreasureBox(1, now);
+            ClearBoard(now);
             manager.Dig(1, 1, now);
             manager.Dig(2, 3, now);
 
             var state = new SaveState();
             manager.WriteTo(state);
             EventMinigameManager loaded = NewManager();
-            loaded.ReadFrom(state);
+            loaded.ReadFrom(SaveSerializer.Deserialize(SaveSerializer.Serialize(state)));
+
+            AssertSameState(manager, loaded, now);
+            Assert.AreEqual(1, loaded.TreasureCurrentBox);
+            Assert.AreEqual(1, loaded.TreasureBoxPhases(1));
 
             loaded.GetTreasureBoard(now, out TreasureBoard board, out bool[] revealed);
             manager.GetTreasureBoard(now, out TreasureBoard original, out bool[] originalRevealed);
@@ -673,10 +800,14 @@ namespace OJ.Game.Tests
                 s.FishingRecords["abc"] = 100;
                 s.FishingRecords["0"] = -3;
                 s.FishingRecords["10"] = 800;
-                s.TreasureStage = -4;
-                s.TreasureHasBoard = true;
-                s.TreasureBoardSeed = 77;
-                s.TreasureRevealed.AddRange(new[] { -1, 3, 9999 });
+                s.TreasureRound = -4;
+                s.TreasureCurrentBox = 0;
+                var box = new TreasureBoxSave { Rank = 0, Phases = 1, HasBoard = true, BoardSeed = 77 };
+                box.Revealed.AddRange(new[] { -1, 3, 9999 });
+                s.TreasureBoxes["0"] = box;
+                s.TreasureBoxes["1"] = new TreasureBoxSave { Rank = 0, Phases = 2 };      // 순번 겹침 → 버림
+                s.TreasureBoxes["2"] = new TreasureBoxSave { Rank = 1, Phases = 99 };     // 페이즈 넘침 → 3(완료)
+                s.TreasureBoxes["9"] = new TreasureBoxSave { Rank = 2, Phases = 1 };      // 없는 상자 → 버림
                 s.RaftingDistance = -7;
                 s.RaftingClaimed = 9999;
                 s.RaftingPending.AddRange(new[] { 0, -2, 9999, ChoiceRow(1000), ChoiceRow(1000) });
@@ -691,7 +822,12 @@ namespace OJ.Game.Tests
             Assert.AreEqual(0, manager.GetFishingRecord(999));
             Assert.AreEqual(0, manager.GetFishingRecord(0));
             Assert.AreEqual(800, manager.GetFishingRecord(10));
-            Assert.AreEqual(1, manager.TreasureStage);
+            Assert.AreEqual(1, manager.TreasureRound);
+            Assert.AreEqual(0, manager.TreasureCurrentBox);
+            Assert.AreEqual(1, manager.TreasureBoxPhases(0));
+            Assert.IsFalse(manager.IsTreasureBoxStarted(1));
+            Assert.AreEqual(TreasureHuntRules.PhasesPerBox, manager.TreasureBoxPhases(2));
+            Assert.AreEqual(1, manager.TreasureKeys);
             Assert.AreEqual(0L, manager.RaftingDistance);
             Assert.AreEqual(EventRewardTables.Rafting.Length, manager.RaftingClaimedCount);
 
@@ -709,7 +845,9 @@ namespace OJ.Game.Tests
             manager.ReadFrom(new SaveState());
 
             Assert.AreEqual(0L, manager.FishingScore);
-            Assert.AreEqual(1, manager.TreasureStage);
+            Assert.AreEqual(1, manager.TreasureRound);
+            Assert.AreEqual(-1, manager.TreasureCurrentBox);
+            Assert.AreEqual(0, manager.TreasureKeys);
             Assert.AreEqual(0L, manager.RaftingDistance);
             Assert.AreEqual(0, manager.GetRaftingPending().Count);
         }

@@ -50,23 +50,30 @@ namespace OJ.EventMinigame
     /// <summary>보물찾기 한 칸의 결과.</summary>
     public sealed class TreasureDigOutcome
     {
-        /// <summary>false 면 이벤트가 닫혔거나, 이미 판 칸이거나, 곡괭이가 모자라 아무 일도 없었다.</summary>
+        /// <summary>false 면 이벤트가 닫혔거나, 상자에 들어가 있지 않거나, 이미 판 칸이거나, 곡괭이가 모자라 아무 일도 없었다.</summary>
         public bool Valid;
 
         public DigResult Dig;
 
-        /// <summary>이 칸을 판 스테이지(클리어하면 다음 스테이지로 넘어가기 전 번호).</summary>
-        public int Stage;
+        /// <summary>판 상자 번호(0~3).</summary>
+        public int Box;
+
+        /// <summary>이 칸을 판 페이즈(1~3).</summary>
+        public int Phase;
+
+        /// <summary>이 칸을 판 라운드(1부터). 최종 상자가 열려 라운드가 넘어가도 판 시점의 번호다.</summary>
+        public int Round;
 
         public int PicksSpent;
 
-        public bool StageCleared;
+        /// <summary>이 칸으로 판의 보물을 다 찾아 페이즈를 깼는가.</summary>
+        public bool PhaseCleared;
 
-        /// <summary>클리어로 열쇠를 얻었는가.</summary>
-        public bool KeyGranted;
+        /// <summary>이 칸으로 상자의 마지막 페이즈까지 깨 상자 보상과 열쇠를 받았는가.</summary>
+        public bool BoxCompleted;
 
-        /// <summary>클리어로 상자가 열렸는가(번호, 아니면 0).</summary>
-        public int ChestOpened;
+        /// <summary>열쇠 4개가 모여 최종 상자가 열렸는가.</summary>
+        public bool FinalOpened;
 
         public List<PointRewardEntry> Rewards = new List<PointRewardEntry>();
     }
@@ -151,13 +158,46 @@ namespace OJ.EventMinigame
         private int fishingClaimed;
         private readonly Dictionary<int, int> fishingRecords = new Dictionary<int, int>();
 
-        // 보물찾기
-        private int treasureStage = 1;
-        private bool hasBoard;
-        private int boardSeed;
-        private readonly HashSet<int> revealedCells = new HashSet<int>();
-        private TreasureBoard board;
-        private bool[] revealed;
+        // 보물찾기: 라운드, 상자 4개(각자 순번·페이즈·진행 중인 판), 지금 들어가 있는 상자(-1 = 상자 고르는 화면)
+        private sealed class TreasureBox
+        {
+            /// <summary>몇 번째로 시작한 상자인가(0~3). 아직 안 들어가 봤으면 -1.</summary>
+            public int Rank = -1;
+
+            /// <summary>깬 페이즈 수(0~3). 3이면 상자 완료.</summary>
+            public int Phases;
+
+            public bool HasBoard;
+            public int Seed;
+            public readonly HashSet<int> RevealedCells = new HashSet<int>();
+
+            // 시드로 다시 만든 판(저장하지 않는다).
+            public TreasureBoard Board;
+            public bool[] Revealed;
+
+            public bool IsComplete
+            {
+                get { return Phases >= TreasureHuntRules.PhasesPerBox; }
+            }
+
+            public bool IsDefault
+            {
+                get { return Rank < 0 && Phases == 0 && !HasBoard; }
+            }
+
+            public void ClearBoard()
+            {
+                HasBoard = false;
+                Seed = 0;
+                RevealedCells.Clear();
+                Board = null;
+                Revealed = null;
+            }
+        }
+
+        private int treasureRound = 1;
+        private int treasureCurrentBox = -1;
+        private readonly TreasureBox[] treasureBoxes = NewTreasureBoxes();
 
         // 래프팅
         private long raftingDistance;
@@ -224,12 +264,7 @@ namespace OJ.EventMinigame
             luckUntilTicks = 0;
             fishingClaimed = 0;
 
-            treasureStage = 1;
-            hasBoard = false;
-            boardSeed = 0;
-            revealedCells.Clear();
-            board = null;
-            revealed = null;
+            ResetTreasureRound(1);
 
             raftingDistance = 0;
             raftingClaimed = 0;
@@ -399,103 +434,241 @@ namespace OJ.EventMinigame
 
         // ── 보물찾기 ───────────────────────────────────────────────────
 
-        /// <summary>지금 스테이지(1부터).</summary>
-        public int TreasureStage
+        private static TreasureBox[] NewTreasureBoxes()
         {
-            get { return treasureStage; }
+            var boxes = new TreasureBox[TreasureHuntRules.BoxCount];
+            for (int i = 0; i < boxes.Length; i++)
+                boxes[i] = new TreasureBox();
+            return boxes;
         }
 
-        /// <summary>지금까지 얻은 열쇠 수(3스테이지를 깰 때마다 1개).</summary>
+        private void ResetTreasureRound(int round)
+        {
+            treasureRound = round < 1 ? 1 : round;
+            treasureCurrentBox = -1;
+            for (int i = 0; i < treasureBoxes.Length; i++)
+            {
+                treasureBoxes[i].Rank = -1;
+                treasureBoxes[i].Phases = 0;
+                treasureBoxes[i].ClearBoard();
+            }
+        }
+
+        /// <summary>지금 라운드(1부터). 최종 상자를 열 때마다 1 오른다.</summary>
+        public int TreasureRound
+        {
+            get { return treasureRound; }
+        }
+
+        /// <summary>이번 라운드에 모은 열쇠 = 다 깬 상자 수(0~4).</summary>
         public int TreasureKeys
         {
-            get { return (treasureStage - 1) / TreasureHuntRules.StagesPerKey; }
-        }
-
-        /// <summary>지금 판. 없으면 만든다. <paramref name="cells"/> 는 판 크기의 "이미 판 칸" 표(복사본이 아니라 안쪽 상태다 — 고치지 말 것).</summary>
-        public void GetTreasureBoard(DateTime utcNow, out TreasureBoard currentBoard, out bool[] cells)
-        {
-            Tick(utcNow);
-            EnsureBoard();
-            currentBoard = board;
-            cells = revealed;
-        }
-
-        private void EnsureBoard()
-        {
-            if (!hasBoard)
+            get
             {
-                hasBoard = true;
-                boardSeed = RollInt();
-                revealedCells.Clear();
-                board = null;
+                int keys = 0;
+                for (int i = 0; i < treasureBoxes.Length; i++)
+                {
+                    if (treasureBoxes[i].IsComplete)
+                        keys++;
+                }
+
+                return keys;
             }
+        }
 
-            if (board != null)
-                return;
+        /// <summary>지금 들어가 있는 상자(0~3). 상자 고르는 화면이면 -1.</summary>
+        public int TreasureCurrentBox
+        {
+            get { return treasureCurrentBox; }
+        }
 
-            board = TreasureHuntRules.Generate(TreasureHuntRules.TierOfStage(treasureStage), boardSeed);
-            revealed = new bool[board.Width * board.Height];
-            foreach (int cell in revealedCells)
+        /// <summary>그 상자에서 깬 페이즈 수(0~3).</summary>
+        public int TreasureBoxPhases(int box)
+        {
+            return IsBoxIndex(box) ? treasureBoxes[box].Phases : 0;
+        }
+
+        public bool IsTreasureBoxStarted(int box)
+        {
+            return IsBoxIndex(box) && treasureBoxes[box].Rank >= 0;
+        }
+
+        /// <summary>
+        /// 그 상자의 다음 판 번호(1~12). 아직 안 들어가 본 상자는 지금 들어가면 받을 순번으로 센다.
+        /// 다 깬 상자는 마지막 판 번호.
+        /// </summary>
+        public int TreasureStageOfBox(int box)
+        {
+            if (!IsBoxIndex(box))
+                return 1;
+
+            TreasureBox state = treasureBoxes[box];
+            int rank = state.Rank >= 0 ? state.Rank : StartedBoxCount();
+            return TreasureHuntRules.StageOf(rank, state.Phases);
+        }
+
+        /// <summary>지금 상자의 판에서 칸 하나에 드는 곡괭이. 상자 밖이면 첫 상자에 들어갔을 때 값.</summary>
+        public int TreasureDigCost
+        {
+            get
             {
-                if (cell >= 0 && cell < revealed.Length)
-                    revealed[cell] = true;
+                int box = treasureCurrentBox >= 0 ? treasureCurrentBox : 0;
+                return TreasureHuntRules.DigCost(TreasureStageOfBox(box), treasureRound);
             }
         }
 
         /// <summary>
-        /// 칸 하나를 판다. 곡괭이를 <see cref="TreasureHuntRules.DigCost"/> 개 쓰고, 보물을 다 찾으면 스테이지 보상이 나가며
-        /// 다음 스테이지 판이 열린다. 이미 판 칸이나 범위 밖이면 곡괭이를 쓰지 않는다.
+        /// 상자에 들어간다. 다른 상자에서 하던 판은 그대로 남는다(언제든 옮겨 다닐 수 있다). 처음 들어가는 상자는
+        /// 이때 순번을 받아 난이도가 정해진다. 다 깬 상자나 닫힌 이벤트면 false.
+        /// </summary>
+        public bool SelectTreasureBox(int box, DateTime utcNow)
+        {
+            Tick(utcNow);
+            if (!IsOpen(EventKind.TreasureHunt, utcNow) || !IsBoxIndex(box) || treasureBoxes[box].IsComplete)
+                return false;
+
+            TreasureBox state = treasureBoxes[box];
+            if (state.Rank < 0)
+                state.Rank = StartedBoxCount();
+
+            treasureCurrentBox = box;
+            OnChanged?.Invoke();
+            return true;
+        }
+
+        /// <summary>상자 고르는 화면으로 나간다. 판 진행은 상자에 남는다.</summary>
+        public void LeaveTreasureBox()
+        {
+            if (treasureCurrentBox < 0)
+                return;
+
+            treasureCurrentBox = -1;
+            OnChanged?.Invoke();
+        }
+
+        /// <summary>
+        /// 지금 상자의 판. 상자 밖이면 둘 다 null. <paramref name="cells"/> 는 판 크기의 "이미 판 칸" 표
+        /// (복사본이 아니라 안쪽 상태다 — 고치지 말 것).
+        /// </summary>
+        public void GetTreasureBoard(DateTime utcNow, out TreasureBoard currentBoard, out bool[] cells)
+        {
+            Tick(utcNow);
+            currentBoard = null;
+            cells = null;
+            if (treasureCurrentBox < 0)
+                return;
+
+            TreasureBox state = treasureBoxes[treasureCurrentBox];
+            EnsureBoard(state);
+            currentBoard = state.Board;
+            cells = state.Revealed;
+        }
+
+        private void EnsureBoard(TreasureBox state)
+        {
+            if (!state.HasBoard)
+            {
+                state.HasBoard = true;
+                state.Seed = RollInt();
+                state.RevealedCells.Clear();
+                state.Board = null;
+            }
+
+            if (state.Board != null)
+                return;
+
+            int stage = TreasureHuntRules.StageOf(state.Rank, state.Phases);
+            state.Board = TreasureHuntRules.Generate(TreasureHuntRules.TierOfStage(stage), state.Seed);
+            state.Revealed = new bool[state.Board.Width * state.Board.Height];
+            foreach (int cell in state.RevealedCells)
+            {
+                if (cell >= 0 && cell < state.Revealed.Length)
+                    state.Revealed[cell] = true;
+            }
+        }
+
+        /// <summary>
+        /// 지금 상자의 판에서 칸 하나를 판다. 곡괭이를 <see cref="TreasureDigCost"/> 개 쓰고, 보물을 다 찾으면 페이즈 보상,
+        /// 마지막 페이즈면 상자 보상 + 열쇠, 열쇠가 4개 모이면 최종 상자까지 한 번에 지급한다.
+        /// 상자를 다 깨면 상자 고르는 화면으로 나가고, 최종 상자가 열리면 다음 라운드가 시작된다.
         /// </summary>
         public TreasureDigOutcome Dig(int x, int y, DateTime utcNow)
         {
-            var outcome = new TreasureDigOutcome { Stage = treasureStage };
+            var outcome = new TreasureDigOutcome { Box = treasureCurrentBox, Round = treasureRound };
 
             Tick(utcNow);
-            if (!IsOpen(EventKind.TreasureHunt, utcNow))
+            if (!IsOpen(EventKind.TreasureHunt, utcNow) || treasureCurrentBox < 0)
                 return outcome;
 
-            EnsureBoard();
-            outcome.Stage = treasureStage;
+            int box = treasureCurrentBox;
+            TreasureBox state = treasureBoxes[box];
+            EnsureBoard(state);
 
-            if (x < 0 || y < 0 || x >= board.Width || y >= board.Height || revealed[y * board.Width + x])
+            TreasureBoard board = state.Board;
+            if (x < 0 || y < 0 || x >= board.Width || y >= board.Height || state.Revealed[y * board.Width + x])
                 return outcome;
 
-            int cost = TreasureHuntRules.DigCost(treasureStage);
+            int stage = TreasureHuntRules.StageOf(state.Rank, state.Phases);
+            int cost = TreasureHuntRules.DigCost(stage, treasureRound);
             if (!TrySpend(EventKind.TreasureHunt, cost, utcNow))
                 return outcome;
 
-            DigResult dig = TreasureHuntRules.Dig(board, revealed, x, y);
-            revealedCells.Add(y * board.Width + x);
+            DigResult dig = TreasureHuntRules.Dig(board, state.Revealed, x, y);
+            state.RevealedCells.Add(y * board.Width + x);
 
             outcome.Valid = true;
             outcome.Dig = dig;
+            outcome.Box = box;
+            outcome.Phase = state.Phases + 1;
+            outcome.Round = treasureRound;
             outcome.PicksSpent = cost;
 
             if (dig.StageCleared)
             {
-                int clearedStage = treasureStage;
                 var rewards = new List<PointRewardEntry>();
-                rewards.AddRange(Grant(TreasureHuntRules.StageReward(clearedStage)));
+                rewards.AddRange(Grant(TreasureHuntRules.PhaseReward(stage)));
+                outcome.PhaseCleared = true;
 
-                int chest = TreasureHuntRules.ChestIndexAt(clearedStage);
-                if (chest > 0)
-                    rewards.AddRange(Grant(TreasureHuntRules.ChestReward(chest)));
+                // 다음 페이즈: 판은 처음 열 때 만든다.
+                state.Phases++;
+                state.ClearBoard();
 
-                outcome.StageCleared = true;
-                outcome.KeyGranted = TreasureHuntRules.GrantsKey(clearedStage);
-                outcome.ChestOpened = chest;
+                if (state.IsComplete)
+                {
+                    rewards.AddRange(Grant(TreasureHuntRules.BoxReward(box)));
+                    outcome.BoxCompleted = true;
+                    treasureCurrentBox = -1;
+
+                    if (TreasureKeys >= TreasureHuntRules.BoxCount)
+                    {
+                        rewards.AddRange(Grant(TreasureHuntRules.FinalReward(treasureRound)));
+                        outcome.FinalOpened = true;
+                        ResetTreasureRound(treasureRound + 1);
+                    }
+                }
+
                 outcome.Rewards = PointRewardUtility.MergeRewards(rewards);
-
-                // 다음 스테이지: 판은 처음 열 때 만든다.
-                treasureStage++;
-                hasBoard = false;
-                revealedCells.Clear();
-                board = null;
-                revealed = null;
             }
 
             OnChanged?.Invoke();
             return outcome;
+        }
+
+        private int StartedBoxCount()
+        {
+            int count = 0;
+            for (int i = 0; i < treasureBoxes.Length; i++)
+            {
+                if (treasureBoxes[i].Rank >= 0)
+                    count++;
+            }
+
+            return count;
+        }
+
+        private static bool IsBoxIndex(int box)
+        {
+            return box >= 0 && box < TreasureHuntRules.BoxCount;
         }
 
         // ── 래프팅 ─────────────────────────────────────────────────────
@@ -601,14 +774,31 @@ namespace OJ.EventMinigame
                     target.FishingRecords[pair.Key.ToString()] = pair.Value;
             }
 
-            target.TreasureStage = treasureStage;
-            target.TreasureHasBoard = hasBoard;
-            target.TreasureBoardSeed = boardSeed;
-            target.TreasureRevealed.Clear();
-            if (hasBoard)
+            target.TreasureRound = treasureRound;
+            target.TreasureCurrentBox = treasureCurrentBox;
+            target.TreasureBoxes.Clear();
+            for (int i = 0; i < treasureBoxes.Length; i++)
             {
-                target.TreasureRevealed.AddRange(revealedCells);
-                target.TreasureRevealed.Sort();
+                // 손대지 않은 상자는 적지 않는다 — 새 세이브(빈 표)와 로드 직후 상태가 같아야 저장 자가 검사를 통과한다.
+                TreasureBox state = treasureBoxes[i];
+                if (state.IsDefault)
+                    continue;
+
+                var save = new TreasureBoxSave
+                {
+                    Rank = state.Rank,
+                    Phases = state.Phases,
+                    HasBoard = state.HasBoard,
+                    BoardSeed = state.HasBoard ? state.Seed : 0,
+                };
+
+                if (state.HasBoard)
+                {
+                    save.Revealed.AddRange(state.RevealedCells);
+                    save.Revealed.Sort();
+                }
+
+                target.TreasureBoxes[i.ToString()] = save;
             }
 
             target.RaftingDistance = raftingDistance;
@@ -655,20 +845,7 @@ namespace OJ.EventMinigame
                 fishingRecords[id] = pair.Value;
             }
 
-            treasureStage = source.TreasureStage < 1 ? 1 : source.TreasureStage;
-            hasBoard = source.TreasureHasBoard;
-            boardSeed = source.TreasureBoardSeed;
-            if (hasBoard)
-            {
-                // 판은 시드와 단계로 다시 만든다. 칸 번호가 판 밖이면 그 칸은 버린다.
-                TreasureTier tier = TreasureHuntRules.TierData(treasureStage);
-                int cells = tier.Width * tier.Height;
-                foreach (int cell in source.TreasureRevealed)
-                {
-                    if (cell >= 0 && cell < cells)
-                        revealedCells.Add(cell);
-                }
-            }
+            ReadTreasure(source);
 
             raftingDistance = source.RaftingDistance < 0 ? 0 : source.RaftingDistance;
             int raftingRows = EventRewardTables.Rafting.Length;
@@ -680,6 +857,47 @@ namespace OJ.EventMinigame
                 if (index >= 0 && index < raftingClaimed && EventRewardTables.Rafting[index].IsChoice && !raftingPending.Contains(index))
                     raftingPending.Add(index);
             }
+        }
+
+        private void ReadTreasure(EventMinigameSave source)
+        {
+            ResetTreasureRound(source.TreasureRound);
+
+            var usedRanks = new HashSet<int>();
+            foreach (KeyValuePair<string, TreasureBoxSave> pair in source.TreasureBoxes)
+            {
+                if (!int.TryParse(pair.Key, out int index) || !IsBoxIndex(index) || pair.Value == null)
+                    continue;
+
+                TreasureBoxSave save = pair.Value;
+                TreasureBox state = treasureBoxes[index];
+
+                // 순번은 0~3 에서 겹치지 않아야 한다. 진행이 있는데 순번이 없거나 겹치면 손상이라 상자를 처음으로 돌린다.
+                if (save.Rank < 0 || save.Rank >= TreasureHuntRules.BoxCount || !usedRanks.Add(save.Rank))
+                    continue;
+
+                state.Rank = save.Rank;
+                state.Phases = save.Phases < 0 ? 0 : (save.Phases > TreasureHuntRules.PhasesPerBox ? TreasureHuntRules.PhasesPerBox : save.Phases);
+
+                if (save.HasBoard && !state.IsComplete)
+                {
+                    // 판은 시드와 판 번호로 다시 만든다. 칸 번호가 판 밖이면 그 칸은 버린다.
+                    state.HasBoard = true;
+                    state.Seed = save.BoardSeed;
+                    TreasureTier tier = TreasureHuntRules.TierData(TreasureHuntRules.StageOf(state.Rank, state.Phases));
+                    int cells = tier.Width * tier.Height;
+                    foreach (int cell in save.Revealed)
+                    {
+                        if (cell >= 0 && cell < cells)
+                            state.RevealedCells.Add(cell);
+                    }
+                }
+            }
+
+            int current = source.TreasureCurrentBox;
+            treasureCurrentBox = IsBoxIndex(current) && treasureBoxes[current].Rank >= 0 && !treasureBoxes[current].IsComplete
+                ? current
+                : -1;
         }
 
         private static bool IsKnownSpecies(int id)

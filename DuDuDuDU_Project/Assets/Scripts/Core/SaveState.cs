@@ -658,18 +658,17 @@ namespace OJ.Core
         public SortedDictionary<string, int> FishingRecords { get; } = SaveState.NewIntMap();
 
         /// <summary>
-        /// 보물찾기 지금 스테이지(1부터). <b>기본값이 1 이다</b> — 0 으로 두면 로드 직후 상태(1)가 파일(0)과 달라
+        /// 보물찾기 지금 라운드(1부터). <b>기본값이 1 이다</b> — 0 으로 두면 로드 직후 상태(1)가 파일(0)과 달라
         /// 저장 자가 검사("ReadFrom 이 무언가를 빠뜨렸다")가 오류를 낸다.
         /// </summary>
-        public int TreasureStage { get; set; } = 1;
+        public int TreasureRound { get; set; } = 1;
 
-        /// <summary>지금 판이 있는가. 판은 시드와 단계로 다시 만들고, 판 내용은 저장하지 않는다.</summary>
-        public bool TreasureHasBoard { get; set; }
+        /// <summary>지금 들어가 있는 상자(0~3). 상자 고르는 화면이면 -1(기본값).</summary>
+        public int TreasureCurrentBox { get; set; } = -1;
 
-        public int TreasureBoardSeed { get; set; }
-
-        /// <summary>지금 판에서 이미 판 칸 번호(y × 가로 + x). 오름차순.</summary>
-        public List<int> TreasureRevealed { get; } = new List<int>();
+        /// <summary>상자 번호("0"~"3") → 그 상자의 진행. <b>손대지 않은 상자는 적지 않는다</b>(새 세이브와 로드 직후가 같게).</summary>
+        public SortedDictionary<string, TreasureBoxSave> TreasureBoxes { get; }
+            = new SortedDictionary<string, TreasureBoxSave>(StringComparer.Ordinal);
 
         /// <summary>래프팅 누적 거리(m).</summary>
         public long RaftingDistance { get; set; }
@@ -682,6 +681,24 @@ namespace OJ.Core
 
         /// <summary>첫 입장 가이드를 끝까지 본 이벤트(<c>EventKind</c> 이름, 오름차순). <b>회차가 바뀌어도 지우지 않는다</b> — 계정에 한 번.</summary>
         public List<string> Guided { get; } = new List<string>();
+    }
+
+    /// <summary>보물찾기 상자 하나의 진행. 판은 시드와 판 번호(순번·페이즈)로 다시 만들고, 판 내용은 저장하지 않는다.</summary>
+    public sealed class TreasureBoxSave
+    {
+        /// <summary>몇 번째로 시작한 상자인가(0~3). 난이도가 이것으로 정해진다.</summary>
+        public int Rank { get; set; }
+
+        /// <summary>깬 페이즈 수(0~3).</summary>
+        public int Phases { get; set; }
+
+        /// <summary>진행 중인 판이 있는가.</summary>
+        public bool HasBoard { get; set; }
+
+        public int BoardSeed { get; set; }
+
+        /// <summary>진행 중인 판에서 이미 판 칸 번호(y × 가로 + x). 오름차순.</summary>
+        public List<int> Revealed { get; } = new List<int>();
     }
 
     /// <summary>시너지 저장분.</summary>
