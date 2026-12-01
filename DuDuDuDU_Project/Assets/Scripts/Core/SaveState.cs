@@ -651,8 +651,11 @@ namespace OJ.Core
 
         public long FishingLuckUntilUtcTicks { get; set; }
 
-        /// <summary>이미 지급한 낚시 마일스톤 줄 수(앞에서부터).</summary>
+        /// <summary>이미 받은 낚시 마일스톤 줄 수(앞에서부터). 점수가 넘었어도 보상 판에서 "받기"를 눌러야 오른다.</summary>
         public int FishingClaimed { get; set; }
+
+        /// <summary>마지막 줄을 넘친 점수로 이미 받은 핀볼 발 수.</summary>
+        public long FishingOverflowClaimed { get; set; }
 
         /// <summary>어종 id(등급 × 10 + 어종 번호) → 최고 무게(g). <b>회차가 바뀌어도 지우지 않는다.</b></summary>
         public SortedDictionary<string, int> FishingRecords { get; } = SaveState.NewIntMap();

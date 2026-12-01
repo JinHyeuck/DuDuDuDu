@@ -43,8 +43,8 @@ namespace OJ.EventMinigame
         public int RodLevelAfter;
         public long TotalScore;
 
-        /// <summary>이번에 새로 지급한 보상(마일스톤 + 초과 환산). 비어 있을 수 있다.</summary>
-        public List<PointRewardEntry> Rewards = new List<PointRewardEntry>();
+        /// <summary>이번 점수로 새로 받을 수 있게 된 마일스톤 줄 수. 지급은 보상 판의 "받기"에서 한다.</summary>
+        public int NewlyClaimable;
     }
 
     /// <summary>보물찾기 한 칸의 결과.</summary>
@@ -156,6 +156,7 @@ namespace OJ.EventMinigame
         private int luckStacks;
         private long luckUntilTicks;
         private int fishingClaimed;
+        private long fishingOverflowClaimed;
         private readonly Dictionary<int, int> fishingRecords = new Dictionary<int, int>();
 
         // 보물찾기: 라운드, 상자 4개(각자 순번·페이즈·진행 중인 판), 지금 들어가 있는 상자(-1 = 상자 고르는 화면)
@@ -245,7 +246,9 @@ namespace OJ.EventMinigame
 
         private List<PointRewardEntry> SettlePending()
         {
-            var rewards = new List<PointRewardEntry>();
+            // 넘었지만 "받기"를 안 누른 낚시 보상도 회차가 끝나며 대신 받아 준다.
+            var rewards = new List<PointRewardEntry>(GrantFishingClaimable());
+
             for (int i = 0; i < raftingPending.Count; i++)
             {
                 int index = raftingPending[i];
@@ -263,6 +266,7 @@ namespace OJ.EventMinigame
             luckStacks = 0;
             luckUntilTicks = 0;
             fishingClaimed = 0;
+            fishingOverflowClaimed = 0;
 
             ResetTreasureRound(1);
 
@@ -342,6 +346,81 @@ namespace OJ.EventMinigame
             get { return fishingClaimed; }
         }
 
+        /// <summary>점수가 닿은 마일스톤 줄 수(받았든 안 받았든).</summary>
+        public int FishingReachedCount
+        {
+            get
+            {
+                EventMilestone[] table = EventRewardTables.Fishing;
+                int reached = 0;
+                while (reached < table.Length && fishingScore >= table[reached].Threshold)
+                    reached++;
+                return reached;
+            }
+        }
+
+        /// <summary>점수는 넘었지만 아직 "받기"를 안 누른 줄 수.</summary>
+        public int FishingClaimableRows
+        {
+            get { return FishingReachedCount - fishingClaimed; }
+        }
+
+        /// <summary>마지막 줄을 넘친 점수로 아직 안 받은 핀볼 발 수.</summary>
+        public long FishingClaimableOverflowShots
+        {
+            get { return EventRewardTables.OverflowShots(EventKind.Fishing, fishingScore) - fishingOverflowClaimed; }
+        }
+
+        /// <summary>받을 낚시 보상이 남아 있는가(보상 버튼 레드닷).</summary>
+        public bool HasFishingClaimable
+        {
+            get { return FishingClaimableRows > 0 || FishingClaimableOverflowShots > 0; }
+        }
+
+        /// <summary>
+        /// 보상 판의 "받기". 점수가 넘은 줄과 넘친 점수의 핀볼을 한 번에 모두 지급하고 지급 목록을 돌려준다.
+        /// 이벤트가 닫혔거나 받을 것이 없으면 빈 목록.
+        /// </summary>
+        public List<PointRewardEntry> ClaimFishingRewards(DateTime utcNow)
+        {
+            Tick(utcNow);
+            if (!IsOpen(EventKind.Fishing, utcNow))
+                return new List<PointRewardEntry>();
+
+            List<PointRewardEntry> rewards = GrantFishingClaimable();
+            if (rewards.Count > 0)
+                OnChanged?.Invoke();
+
+            return rewards;
+        }
+
+        private List<PointRewardEntry> GrantFishingClaimable()
+        {
+            var rewards = new List<PointRewardEntry>();
+            if (points == null)
+                return rewards;
+
+            EventMilestone[] table = EventRewardTables.Fishing;
+            int reached = FishingReachedCount;
+            while (fishingClaimed < reached)
+            {
+                rewards.AddRange(Grant(table[fishingClaimed].Default));
+                fishingClaimed++;
+            }
+
+            long shots = FishingClaimableOverflowShots;
+            if (shots > 0)
+            {
+                long tickets = shots * TicketCost();
+                int amount = tickets > int.MaxValue ? int.MaxValue : (int)tickets;
+                points.Add(PointType.PinballTicket, amount, false);
+                rewards.Add(new PointRewardEntry(PointType.PinballTicket, amount));
+                fishingOverflowClaimed += shots;
+            }
+
+            return PointRewardUtility.MergeRewards(rewards);
+        }
+
         /// <summary>지금 켜져 있는 행운 단계. 시한이 지났으면 0.</summary>
         public int GetFishingLuck(DateTime utcNow)
         {
@@ -398,19 +477,9 @@ namespace OJ.EventMinigame
             if (newRecord)
                 fishingRecords[speciesId] = gramsInt;
 
-            long before = fishingScore;
+            // 마일스톤 보상은 여기서 주지 않는다 — 점수만 올리고, 보상 판에서 "받기"를 눌러야 받는다(ClaimFishingRewards).
+            int claimableBefore = FishingClaimableRows;
             fishingScore += cast;
-
-            // 마일스톤: 새로 넘은 줄을 앞에서부터 전부 준다(한 번에 여러 줄을 넘을 수 있다).
-            var rewards = new List<PointRewardEntry>();
-            EventMilestone[] table = EventRewardTables.Fishing;
-            while (fishingClaimed < table.Length && fishingScore >= table[fishingClaimed].Threshold)
-            {
-                rewards.AddRange(Grant(table[fishingClaimed].Default));
-                fishingClaimed++;
-            }
-
-            GrantOverflow(EventKind.Fishing, before, fishingScore, rewards);
 
             result.Valid = true;
             result.Tier = tier;
@@ -426,7 +495,7 @@ namespace OJ.EventMinigame
             result.RodLevelBefore = rodBefore;
             result.RodLevelAfter = FishingRodLevel;
             result.TotalScore = fishingScore;
-            result.Rewards = PointRewardUtility.MergeRewards(rewards);
+            result.NewlyClaimable = FishingClaimableRows - claimableBefore;
 
             OnChanged?.Invoke();
             return result;
@@ -767,6 +836,7 @@ namespace OJ.EventMinigame
             target.FishingLuckStacks = luckStacks;
             target.FishingLuckUntilUtcTicks = luckUntilTicks;
             target.FishingClaimed = fishingClaimed;
+            target.FishingOverflowClaimed = fishingOverflowClaimed;
             target.FishingRecords.Clear();
             foreach (KeyValuePair<int, int> pair in fishingRecords)
             {
@@ -833,8 +903,11 @@ namespace OJ.EventMinigame
             luckStacks = source.FishingLuckStacks < 0 ? 0 : (source.FishingLuckStacks > FishingRules.MaxLuckStacks ? FishingRules.MaxLuckStacks : source.FishingLuckStacks);
             luckUntilTicks = source.FishingLuckUntilUtcTicks < 0 ? 0 : source.FishingLuckUntilUtcTicks;
 
-            int fishingRows = EventRewardTables.Fishing.Length;
+            // 받은 줄·발 수는 점수가 닿은 만큼을 넘을 수 없다.
+            int fishingRows = FishingReachedCount;
             fishingClaimed = source.FishingClaimed < 0 ? 0 : (source.FishingClaimed > fishingRows ? fishingRows : source.FishingClaimed);
+            long overflowShots = EventRewardTables.OverflowShots(EventKind.Fishing, fishingScore);
+            fishingOverflowClaimed = source.FishingOverflowClaimed < 0 ? 0 : (source.FishingOverflowClaimed > overflowShots ? overflowShots : source.FishingOverflowClaimed);
 
             foreach (KeyValuePair<string, int> pair in source.FishingRecords)
             {

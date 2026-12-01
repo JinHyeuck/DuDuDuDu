@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Text;
 using TMPro;
 using UnityEngine;
@@ -587,11 +588,25 @@ namespace OJ.EventMinigame
             if (phase != Phase.Result || result == null)
                 return;
 
+            // 보상은 여기서 주지 않는다 — 넘은 줄은 보상 판에서 "받기"를 눌러 받는다.
             FishingCastResult done = result;
-            SetStatus(string.Empty);
+            SetStatus(done.NewlyClaimable > 0 ? "받을 보상이 생겼어요! 보상에서 받아 가요" : string.Empty);
             ResetToIdle();
             RefreshPlay();
-            ShowRewards(done.Rewards, "낚시 보상");
+        }
+
+        /// <summary>보상 판의 "받기": 넘은 줄과 넘친 점수의 핀볼을 한 번에 받는다.</summary>
+        private void OnClaim()
+        {
+            if (Manager == null)
+                return;
+
+            List<OJ.Point.PointRewardEntry> rewards = Manager.ClaimFishingRewards(UtcNow);
+            if (rewards.Count == 0)
+                return;
+
+            SetStatus(string.Empty);
+            ShowRewards(rewards, "낚시 보상");
         }
 
         // ── 배율·화면 갱신 ─────────────────────────────────────────────
@@ -630,10 +645,12 @@ namespace OJ.EventMinigame
                 : "특별 떡밥을 찾으면 행운 UP";
 
             EventMilestone[] table = EventRewardTables.Fishing;
-            int claimed = Manager.FishingClaimedCount;
-            nextRewardText.text = claimed < table.Length
-                ? "다음 보상 " + EventMinigameText.Number(table[claimed].Threshold) + "점: " + EventMinigameText.Describe(table[claimed].Default)
-                : "모든 보상을 받았어요 (넘친 점수는 핀볼로)";
+            int reached = Manager.FishingReachedCount;
+            nextRewardText.text = reached < table.Length
+                ? "다음 보상 " + EventMinigameText.Number(table[reached].Threshold) + "점: " + EventMinigameText.Describe(table[reached].Default)
+                : "모든 보상에 닿았어요 (넘친 점수는 핀볼로)";
+
+            SetRewardDot(Manager.HasFishingClaimable);
 
             // 고른 배율을 낚싯대가 못 받쳐 주면(던지는 중엔 손대지 않는다) 살 수 있는 가장 큰 배율로 내린다.
             if (phase == Phase.Idle)
@@ -656,9 +673,11 @@ namespace OJ.EventMinigame
                 return;
 
             EventMilestone[] table = EventRewardTables.Fishing;
-            var list = EnsureRows(table.Length);
+            var list = EnsureRows(table.Length + 1);
             int claimed = Manager.FishingClaimedCount;
+            int reached = Manager.FishingReachedCount;
 
+            // 점수가 넘은 줄은 "받기"(누르면 받을 수 있는 줄 전부를 한 번에 받는다).
             for (int i = 0; i < table.Length; i++)
             {
                 string label = EventMinigameText.Number(table[i].Threshold) + "점";
@@ -666,12 +685,29 @@ namespace OJ.EventMinigame
                 if (rodLevel > 0)
                     label += "\n낚싯대 Lv." + (rodLevel + 1);
 
-                UIEventMilestoneRow.RowState state = i < claimed
-                    ? UIEventMilestoneRow.RowState.Reached
-                    : (i == claimed ? UIEventMilestoneRow.RowState.Next : UIEventMilestoneRow.RowState.Locked);
+                UIEventMilestoneRow.RowState state;
+                if (i < claimed)
+                    state = UIEventMilestoneRow.RowState.Reached;
+                else if (i < reached)
+                    state = UIEventMilestoneRow.RowState.Claimable;
+                else
+                    state = i == reached ? UIEventMilestoneRow.RowState.Next : UIEventMilestoneRow.RowState.Locked;
 
-                list[i].Bind(label, EventMinigameText.Describe(table[i].Default), state);
+                list[i].Bind(label, EventMinigameText.Describe(table[i].Default), state,
+                    state == UIEventMilestoneRow.RowState.Claimable ? OnClaim : (Action)null);
             }
+
+            // 맨 끝 줄: 마지막 줄을 넘친 점수 → 핀볼.
+            long overflow = Manager.FishingClaimableOverflowShots;
+            long perShot = 3L * FishingRules.PointsPerCurrency;
+            UIEventMilestoneRow.RowState overflowState = overflow > 0
+                ? UIEventMilestoneRow.RowState.Claimable
+                : (reached >= table.Length ? UIEventMilestoneRow.RowState.Next : UIEventMilestoneRow.RowState.Locked);
+            string overflowReward = overflow > 0
+                ? "핀볼 " + EventMinigameText.Number(overflow) + "발"
+                : EventMinigameText.Number(perShot) + "점마다 핀볼 1발";
+            list[table.Length].Bind("넘친 점수", overflowReward, overflowState,
+                overflow > 0 ? OnClaim : (Action)null);
         }
 
         // ── 도감 ───────────────────────────────────────────────────────

@@ -139,27 +139,53 @@ namespace OJ.Game.Tests
             Assert.AreEqual(30, result.FishScore);
             Assert.AreEqual(300L, result.CastScore);
             Assert.AreEqual(300L, manager.FishingScore);
-            Assert.AreEqual(0, result.Rewards.Count);
+            Assert.AreEqual(0, result.NewlyClaimable);
         }
 
         [Test]
-        public void 첫_마일스톤을_넘으면_그_줄의_보상을_준다()
+        public void 첫_마일스톤을_넘어도_받기_전에는_주지_않는다()
         {
             Give(EventKind.Fishing, 20);
             DateTime now = At(EventKind.Fishing);
 
             manager.Roll = PlainFish();
-            manager.Cast(10, FishTiming.Good, now);
-            Assert.AreEqual(0, manager.FishingClaimedCount);
+            FishingCastResult first = manager.Cast(10, FishTiming.Good, now);
+            Assert.AreEqual(0, first.NewlyClaimable);
 
             manager.Roll = PlainFish();
             FishingCastResult second = manager.Cast(10, FishTiming.Good, now);
 
-            // 600점 ≥ 500점 → 첫 줄(핀볼 10발 + 골드 4,000).
+            // 600점 ≥ 500점 → 첫 줄을 받을 수 있게 됐지만 아직 지급은 없다.
+            Assert.AreEqual(1, second.NewlyClaimable);
+            Assert.AreEqual(0, manager.FishingClaimedCount);
+            Assert.AreEqual(1, manager.FishingClaimableRows);
+            Assert.IsTrue(manager.HasFishingClaimable);
+            Assert.AreEqual(0, points.Get(PointType.PinballTicket));
+            Assert.AreEqual(0, points.Get(PointType.Gold));
+        }
+
+        [Test]
+        public void 받기를_누르면_넘은_줄의_보상을_준다()
+        {
+            Give(EventKind.Fishing, 20);
+            DateTime now = At(EventKind.Fishing);
+            manager.Roll = PlainFish();
+            manager.Cast(10, FishTiming.Good, now);
+            manager.Roll = PlainFish();
+            manager.Cast(10, FishTiming.Good, now);
+
+            List<PointRewardEntry> rewards = manager.ClaimFishingRewards(now);
+
+            // 첫 줄(핀볼 10발 + 골드 4,000).
             Assert.AreEqual(1, manager.FishingClaimedCount);
             Assert.AreEqual(10, points.Get(PointType.PinballTicket));
             Assert.AreEqual(4000, points.Get(PointType.Gold));
-            Assert.IsTrue(second.Rewards.Exists(r => r.PointType == PointType.PinballTicket && r.Amount == 10));
+            Assert.IsTrue(rewards.Exists(r => r.PointType == PointType.PinballTicket && r.Amount == 10));
+            Assert.IsFalse(manager.HasFishingClaimable);
+
+            // 두 번 눌러도 다시 주지 않는다.
+            Assert.AreEqual(0, manager.ClaimFishingRewards(now).Count);
+            Assert.AreEqual(10, points.Get(PointType.PinballTicket));
         }
 
         [Test]
@@ -176,8 +202,55 @@ namespace OJ.Game.Tests
 
             manager.Cast(100, FishTiming.Good, At(EventKind.Fishing));
 
-            // 7,400 + 3,000 = 10,400 → 500 ... 10,000 까지 7줄.
+            // 7,400 + 3,000 = 10,400 → 500 ... 10,000 까지 7줄. 받기 한 번에 전부.
+            Assert.AreEqual(7, manager.FishingClaimableRows);
+            manager.ClaimFishingRewards(At(EventKind.Fishing));
             Assert.AreEqual(7, manager.FishingClaimedCount);
+            Assert.AreEqual(0, manager.FishingClaimableRows);
+        }
+
+        [Test]
+        public void 넘친_점수의_핀볼도_받기로_받는다()
+        {
+            int rows = EventRewardTables.Fishing.Length;
+            long last = EventRewardTables.Fishing[rows - 1].Threshold;
+            var state = StateAt(EventKind.Fishing, s =>
+            {
+                s.FishingScore = last + 3L * FishingRules.PointsPerCurrency * 2;   // 핀볼 2발치
+                s.FishingClaimed = rows;
+            });
+            manager.ReadFrom(state);
+            DateTime now = At(EventKind.Fishing);
+
+            Assert.AreEqual(2L, manager.FishingClaimableOverflowShots);
+            Assert.AreEqual(0, points.Get(PointType.PinballTicket));
+
+            manager.ClaimFishingRewards(now);
+
+            Assert.AreEqual(2, points.Get(PointType.PinballTicket));
+            Assert.AreEqual(0L, manager.FishingClaimableOverflowShots);
+            Assert.AreEqual(0, manager.ClaimFishingRewards(now).Count);
+        }
+
+        [Test]
+        public void 회차가_바뀌면_안_받은_낚시_보상을_대신_준다()
+        {
+            Give(EventKind.Fishing, 20);
+            DateTime now = At(EventKind.Fishing);
+            manager.Roll = PlainFish();
+            manager.Cast(10, FishTiming.Good, now);
+            manager.Roll = PlainFish();
+            manager.Cast(10, FishTiming.Good, now);
+
+            IReadOnlyList<PointRewardEntry> settled = null;
+            manager.OnSettled += rewards => settled = rewards;
+
+            manager.Tick(At(EventKind.Fishing, 1));
+
+            Assert.AreEqual(10, points.Get(PointType.PinballTicket));
+            Assert.AreEqual(4000, points.Get(PointType.Gold));
+            Assert.IsNotNull(settled);
+            Assert.AreEqual(0, manager.FishingClaimedCount);
         }
 
         [Test]
@@ -706,6 +779,7 @@ namespace OJ.Game.Tests
         {
             Assert.AreEqual(a.FishingScore, b.FishingScore);
             Assert.AreEqual(a.FishingClaimedCount, b.FishingClaimedCount);
+            Assert.AreEqual(a.FishingClaimableOverflowShots, b.FishingClaimableOverflowShots);
             Assert.AreEqual(a.GetFishingLuck(now), b.GetFishingLuck(now));
             Assert.AreEqual(a.GetFishingRecord(FishingRules.SpeciesId(0, 0)), b.GetFishingRecord(FishingRules.SpeciesId(0, 0)));
             Assert.AreEqual(a.TreasureRound, b.TreasureRound);
@@ -796,6 +870,7 @@ namespace OJ.Game.Tests
                 s.FishingScore = -500;
                 s.FishingLuckStacks = 99;
                 s.FishingClaimed = 9999;
+                s.FishingOverflowClaimed = 9999;
                 s.FishingRecords["999"] = 100;
                 s.FishingRecords["abc"] = 100;
                 s.FishingRecords["0"] = -3;
@@ -818,7 +893,9 @@ namespace OJ.Game.Tests
 
             Assert.AreEqual(0L, manager.FishingScore);
             Assert.AreEqual(FishingRules.MaxLuckStacks, state.EventMinigames.FishingLuckStacks < 0 ? 0 : FishingRules.MaxLuckStacks);
-            Assert.AreEqual(EventRewardTables.Fishing.Length, manager.FishingClaimedCount);
+            // 점수가 0 이면 받은 줄도 0 이다(닿지 않은 줄은 받을 수 없다).
+            Assert.AreEqual(0, manager.FishingClaimedCount);
+            Assert.AreEqual(0L, manager.FishingClaimableOverflowShots);
             Assert.AreEqual(0, manager.GetFishingRecord(999));
             Assert.AreEqual(0, manager.GetFishingRecord(0));
             Assert.AreEqual(800, manager.GetFishingRecord(10));

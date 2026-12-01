@@ -572,6 +572,9 @@ namespace OJ.EventMinigame
                 var position = new Vector2(box % 2 == 0 ? -235f : 235f, box < 2 ? 10f : -340f);
                 Image panel = UIMissionUIFactory.Sliced(r, "Box" + box, UIEventMinigameFactory.PanelLight, 4f,
                     new Vector2(430f, 320f), position, BoxColors[box]);
+
+                // Sliced 는 클릭을 받지 않는 판을 만든다 — 상자는 눌러서 들어가는 버튼이라 다시 켠다.
+                panel.raycastTarget = true;
                 var button = panel.gameObject.AddComponent<Button>();
                 button.targetGraphic = panel;
                 page.boxButtons[box] = button;
