@@ -38,6 +38,7 @@ namespace OJ.EventMinigame
         [SerializeField] private Sprite spriteDanger;
 
         private readonly List<UIEventMilestoneRow> rows = new List<UIEventMilestoneRow>();
+        private GameObject rewardDot;
         private float nextHeaderRefresh;
         private int sheetFocusOverride = -1;
 
@@ -355,6 +356,13 @@ namespace OJ.EventMinigame
         /// <summary>마일스톤 목록을 다시 그린다(목록이 있는 화면만).</summary>
         protected virtual void RefreshList()
         {
+        }
+
+        /// <summary>보상 버튼의 레드닷(받을 보상이 있을 때). 처음 켤 때 코드로 만든다.</summary>
+        protected void SetRewardDot(bool on)
+        {
+            if (rewardButton != null)
+                UpgradeRedDot.Set(ref rewardDot, rewardButton.transform, on, 40f);
         }
 
         protected void SetStatus(string text)

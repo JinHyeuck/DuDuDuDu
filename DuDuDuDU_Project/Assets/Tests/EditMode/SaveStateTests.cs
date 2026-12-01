@@ -567,6 +567,7 @@ namespace OJ.Core.Tests
                 "    \"fishingLuckStacks\": 0,",
                 "    \"fishingLuckUntilUtcTicks\": 0,",
                 "    \"fishingClaimed\": 0,",
+                "    \"fishingOverflowClaimed\": 0,",
                 "    \"fishingRecords\": {},",
                 "    \"treasureRound\": 1,",
                 "    \"treasureCurrentBox\": -1,",

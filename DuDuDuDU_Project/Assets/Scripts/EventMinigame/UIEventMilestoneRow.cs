@@ -23,6 +23,9 @@ namespace OJ.EventMinigame
 
             /// <summary>넘었지만 3택1 을 아직 고르지 않았다.</summary>
             Pending,
+
+            /// <summary>넘었지만 아직 "받기"를 안 눌렀다(낚시).</summary>
+            Claimable,
         }
 
         public static readonly Vector2 RowSize = new Vector2(860f, 104f);
@@ -73,6 +76,7 @@ namespace OJ.EventMinigame
                     stateLabel = "다음";
                     break;
                 case RowState.Pending:
+                case RowState.Claimable:
                     color = UIEventMinigameFactory.RowPending;
                     stateLabel = string.Empty;
                     break;
@@ -84,8 +88,11 @@ namespace OJ.EventMinigame
 
             background.color = color;
             stateText.text = stateLabel;
-            stateText.gameObject.SetActive(state != RowState.Pending);
-            actionButton.gameObject.SetActive(state == RowState.Pending);
+            bool action = state == RowState.Pending || state == RowState.Claimable;
+            stateText.gameObject.SetActive(!action);
+            actionButton.gameObject.SetActive(action);
+            if (actionText != null)
+                actionText.text = state == RowState.Claimable ? "받기" : "선택";
         }
 
         // ── 굽기 ───────────────────────────────────────────────────────
