@@ -923,13 +923,13 @@ namespace OJ.Dice
                             message.Append("<size=26><color=#CFFFD0>등록한 뒤에 쓴 분만 인정돼요</color></size>");
                         }
 
+                        // 등록은 다이스 목록·승급 탭과 같은 확인 창(24시간 교체 잠금 안내)을 한 번 더 거친다.
                         confirmLabel = "등록";
-                        onConfirm = () =>
+                        onConfirm = () => PromotionRegisterFlow.Open(target, () =>
                         {
-                            manager.TryRegister(target, System.DateTime.UtcNow);
                             Refresh();
                             OpenPromotionPopup();
-                        };
+                        });
                         break;
                 }
             }
@@ -938,18 +938,9 @@ namespace OJ.Dice
             confirm.Open("다이스 승급", message.ToString(), confirmLabel, "닫기", onConfirm);
         }
 
-        private static string DiceName(DiceType diceType)
-        {
-            var meta = DiceMetaDataProvider.GetMeta(diceType);
-            return meta != null && !string.IsNullOrEmpty(meta.displayName) ? meta.displayName : diceType.ToString();
-        }
+        private static string DiceName(DiceType diceType) => PromotionText.DiceName(diceType);
 
-        private static string FormatLock(System.TimeSpan left)
-        {
-            int hours = (int)left.TotalHours;
-            int minutes = left.Minutes;
-            return hours > 0 ? hours + "시간 " + minutes + "분" : minutes + "분";
-        }
+        private static string FormatLock(System.TimeSpan left) => PromotionText.FormatLock(left);
 
         /// <summary>진행도 줄. 채운 미션은 초록, 아닌 것은 흰색이다.</summary>
         private static void AppendMissionLines(StringBuilder message, PromotionManager manager, DiceType diceType, int targetTier)

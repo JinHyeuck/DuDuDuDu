@@ -11,7 +11,7 @@ namespace OJ.Dice
     public static class PromotionText
     {
         /// <summary>모든 승급이 공통으로 주는 것.</summary>
-        public const string CommonLine = "승급할 때마다 최종 대미지 ×1.2";
+        public const string CommonLine = "승급할 때마다 최종 대미지 1.2배"; // ×는 BM HANNA 에 없다.
 
         /// <summary>그 다이스의 그 단계(1~3) 승급 효과 문장. 없는 단계면 빈 문자열.</summary>
         public static string Describe(DiceType diceType, int tier)
@@ -126,6 +126,39 @@ namespace OJ.Dice
                 case PromotionMission.EventCurrency: return "이벤트 재화 소모";
                 default: return mission.ToString();
             }
+        }
+
+        /// <summary>다이스 표시 이름. 메타에 이름이 없으면 enum 이름.</summary>
+        public static string DiceName(DiceType diceType)
+        {
+            var meta = DiceMetaDataProvider.GetMeta(diceType);
+            return meta != null && !string.IsNullOrEmpty(meta.displayName) ? meta.displayName : diceType.ToString();
+        }
+
+        /// <summary>교체 잠금 남은 시간. "23시간 27분" / "12분" / 1분 미만은 "1분".</summary>
+        public static string FormatLock(System.TimeSpan left)
+        {
+            if (left <= System.TimeSpan.Zero)
+                return "0분";
+
+            int hours = (int)left.TotalHours;
+            int minutes = System.Math.Max(hours > 0 ? 0 : 1, left.Minutes);
+            return hours > 0 ? hours + "시간 " + minutes + "분" : minutes + "분";
+        }
+
+        /// <summary>
+        /// 승급 시작 확인 창 본문. <paramref name="replacingName"/> 은 지금 큐에 다른 다이스가 있을 때(잠금이 풀린 상태) 그 이름 —
+        /// 바꾸면 그 진행도가 사라진다는 것을 알려야 한다.
+        /// </summary>
+        public static string RegisterMessage(string diceName, int targetTier, string replacingName)
+        {
+            string message = "<b>" + diceName + "</b> " + targetTier + "단계 승급을 시작할까요?\n"
+                + "<size=28><color=#FFE27A>시작하면 " + PromotionRules.ReplaceLockHours + "시간 동안\n다른 다이스로 바꿀 수 없어요.</color></size>";
+
+            if (!string.IsNullOrEmpty(replacingName))
+                message += "\n<size=28><color=#FFB0B0>진행 중인 " + replacingName + " 승급의 진행도는 사라져요.</color></size>";
+
+            return message;
         }
     }
 }

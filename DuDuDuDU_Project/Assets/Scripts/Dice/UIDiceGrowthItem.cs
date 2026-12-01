@@ -42,6 +42,27 @@ namespace OJ.Dice
         private DiceType diceType;
         private System.Action<DiceType> onClick;
 
+        /// <summary>
+        /// 켜져 있으면 레벨업 가능한 카드도 눌렀을 때 바로 올리지 않고 정보 창을 연다.
+        /// 해금 가이드(<c>LobbyUnlockDirector</c>)가 "카드 → 정보 창 → 강화 버튼" 순서를 짚는 동안 켠다.
+        /// </summary>
+        public static bool QuickLevelUpSuspended;
+
+        // ── 2026-12-01: 목록에서 바로 레벨업 / 바로 승급 (레퍼런스 흐름, 사용자 요청) ──
+        // 레벨업할 수 있는 카드는 바탕을 강조색으로 숨 쉬게 하고, 누르면 정보 창 없이 그 자리에서 1레벨 오른다.
+        // 정보 창은 왼쪽 위 "i" 버튼으로 연다. 승급 등록이 가능하면 오른쪽 위에 "승급" 버튼이 뜬다.
+        private static readonly Color UpgradeGlowColor = new Color32(0x2F, 0x9E, 0x55, 0xFF);
+
+        private Color baseBgColor = Color.white;
+        private bool canUpgradeNow;
+        private Button infoButton;
+        private Button promoteButton;
+        private float punchStart = -1f;
+        private const float PunchSeconds = 0.22f;
+
+        /// <summary>오른쪽 위 "승급" 버튼(등록 가능할 때만 보인다). 가이드가 짚는다.</summary>
+        public Button PromoteButton => promoteButton;
+
         public DiceType DiceType => diceType;
 
         /// <summary>해금 가이드가 "눌렀는가" 를 듣는다(<c>LobbyUnlockDirector</c> 의 다이스 강화 가이드).</summary>
@@ -51,6 +72,34 @@ namespace OJ.Dice
         {
             if (button != null)
                 button.onClick.AddListener(HandleClick);
+
+            if (bgImage != null)
+                baseBgColor = bgImage.color;
+
+            BuildCornerButtons();
+        }
+
+        private void Update()
+        {
+            if (bgImage != null && canUpgradeNow)
+            {
+                float t = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 4f);
+                bgImage.color = Color.Lerp(UpgradeGlowColor, Color.Lerp(UpgradeGlowColor, Color.white, 0.35f), t * 0.6f);
+            }
+
+            if (punchStart >= 0f && levelText != null)
+            {
+                float t = (Time.unscaledTime - punchStart) / PunchSeconds;
+                if (t >= 1f)
+                {
+                    punchStart = -1f;
+                    levelText.transform.localScale = Vector3.one;
+                }
+                else
+                {
+                    levelText.transform.localScale = Vector3.one * (1f + 0.4f * Mathf.Sin(t * Mathf.PI));
+                }
+            }
         }
 
         private void OnDestroy()
@@ -73,8 +122,12 @@ namespace OJ.Dice
 
             // 계열 배경색은 보유 여부와 무관하다. 미보유 칸도 위에 딤이 깔릴 뿐
             // 바탕색 자체는 같은 계열이면 같아야 칸이 흔들리지 않는다.
-            if (bgImage != null && TryGetBackgroundColor(diceType, out Color bgColor))
-                bgImage.color = bgColor;
+            if (TryGetBackgroundColor(diceType, out Color bgColor))
+                baseBgColor = bgColor;
+
+            canUpgradeNow = false;
+            if (bgImage != null)
+                bgImage.color = baseBgColor;
 
             // 보유하지 않았으면 강화 정보를 전부 끈다. 레벨과 스크롤 진행도는 <b>보유한 뒤에나
             // 뜻이 있는 숫자</b>인데, 미보유 칸에 그대로 두면 "이미 쓰고 있는 다이스" 로 읽힌다.
@@ -108,6 +161,8 @@ namespace OJ.Dice
                 if (canUpgradeDot != null)
                     canUpgradeDot.SetActive(false);
 
+                OJ.UI.UpgradeRedDot.Set(ref upgradeRedDot, transform, false);
+                SetPromoteButton(false);
                 RefreshUnlockInfo();
                 return;
             }
@@ -146,11 +201,79 @@ namespace OJ.Dice
                     DiceLevelManager.Instance != null && DiceLevelManager.Instance.IsMaxLevel(diceType),
                     ownedGold, ownedScroll, cost.goldCost, requiredScroll);
 
+                // 빨간 점 대신 바탕색이 "올릴 수 있다"를 말한다(둘 다 켜면 같은 말을 두 번 한다). 하단 탭 배지는 그대로다.
                 if (canUpgradeDot != null)
-                    canUpgradeDot.SetActive(canUpgrade);
+                    canUpgradeDot.SetActive(false);
 
-                OJ.UI.UpgradeRedDot.Set(ref upgradeRedDot, transform, canUpgrade);
+                OJ.UI.UpgradeRedDot.Set(ref upgradeRedDot, transform, false);
+                canUpgradeNow = canUpgrade;
             }
+
+            PromotionManager promotion = PromotionManager.Instance;
+            SetPromoteButton(promotion != null
+                && promotion.CanRegister(diceType, System.DateTime.UtcNow) == OJ.Core.PromotionRegisterResult.Ok);
+        }
+
+        private void SetPromoteButton(bool on)
+        {
+            if (promoteButton != null && promoteButton.gameObject.activeSelf != on)
+                promoteButton.gameObject.SetActive(on);
+        }
+
+        /// <summary>왼쪽 위 "i"(정보 창)와 오른쪽 위 "승급"(등록 확인 창). 프리팹을 다시 굽지 않으려고 코드로 붙인다.</summary>
+        private void BuildCornerButtons()
+        {
+            if (infoButton != null)
+                return;
+
+            TMP_FontAsset font = nameText != null ? nameText.font : null;
+
+            // 칸 그림(bgImage)은 둘레에 투명 여백이 있고 줄끼리 47px 겹친다 — 칸 모서리가 아니라 초록 바탕 안쪽에 앉힌다.
+            infoButton = CreateCornerButton("InfoButton", "i", new Vector2(0f, 1f), new Vector2(54f, -56f),
+                new Vector2(46f, 46f), new Color(0.10f, 0.14f, 0.30f, 0.92f), 34f, font);
+            infoButton.onClick.AddListener(() => onClick?.Invoke(diceType));
+
+            promoteButton = CreateCornerButton("PromoteButton", "승급", new Vector2(1f, 1f), new Vector2(-72f, -54f),
+                new Vector2(104f, 52f), new Color(0.95f, 0.62f, 0.16f, 1f), 30f, font);
+            promoteButton.onClick.AddListener(() => PromotionRegisterFlow.Open(diceType, Refresh));
+            promoteButton.gameObject.SetActive(false);
+        }
+
+        private Button CreateCornerButton(string name, string label, Vector2 anchor, Vector2 position, Vector2 size,
+            Color color, float fontSize, TMP_FontAsset font)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
+            go.layer = gameObject.layer;
+            var rect = (RectTransform)go.transform;
+            rect.SetParent(transform, false);
+            rect.anchorMin = rect.anchorMax = anchor;
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.sizeDelta = size;
+            rect.anchoredPosition = position;
+            rect.SetAsLastSibling();
+
+            var image = go.GetComponent<Image>();
+            image.color = color;
+            var result = go.GetComponent<Button>();
+            result.targetGraphic = image;
+
+            var textGo = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
+            textGo.layer = go.layer;
+            var textRect = (RectTransform)textGo.transform;
+            textRect.SetParent(rect, false);
+            textRect.anchorMin = Vector2.zero;
+            textRect.anchorMax = Vector2.one;
+            textRect.offsetMin = Vector2.zero;
+            textRect.offsetMax = Vector2.zero;
+            var text = textGo.GetComponent<TextMeshProUGUI>();
+            if (font != null)
+                text.font = font;
+            text.fontSize = fontSize;
+            text.alignment = TextAlignmentOptions.Center;
+            text.color = Color.white;
+            text.raycastTarget = false;
+            text.text = label;
+            return result;
         }
 
         /// <summary>
@@ -209,8 +332,20 @@ namespace OJ.Dice
             return false;
         }
 
+        /// <summary>
+        /// 레벨업할 수 있으면 그 자리에서 1레벨 올린다(연타 가능). 아니면 정보 창을 연다.
+        /// 가이드가 정보 창 순서를 짚는 동안(<see cref="QuickLevelUpSuspended"/>)은 늘 정보 창이다.
+        /// </summary>
         private void HandleClick()
         {
+            if (canUpgradeNow && !QuickLevelUpSuspended && DiceLevelManager.Instance != null
+                && DiceLevelManager.Instance.TryLevelUp(diceType))
+            {
+                punchStart = Time.unscaledTime;
+                Refresh();
+                return;
+            }
+
             onClick?.Invoke(diceType);
         }
 

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using OJ.DI;
@@ -49,6 +50,14 @@ namespace OJ.Dice
             DiceType.KingPoison,
         };
 
+        /// <summary>승급 탭 대기 목록의 순서. 레어 → 킹 → 기본(기본은 1단계뿐이라 뒤로).</summary>
+        public static readonly DiceType[] PromotionOrder =
+        {
+            DiceType.Tornado, DiceType.Stun, DiceType.ArmorBreak, DiceType.Wind, DiceType.Time,
+            DiceType.KingNormal, DiceType.KingFire, DiceType.KingIce, DiceType.KingThunder, DiceType.KingPoison,
+            DiceType.Normal, DiceType.Fire, DiceType.Ice, DiceType.Thunder, DiceType.Poison,
+        };
+
         private readonly List<UIDiceGrowthItem> items = new List<UIDiceGrowthItem>();
         private readonly List<Image> rowLines = new List<Image>();
         private RectTransform rowLineRoot;
@@ -56,8 +65,13 @@ namespace OJ.Dice
         protected override void OnEnter()
         {
             BuildIfNeeded();
+            BuildTabsIfNeeded();
+            ApplyTab();
             RefreshAll();
             BuildRowLines();
+
+            if (PromotionManager.Instance != null)
+                PromotionManager.Instance.OnChanged += RefreshAll;
 
             if (DiceLevelManager.Instance != null)
                 DiceLevelManager.Instance.OnDiceLevelChanged += OnDiceLevelChanged;
@@ -123,6 +137,9 @@ namespace OJ.Dice
 
         protected override void OnExit()
         {
+            if (PromotionManager.Instance != null)
+                PromotionManager.Instance.OnChanged -= RefreshAll;
+
             if (DiceLevelManager.Instance != null)
                 DiceLevelManager.Instance.OnDiceLevelChanged -= OnDiceLevelChanged;
             if (PointManager.Instance != null)
@@ -154,6 +171,162 @@ namespace OJ.Dice
         {
             for (int i = 0; i < items.Count; i++)
                 items[i].Refresh();
+
+            RefreshTabDot();
+            if (promotionTab != null && promotionTab.isActiveAndEnabled)
+                promotionTab.Refresh();
+        }
+
+        // ── [다이스 | 승급] 탭 (2026-12-01 사용자 스케치) ─────────────────
+        // 프리팹을 다시 굽지 않으려고 코드로 붙인다. 탭 바는 제목과 목록 칸 사이에 끼우고(칸 위쪽을 그만큼 내린다),
+        // 승급 탭 내용은 같은 칸 안에 깔아 칸 배경을 같이 쓴다 — 탭을 바꾸면 스크롤 목록과 승급 내용만 서로 바뀐다.
+
+        private enum PageTab { Dice, Promotion }
+
+        /// <summary>마지막으로 본 탭. 앱이 켜져 있는 동안 기억한다.</summary>
+        private static PageTab currentTab = PageTab.Dice;
+
+        private const float TabBarHeight = 92f;
+
+        private static readonly Color TabOnColor = new Color(0.23f, 0.36f, 0.66f, 1f);
+        private static readonly Color TabOffColor = new Color(0.08f, 0.11f, 0.24f, 0.95f);
+        private static readonly Color TabOffTextColor = new Color32(0xC3, 0xC4, 0xE2, 0xFF);
+
+        private GameObject scrollView;
+        private Image diceTabImage;
+        private Image promotionTabImage;
+        private TMP_Text diceTabText;
+        private TMP_Text promotionTabText;
+        private GameObject promotionTabDot;
+        private UIDicePromotionTab promotionTab;
+
+        private void BuildTabsIfNeeded()
+        {
+            if (diceTabImage != null || listRoot == null)
+                return;
+
+            ScrollRect scroll = listRoot.GetComponentInParent<ScrollRect>(true);
+            RectTransform panel = scroll != null ? scroll.transform.parent as RectTransform : null;
+            RectTransform group = panel != null ? panel.parent as RectTransform : null;
+            if (panel == null || group == null)
+                return;
+
+            scrollView = scroll.gameObject;
+
+            TMP_Text sample = group.GetComponentInChildren<TMP_Text>(true);
+            TMP_FontAsset font = sample != null ? sample.font : null;
+
+            // 목록 칸의 위쪽을 탭 바 높이만큼 내리고, 그 자리에 탭 바를 놓는다.
+            float panelTop = panel.offsetMax.y;
+            panel.offsetMax = new Vector2(panel.offsetMax.x, panelTop - (TabBarHeight - 20f));
+
+            var bar = new GameObject("PageTabs", typeof(RectTransform));
+            bar.layer = group.gameObject.layer;
+            var barRect = (RectTransform)bar.transform;
+            barRect.SetParent(group, false);
+            barRect.anchorMin = new Vector2(0f, 1f);
+            barRect.anchorMax = new Vector2(1f, 1f);
+            barRect.pivot = new Vector2(0.5f, 1f);
+            barRect.offsetMin = new Vector2(panel.offsetMin.x, panelTop + 20f - TabBarHeight);
+            barRect.offsetMax = new Vector2(panel.offsetMax.x, panelTop + 20f);
+
+            diceTabImage = CreateTab(barRect, "DiceTab", "다이스", 0f, 0.5f, font, out diceTabText, () => SetTab(PageTab.Dice));
+            promotionTabImage = CreateTab(barRect, "PromotionTab", "승급", 0.5f, 1f, font, out promotionTabText, () => SetTab(PageTab.Promotion));
+
+            promotionTab = UIDicePromotionTab.Create(panel, font);
+            promotionTab.gameObject.SetActive(false);
+        }
+
+        private Image CreateTab(RectTransform parent, string name, string label, float from, float to,
+            TMP_FontAsset font, out TMP_Text text, UnityEngine.Events.UnityAction onClick)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
+            go.layer = parent.gameObject.layer;
+            var rect = (RectTransform)go.transform;
+            rect.SetParent(parent, false);
+            rect.anchorMin = new Vector2(from, 0f);
+            rect.anchorMax = new Vector2(to, 1f);
+            rect.offsetMin = new Vector2(from > 0f ? 4f : 0f, 0f);
+            rect.offsetMax = new Vector2(to < 1f ? -4f : 0f, 0f);
+
+            var image = go.GetComponent<Image>();
+            var button = go.GetComponent<Button>();
+            button.targetGraphic = image;
+            button.transition = Selectable.Transition.None;
+            button.onClick.AddListener(onClick);
+
+            var textGo = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
+            textGo.layer = go.layer;
+            var textRect = (RectTransform)textGo.transform;
+            textRect.SetParent(rect, false);
+            textRect.anchorMin = Vector2.zero;
+            textRect.anchorMax = Vector2.one;
+            textRect.offsetMin = Vector2.zero;
+            textRect.offsetMax = Vector2.zero;
+            var tmp = textGo.GetComponent<TextMeshProUGUI>();
+            if (font != null)
+                tmp.font = font;
+            tmp.fontSize = 40f;
+            tmp.alignment = TextAlignmentOptions.Center;
+            tmp.raycastTarget = false;
+            tmp.text = label;
+            text = tmp;
+            return image;
+        }
+
+        private void SetTab(PageTab tab)
+        {
+            if (currentTab == tab)
+                return;
+
+            currentTab = tab;
+            ApplyTab();
+            RefreshAll();
+
+            // 목록이 꺼져 있던 동안엔 그리드가 칸을 못 앉혀 줄 위치를 못 읽는다 — 돌아올 때 다시 잡는다.
+            if (tab == PageTab.Dice)
+                BuildRowLines();
+        }
+
+        private void ApplyTab()
+        {
+            if (diceTabImage == null)
+                return;
+
+            bool dice = currentTab == PageTab.Dice;
+            diceTabImage.color = dice ? TabOnColor : TabOffColor;
+            promotionTabImage.color = dice ? TabOffColor : TabOnColor;
+            diceTabText.color = dice ? Color.white : TabOffTextColor;
+            promotionTabText.color = dice ? TabOffTextColor : Color.white;
+
+            if (scrollView != null)
+                scrollView.SetActive(dice);
+            if (promotionTab != null)
+                promotionTab.gameObject.SetActive(!dice);
+        }
+
+        /// <summary>승급 탭 빨간 점: 지금 승급을 시작할 수 있는 다이스가 있다.</summary>
+        private void RefreshTabDot()
+        {
+            if (promotionTabImage == null)
+                return;
+
+            bool any = false;
+            PromotionManager manager = PromotionManager.Instance;
+            if (manager != null)
+            {
+                System.DateTime now = System.DateTime.UtcNow;
+                foreach (DiceType dice in PromotionOrder)
+                {
+                    if (manager.CanRegister(dice, now) == OJ.Core.PromotionRegisterResult.Ok)
+                    {
+                        any = true;
+                        break;
+                    }
+                }
+            }
+
+            OJ.UI.UpgradeRedDot.Set(ref promotionTabDot, promotionTabImage.transform, any, 40f);
         }
 
         /// <summary>

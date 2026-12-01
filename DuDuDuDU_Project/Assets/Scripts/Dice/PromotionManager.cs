@@ -302,6 +302,7 @@ namespace OJ.Dice
             registeredUtcTicks = 0;
             progress.Clear();
 
+            pendingPromotions.Add((promoted, tier));
             OnPromoted?.Invoke(promoted, tier);
             OnChanged?.Invoke();
             return true;
@@ -392,6 +393,31 @@ namespace OJ.Dice
             int shots = pendingRefundShots;
             pendingRefundShots = 0;
             return shots;
+        }
+
+        // ── 승급 완료 알림 ───────────────────────────────────────────────
+
+        private readonly List<(DiceType dice, int tier)> pendingPromotions = new List<(DiceType, int)>();
+
+        /// <summary>
+        /// 유저가 아직 못 본 승급 완료. 미션은 전투 중(처치·스테이지)에 끝나는 일이 많아 그 순간엔 로비 알림을 띄울 곳이 없다 —
+        /// 여기 쌓아 두고 로비가 열릴 때 꺼낸다. 저장하지 않는다(단계는 이미 올랐고 알림만 놓치는 것이다).
+        /// </summary>
+        public bool HasPendingPromotion => pendingPromotions.Count > 0;
+
+        /// <summary>가장 먼저 쌓인 승급 완료를 하나 꺼낸다. 없으면 false.</summary>
+        public bool TakePendingPromotion(out DiceType diceType, out int tier)
+        {
+            if (pendingPromotions.Count == 0)
+            {
+                diceType = default;
+                tier = 0;
+                return false;
+            }
+
+            (diceType, tier) = pendingPromotions[0];
+            pendingPromotions.RemoveAt(0);
+            return true;
         }
 
         // ── 저장 ───────────────────────────────────────────────────────
