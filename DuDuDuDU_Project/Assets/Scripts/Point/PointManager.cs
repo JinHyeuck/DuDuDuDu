@@ -115,6 +115,12 @@ namespace OJ.Point
                 Save();
         }
 
+        /// <summary>
+        /// "랜덤 카피" 를 풀 때 쓰는 난수(0 이상 n 미만). 비어 있으면 <c>UnityEngine.Random.Range</c>.
+        /// 헤드리스 테스트는 Unity 난수를 못 부르므로 갈아끼운다.
+        /// </summary>
+        public Func<int, int> CopyPick;
+
         public void Add(PointType pointType, int amount, bool saveNow = true)
         {
             if (amount <= 0)
@@ -125,7 +131,7 @@ namespace OJ.Point
             if (DiceCopyRewards.IsRandom(pointType))
             {
                 foreach (KeyValuePair<PointType, int> pair in
-                         DiceCopyRewards.Distribute(pointType, amount, n => UnityEngine.Random.Range(0, n)))
+                         DiceCopyRewards.Distribute(pointType, amount, CopyPick ?? (n => UnityEngine.Random.Range(0, n))))
                 {
                     Set(pair.Key, Get(pair.Key) + pair.Value, false);
                 }

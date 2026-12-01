@@ -101,26 +101,44 @@ namespace OJ.EventMinigame
     }
 
     /// <summary>
-    /// 보물찾기 규칙. 판 생성(시드), 칸 파기, 스테이지·열쇠·상자, 보상 가치를 전부 static 으로 둔다.
+    /// 보물찾기 규칙. 판 생성(시드), 칸 파기, 상자·페이즈·라운드, 보상 가치를 전부 static 으로 둔다.
     ///
-    /// 설계 기록: <c>plans/3-purrfect-seahorse.md</c> "보물찾기 세부 설계". 남은 보물의 <b>실루엣 목록은 화면에 보여 주고</b>
-    /// 확률 표시는 주지 않는다. 보상은 스테이지 클리어당이라 중간 실력 기준 기대 소모량 × 200원에 맞춘다.
+    /// <b>진행(2026-12-01 개편)</b>: 일반 상자 <see cref="BoxCount"/> 개와 그 위의 최종 상자. 상자 하나는 보물판
+    /// <see cref="PhasesPerBox"/> 장(페이즈)이고, 다 깨면 상자 보상 + 열쇠 1개. 열쇠 4개(상자 4개 완료)로 최종 상자가 열리고
+    /// 다음 라운드가 시작된다. 상자는 언제든 자유롭게 옮겨 다닐 수 있고 판 진행은 상자마다 남는다.
+    /// 판 난이도는 <b>그 상자를 몇 번째로 시작했는가(순번)</b>와 페이즈로 정한다 — 순번 r, 페이즈 p 는 옛 스테이지
+    /// <c>r × 3 + p + 1</c>(1~12)와 같은 판이라 한 라운드의 기대 소모가 옛 12스테이지(상자 1개 구간)와 같다.
+    /// 2라운드부터는 곡괭이가 칸당 <see cref="RepeatDigCostMultiplier"/> 배로 들고, 페이즈·상자 보상은 그대로,
+    /// 최종 상자만 <see cref="RepeatFinalPercent"/>% 로 커진다(사용자 결정 — 2라운드 효율은 약 6.8배로 떨어진다).
+    ///
+    /// 남은 보물의 <b>실루엣 목록은 화면에 보여 주고</b> 확률 표시는 주지 않는다.
     /// </summary>
     public static class TreasureHuntRules
     {
         public const int ShapeCount = 6;
         public const int StagesPerTier = 3;
-        public const int StagesPerKey = 3;
-        public const int KeysPerChest = 4;
-        public const int StagesPerChest = StagesPerKey * KeysPerChest;
 
-        /// <summary>이벤트가 끝나는 순간 버려지는 진행(평균 약 반 스테이지) 보정. 보상에 곱한다(%).</summary>
+        public const int BoxCount = 4;
+        public const int PhasesPerBox = 3;
+
+        /// <summary>한 라운드의 판 수(상자 4개 × 3페이즈).</summary>
+        public const int StagesPerRound = BoxCount * PhasesPerBox;
+
+        /// <summary>2라운드부터 칸당 곡괭이 배수.</summary>
+        public const int RepeatDigCostMultiplier = 2;
+
+        /// <summary>2라운드부터 최종 상자 보상 배율(%).</summary>
+        public const int RepeatFinalPercent = 220;
+
+        /// <summary>이벤트가 끝나는 순간 버려지는 진행 보정. 보상에 곱한다(%).</summary>
         public const int LossCompensationPercent = 107;
 
-        /// <summary>보상 가치 중 스테이지 클리어에 주는 몫(%). 나머지는 상자에 몰아 준다.</summary>
-        public const int StageSharePercent = 70;
+        /// <summary>1라운드 보상 가치를 나누는 몫(%): 페이즈 클리어 / 상자 완료 / 최종 상자. 합이 100 이다.</summary>
+        public const int PhaseSharePercent = 25;
 
-        public const int ChestSharePercent = 30;
+        public const int BoxSharePercent = 45;
+
+        public const int FinalSharePercent = 30;
 
         // 보물 모양: 한 장의 그림으로 이어진 직사각형(칸 좌표 x,y 를 이어 붙인 목록).
         // 0 1×1 / 1 2×1 / 2 2×2 / 3 3×1 / 4 3×2 / 5 3×3. 판에는 가로·세로 어느 쪽으로든 놓인다.
@@ -139,6 +157,7 @@ namespace OJ.EventMinigame
 
         // 판마다 보물 칸 수 합계를 옛 구성(도미노·트로미노·테트로미노 모양)과 거의 맞춰 두었다. 기대 소모(마지막 값)는
         // 적중하면 주변을 파고 아니면 바둑판으로 훑는 시뮬레이션(판마다 4,000회)에서 새로 쟀다.
+        // 한 라운드(12판)는 1~4단계만 쓴다. 5~8단계는 판 생성기와 함께 남겨 둔 규격이다.
         public static readonly TreasureTier[] Tiers =
         {
             new TreasureTier(5, 5, new[] { 1, 3 }, 1, 135),
@@ -151,9 +170,20 @@ namespace OJ.EventMinigame
             new TreasureTier(8, 8, new[] { 5, 4, 2, 3, 1, 0, 0 }, 4, 529),
         };
 
-        // ── 스테이지 · 열쇠 · 상자 ────────────────────────────────────────
+        // ── 상자 · 페이즈 · 라운드 ──────────────────────────────────────
 
-        /// <summary>스테이지(1부터)가 속한 단계(1~8). 8단계 뒤로는 8단계가 계속 반복된다.</summary>
+        /// <summary>
+        /// 상자 순번(<paramref name="rank"/>, 그 상자를 몇 번째로 시작했나 0~3)과 페이즈(0~2)의 판 번호(1~12).
+        /// 판 규격·기대 소모·페이즈 보상이 이 번호로 정해진다.
+        /// </summary>
+        public static int StageOf(int rank, int phase)
+        {
+            int r = rank < 0 ? 0 : (rank >= BoxCount ? BoxCount - 1 : rank);
+            int p = phase < 0 ? 0 : (phase >= PhasesPerBox ? PhasesPerBox - 1 : phase);
+            return r * PhasesPerBox + p + 1;
+        }
+
+        /// <summary>판 번호(1부터)가 속한 단계(1~8). 8단계 뒤로는 8단계가 계속 반복된다.</summary>
         public static int TierOfStage(int stage)
         {
             int s = stage < 1 ? 1 : stage;
@@ -166,19 +196,20 @@ namespace OJ.EventMinigame
             return Tiers[TierOfStage(stage) - 1];
         }
 
-        public static int DigCost(int stage)
+        /// <summary>그 판에서 칸 하나에 드는 곡괭이. 2라운드부터 <see cref="RepeatDigCostMultiplier"/> 배.</summary>
+        public static int DigCost(int stage, int round)
         {
-            return TierData(stage).DigCost;
+            return TierData(stage).DigCost * (round >= 2 ? RepeatDigCostMultiplier : 1);
         }
 
-        /// <summary>이 스테이지를 중간 실력으로 깰 때 쓰는 곡괭이 수의 10배.</summary>
+        /// <summary>이 판을 1라운드에 중간 실력으로 깰 때 쓰는 곡괭이 수의 10배.</summary>
         public static long ExpectedPicksTenths(int stage)
         {
             TreasureTier tier = TierData(stage);
             return (long)tier.ExpectedDigsTenths * tier.DigCost;
         }
 
-        /// <summary>1 스테이지부터 <paramref name="throughStage"/> 까지 기대 곡괭이 소모의 10배.</summary>
+        /// <summary>1번 판부터 <paramref name="throughStage"/> 번 판까지 1라운드 기대 곡괭이 소모의 10배.</summary>
         public static long CumulativePicksTenths(int throughStage)
         {
             long sum = 0;
@@ -187,54 +218,63 @@ namespace OJ.EventMinigame
             return sum;
         }
 
-        /// <summary>이 스테이지를 깨면 열쇠를 얻는가(3스테이지마다).</summary>
-        public static bool GrantsKey(int stage)
+        /// <summary>그 라운드 하나를 다 깨는 기대 곡괭이 소모의 10배(2라운드부터 2배).</summary>
+        public static long RoundPicksTenths(int round)
         {
-            return stage >= 1 && stage % StagesPerKey == 0;
-        }
-
-        /// <summary>이 스테이지를 깨면 상자가 열리는가(열쇠 4개 = 12스테이지마다).</summary>
-        public static bool OpensChest(int stage)
-        {
-            return stage >= 1 && stage % StagesPerChest == 0;
-        }
-
-        /// <summary>그 스테이지에서 열리는 상자 번호(1부터). 상자가 없으면 0.</summary>
-        public static int ChestIndexAt(int stage)
-        {
-            return OpensChest(stage) ? stage / StagesPerChest : 0;
+            return CumulativePicksTenths(StagesPerRound) * (round >= 2 ? RepeatDigCostMultiplier : 1);
         }
 
         // ── 보상 ────────────────────────────────────────────────────────
 
+        /// <summary>1라운드 보상 전체의 가치(데시원) = 기대 소모 × 200원 × 보정. 몫으로 쪼개 쓴다.</summary>
+        private static long RoundBudget(int sharePercent)
+        {
+            return CumulativePicksTenths(StagesPerRound) * EventLedger.ReturnPerCurrency
+                   * LossCompensationPercent * sharePercent / (10L * 100 * 100);
+        }
+
         /// <summary>
-        /// 스테이지 클리어 보상(핀볼·골드·일반 뽑기권). 가치 = 기대 곡괭이 소모 × 200원 × 보정 × 스테이지 몫.
+        /// 페이즈(판 하나) 클리어 보상(핀볼·골드·일반 뽑기권). 가치 = 그 판 기대 소모 × 200원 × 보정 × 페이즈 몫.
+        /// 라운드가 바뀌어도 같다.
         /// </summary>
-        public static EventBundle StageReward(int stage)
+        public static EventBundle PhaseReward(int stage)
         {
             long budget = ExpectedPicksTenths(stage) * EventLedger.ReturnPerCurrency
-                          * LossCompensationPercent * StageSharePercent / (10L * 100 * 100);
+                          * LossCompensationPercent * PhaseSharePercent / (10L * 100 * 100);
 
-            // 일반 뽑기권을 3스테이지 중 둘째·셋째에 넣는다. 나머지는 핀볼, 골드 약간.
-            int mod = stage % 3;
-            if (mod == 1)
+            // 상자의 첫 페이즈는 핀볼·골드, 둘째·셋째는 일반 뽑기권을 섞는다.
+            if (stage % PhasesPerBox == 1)
                 return EventBundle.Compose(budget, 0, 0, 0, 0, 0, 0, 300);
 
             return EventBundle.Compose(budget, 0, 0, 0, 0, 300, 0, 100);
         }
 
-        /// <summary>상자 보상(최고급 뽑기권·카피 중심). 가치 = 그 상자 구간 12스테이지 기대 소모 합 × 200원 × 보정 × 상자 몫.</summary>
-        public static EventBundle ChestReward(int chestIndex)
+        /// <summary>
+        /// 상자 완료 보상. 네 상자의 가치는 같고(상자 몫의 1/4) 구성만 다르다 —
+        /// 0 핀볼 상자 / 1 골드 상자 / 2 뽑기권 상자(일반) / 3 카피 상자(기본). 라운드가 바뀌어도 같다.
+        /// </summary>
+        public static EventBundle BoxReward(int box)
         {
-            int index = chestIndex < 1 ? 1 : chestIndex;
-            int first = (index - 1) * StagesPerChest + 1;
+            long budget = RoundBudget(BoxSharePercent) / BoxCount;
+            switch (box)
+            {
+                case 1:
+                    return EventBundle.Compose(budget, 0, 0, 0, 0, 0, 0, 700);
+                case 2:
+                    return EventBundle.Compose(budget, 0, 0, 0, 0, 800, 0, 50);
+                case 3:
+                    return EventBundle.Compose(budget, 0, 0, 800, 0, 0, 0, 50);
+                default:
+                    return EventBundle.Compose(budget, 0, 0, 0, 0, 0, 0, 100);
+            }
+        }
 
-            long tenths = 0;
-            for (int s = first; s < first + StagesPerChest; s++)
-                tenths += ExpectedPicksTenths(s);
-
-            long budget = tenths * EventLedger.ReturnPerCurrency
-                          * LossCompensationPercent * ChestSharePercent / (10L * 100 * 100);
+        /// <summary>최종 상자(최고급 뽑기권·카피 중심). 2라운드부터 <see cref="RepeatFinalPercent"/>%.</summary>
+        public static EventBundle FinalReward(int round)
+        {
+            long budget = RoundBudget(FinalSharePercent);
+            if (round >= 2)
+                budget = budget * RepeatFinalPercent / 100;
 
             return EventBundle.Compose(budget, 300, 0, 250, 250, 0, 0, 0);
         }
@@ -323,10 +363,6 @@ namespace OJ.EventMinigame
         }
 
         /// <summary>
-        /// 판에 놓인 보물 하나가 차지한 직사각형(왼쪽 위 칸 좌표와 가로·세로 칸 수). 보물이 한 장의 그림이라
-        /// 화면이 그림을 이 자리에 통째로 깐다.
-        /// </summary>
-        /// <summary>
         /// 보물 그림은 긴 변이 가로인 한 장으로 그린다. 판에 세로로 놓이면(세로 칸이 더 많으면) 화면이 그 그림을
         /// <b>90도 돌려</b> 깐다 — 세로용 그림은 따로 없다. 돌리기 전 그림의 가로·세로 칸 수를 돌려준다.
         /// </summary>
@@ -338,6 +374,10 @@ namespace OJ.EventMinigame
             return rotated;
         }
 
+        /// <summary>
+        /// 판에 놓인 보물 하나가 차지한 직사각형(왼쪽 위 칸 좌표와 가로·세로 칸 수). 보물이 한 장의 그림이라
+        /// 화면이 그림을 이 자리에 통째로 깐다.
+        /// </summary>
         public static void TreasureRect(TreasureBoard board, int treasure, out int x, out int y, out int width, out int height)
         {
             int minX = int.MaxValue;

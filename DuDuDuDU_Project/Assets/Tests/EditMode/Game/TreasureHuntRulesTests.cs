@@ -236,86 +236,58 @@ namespace OJ.Game.Tests
         }
 
         [Test]
-        public void 단계는_3스테이지마다_오르고_8단계에서_멈춘다()
+        public void 단계는_3판마다_오르고_8단계에서_멈춘다()
         {
             Assert.AreEqual(1, TreasureHuntRules.TierOfStage(0));
             Assert.AreEqual(1, TreasureHuntRules.TierOfStage(1));
             Assert.AreEqual(1, TreasureHuntRules.TierOfStage(3));
             Assert.AreEqual(2, TreasureHuntRules.TierOfStage(4));
-            Assert.AreEqual(8, TreasureHuntRules.TierOfStage(22));
-            Assert.AreEqual(8, TreasureHuntRules.TierOfStage(24));
-            Assert.AreEqual(8, TreasureHuntRules.TierOfStage(25));
+            Assert.AreEqual(4, TreasureHuntRules.TierOfStage(12));
             Assert.AreEqual(8, TreasureHuntRules.TierOfStage(500));
         }
 
         [Test]
-        public void 곡괭이_비용은_단계에_따라_1_2_3_4다()
+        public void 판_번호는_상자_순번과_페이즈로_정해진다()
         {
-            Assert.AreEqual(1, TreasureHuntRules.DigCost(1));
-            Assert.AreEqual(1, TreasureHuntRules.DigCost(6));
-            Assert.AreEqual(2, TreasureHuntRules.DigCost(7));
-            Assert.AreEqual(2, TreasureHuntRules.DigCost(12));
-            Assert.AreEqual(3, TreasureHuntRules.DigCost(13));
-            Assert.AreEqual(3, TreasureHuntRules.DigCost(18));
-            Assert.AreEqual(4, TreasureHuntRules.DigCost(19));
-            Assert.AreEqual(4, TreasureHuntRules.DigCost(100));
+            Assert.AreEqual(1, TreasureHuntRules.StageOf(0, 0));
+            Assert.AreEqual(3, TreasureHuntRules.StageOf(0, 2));
+            Assert.AreEqual(4, TreasureHuntRules.StageOf(1, 0));
+            Assert.AreEqual(12, TreasureHuntRules.StageOf(3, 2));
+
+            // 범위 밖은 가장 가까운 칸으로 가둔다.
+            Assert.AreEqual(1, TreasureHuntRules.StageOf(-1, -1));
+            Assert.AreEqual(12, TreasureHuntRules.StageOf(9, 9));
         }
 
         [Test]
-        public void 누적_기대_곡괭이는_12스테이지에_약_365개_24스테이지에_약_2066개다()
+        public void 곡괭이_비용은_1라운드에_1_1_2_2이고_2라운드부터_2배다()
         {
-            Assert.AreEqual(3648L, TreasureHuntRules.CumulativePicksTenths(12));
-            Assert.AreEqual(20664L, TreasureHuntRules.CumulativePicksTenths(24));
+            Assert.AreEqual(1, TreasureHuntRules.DigCost(1, 1));
+            Assert.AreEqual(1, TreasureHuntRules.DigCost(6, 1));
+            Assert.AreEqual(2, TreasureHuntRules.DigCost(7, 1));
+            Assert.AreEqual(2, TreasureHuntRules.DigCost(12, 1));
+
+            Assert.AreEqual(2, TreasureHuntRules.DigCost(1, 2));
+            Assert.AreEqual(4, TreasureHuntRules.DigCost(12, 2));
+            Assert.AreEqual(4, TreasureHuntRules.DigCost(12, 5));
         }
 
         [Test]
-        public void 무료_600개는_14스테이지_최대_구매_1350개는_20스테이지_근처다()
+        public void 라운드_기대_곡괭이는_1라운드_약_365개_2라운드부터_2배다()
         {
-            int free = 0;
-            while (TreasureHuntRules.CumulativePicksTenths(free + 1) <= 6000)
-                free++;
-
-            int bought = 0;
-            while (TreasureHuntRules.CumulativePicksTenths(bought + 1) <= 13500)
-                bought++;
-
-            Assert.That(free, Is.InRange(13, 15));
-            Assert.That(bought, Is.InRange(19, 21));
+            Assert.AreEqual(3648L, TreasureHuntRules.RoundPicksTenths(1));
+            Assert.AreEqual(7296L, TreasureHuntRules.RoundPicksTenths(2));
+            Assert.AreEqual(7296L, TreasureHuntRules.RoundPicksTenths(3));
         }
 
         [Test]
-        public void 열쇠는_3스테이지마다_상자는_12스테이지마다다()
+        public void 페이즈_보상에는_카피와_시너지와_최고급이_없다()
         {
-            Assert.IsTrue(TreasureHuntRules.GrantsKey(3));
-            Assert.IsTrue(TreasureHuntRules.GrantsKey(12));
-            Assert.IsFalse(TreasureHuntRules.GrantsKey(4));
-            Assert.IsFalse(TreasureHuntRules.GrantsKey(0));
-
-            Assert.IsTrue(TreasureHuntRules.OpensChest(12));
-            Assert.IsTrue(TreasureHuntRules.OpensChest(24));
-            Assert.IsFalse(TreasureHuntRules.OpensChest(9));
-            Assert.AreEqual(2, TreasureHuntRules.ChestIndexAt(24));
-            Assert.AreEqual(0, TreasureHuntRules.ChestIndexAt(13));
-        }
-
-        [Test]
-        public void 첫_스테이지_보상은_2만_데시원_근처의_핀볼과_골드다()
-        {
-            EventBundle reward = TreasureHuntRules.StageReward(1);
-
-            Assert.That(reward.ValueDeci, Is.InRange(20210L, 20223L));
-            Assert.Greater(reward.PinballShots, 0);
-            Assert.Greater(reward.Gold, 0);
-            Assert.AreEqual(0, reward.NormalGemTickets);
-        }
-
-        [Test]
-        public void 스테이지_보상에는_카피와_시너지가_없다()
-        {
-            for (int stage = 1; stage <= 40; stage++)
+            for (int stage = 1; stage <= TreasureHuntRules.StagesPerRound; stage++)
             {
-                EventBundle reward = TreasureHuntRules.StageReward(stage);
+                EventBundle reward = TreasureHuntRules.PhaseReward(stage);
 
+                Assert.Greater(reward.ValueDeci, 0L, "stage " + stage);
                 Assert.AreEqual(0, reward.BasicCopies, "stage " + stage);
                 Assert.AreEqual(0, reward.RareKingCopies, "stage " + stage);
                 Assert.AreEqual(0, reward.SynergyTickets, "stage " + stage);
@@ -324,42 +296,76 @@ namespace OJ.Game.Tests
         }
 
         [Test]
-        public void 상자에는_카피와_최고급_뽑기권이_들어_있다()
+        public void 네_상자는_가치가_같고_구성이_다르다()
         {
-            EventBundle chest = TreasureHuntRules.ChestReward(1);
+            EventBundle pinball = TreasureHuntRules.BoxReward(0);
+            EventBundle gold = TreasureHuntRules.BoxReward(1);
+            EventBundle gem = TreasureHuntRules.BoxReward(2);
+            EventBundle copy = TreasureHuntRules.BoxReward(3);
 
-            Assert.Greater(chest.PremiumGemTickets, 0);
-            Assert.Greater(chest.BasicCopies, 0);
-            Assert.Greater(chest.RareKingCopies, 0);
+            for (int box = 1; box < TreasureHuntRules.BoxCount; box++)
+                Assert.That(TreasureHuntRules.BoxReward(box).ValueDeci, Is.EqualTo(pinball.ValueDeci).Within(20L), "box " + box);
+
+            Assert.Greater(pinball.PinballShots, gold.PinballShots);
+            Assert.Greater(gold.Gold, pinball.Gold);
+            Assert.Greater(gem.NormalGemTickets, 0);
+            Assert.Greater(copy.BasicCopies, 0);
+
+            // 레어·킹 카피와 최고급 뽑기권은 최종 상자에만 있다.
+            for (int box = 0; box < TreasureHuntRules.BoxCount; box++)
+            {
+                Assert.AreEqual(0, TreasureHuntRules.BoxReward(box).RareKingCopies, "box " + box);
+                Assert.AreEqual(0, TreasureHuntRules.BoxReward(box).PremiumGemTickets, "box " + box);
+            }
         }
 
         [Test]
-        public void 상자는_뒤로_갈수록_커진다()
+        public void 최종_상자에는_카피와_최고급_뽑기권이_들어_있다()
         {
-            Assert.Greater(TreasureHuntRules.ChestReward(2).ValueDeci, TreasureHuntRules.ChestReward(1).ValueDeci);
-            Assert.GreaterOrEqual(TreasureHuntRules.ChestReward(3).ValueDeci, TreasureHuntRules.ChestReward(2).ValueDeci);
+            EventBundle final = TreasureHuntRules.FinalReward(1);
+
+            Assert.Greater(final.PremiumGemTickets, 0);
+            Assert.Greater(final.BasicCopies, 0);
+            Assert.Greater(final.RareKingCopies, 0);
         }
 
-        /// <summary>12스테이지 구간의 스테이지 보상 합 + 상자 = 기대 곡괭이 소모 × 200원 × 107%.</summary>
-        [TestCase(1)]
-        [TestCase(2)]
-        [TestCase(3)]
-        public void 구간_보상_합은_기대_소모의_107퍼센트다(int chest)
+        [Test]
+        public void 최종_상자는_2라운드부터_2_2배다()
         {
-            int first = (chest - 1) * TreasureHuntRules.StagesPerChest + 1;
-            long picksTenths = 0;
-            long total = TreasureHuntRules.ChestReward(chest).ValueDeci;
+            long first = TreasureHuntRules.FinalReward(1).ValueDeci;
 
-            for (int s = first; s < first + TreasureHuntRules.StagesPerChest; s++)
-            {
-                picksTenths += TreasureHuntRules.ExpectedPicksTenths(s);
-                total += TreasureHuntRules.StageReward(s).ValueDeci;
-            }
+            Assert.That(TreasureHuntRules.FinalReward(2).ValueDeci, Is.EqualTo(first * 22 / 10).Within(20L));
+            Assert.AreEqual(TreasureHuntRules.FinalReward(2).ValueDeci, TreasureHuntRules.FinalReward(7).ValueDeci);
+        }
 
-            long expected = picksTenths * EventLedger.ReturnPerCurrency * 107 / (10L * 100);
+        /// <summary>라운드 하나(페이즈 12 + 상자 4 + 최종)의 가치.</summary>
+        private static long RoundValue(int round)
+        {
+            long total = TreasureHuntRules.FinalReward(round).ValueDeci;
+            for (int box = 0; box < TreasureHuntRules.BoxCount; box++)
+                total += TreasureHuntRules.BoxReward(box).ValueDeci;
+            for (int stage = 1; stage <= TreasureHuntRules.StagesPerRound; stage++)
+                total += TreasureHuntRules.PhaseReward(stage).ValueDeci;
+            return total;
+        }
+
+        [Test]
+        public void 첫_라운드_보상_합은_기대_소모의_107퍼센트다()
+        {
+            long expected = TreasureHuntRules.RoundPicksTenths(1) * EventLedger.ReturnPerCurrency * 107 / (10L * 100);
 
             // 묶음마다 10데시원 미만을 버리고, 예산도 정수로 내림한다.
-            Assert.That(total, Is.EqualTo(expected).Within(300L), "chest " + chest);
+            Assert.That(RoundValue(1), Is.EqualTo(expected).Within(300L));
+        }
+
+        [Test]
+        public void 둘째_라운드_효율은_첫_라운드의_약_68퍼센트다()
+        {
+            // 곡괭이 2배에 보상은 상자·페이즈 그대로(70%) + 최종 2.2배(30% × 2.2) = 1.36배 → 곡괭이당 0.68배.
+            double perPickFirst = (double)RoundValue(1) / TreasureHuntRules.RoundPicksTenths(1);
+            double perPickRepeat = (double)RoundValue(2) / TreasureHuntRules.RoundPicksTenths(2);
+
+            Assert.That(perPickRepeat / perPickFirst, Is.EqualTo(0.68).Within(0.005));
         }
     }
 }
