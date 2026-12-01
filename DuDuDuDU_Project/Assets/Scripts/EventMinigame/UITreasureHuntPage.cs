@@ -68,15 +68,13 @@ namespace OJ.EventMinigame
         [SerializeField] private Image[] keyImages;
         [SerializeField] private Button[] boxButtons;
         [SerializeField] private Image[] boxPanels;
-        [SerializeField] private TMP_Text[] boxProgressTexts;
-        [SerializeField] private TMP_Text[] boxRewardTexts;
         [SerializeField] private Image[] boxPips;
         [SerializeField] private GameObject[] boxDoneMarks;
         [SerializeField] private Button backButton;
 
-        [SerializeField] private TMP_Text stageText;
+        /// <summary>왼쪽 위 배지(보물 진행 게이지). 판 화면에서만 켠다.</summary>
+        [SerializeField] private GameObject infoLeft;
         [SerializeField] private TMP_Text costText;
-        [SerializeField] private TMP_Text keyText;
         [SerializeField] private TMP_Text dockText;
         [SerializeField] private TMP_Text rewardText;
         [SerializeField] private GridLayoutGroup grid;
@@ -321,8 +319,7 @@ namespace OJ.EventMinigame
             boxRoot.SetActive(!inBox);
             boardRoot.SetActive(inBox);
 
-            int keys = Manager.TreasureKeys;
-            keyText.text = "열쇠 " + keys + " / " + TreasureHuntRules.BoxCount + "  ·  " + Manager.TreasureRound + "라운드";
+            infoLeft.SetActive(inBox);
 
             if (!inBox)
             {
@@ -331,8 +328,6 @@ namespace OJ.EventMinigame
             }
 
             int stage = Manager.TreasureStageOfBox(current);
-            int phase = Manager.TreasureBoxPhases(current) + 1;
-            stageText.text = BoxNames[current] + "  페이즈 " + phase + " / " + TreasureHuntRules.PhasesPerBox;
             dockText.text = "칸당 곡괭이 " + Manager.TreasureDigCost + "개";
 
             int foundCount = 0;
@@ -345,22 +340,18 @@ namespace OJ.EventMinigame
             costText.text = "보물 " + foundCount + " / " + board.TreasureCount;
             UIMissionUIFactory.SetGauge(stageFill, StageBarWidth, board.TreasureCount > 0 ? (float)foundCount / board.TreasureCount : 0f);
 
-            rewardText.text = "페이즈 보상  " + EventMinigameText.Describe(TreasureHuntRules.PhaseReward(stage))
-                              + "\n상자 완료  " + EventMinigameText.Describe(TreasureHuntRules.BoxReward(current));
+            // 상자 안에서는 지금 페이즈의 보상만 보여 준다.
+            rewardText.text = "페이즈 보상  " + EventMinigameText.Describe(TreasureHuntRules.PhaseReward(stage));
 
             RefreshGrid();
             RefreshSilhouettes();
         }
 
-        /// <summary>상자 고르는 화면: 최종 상자(열쇠 칸·보상·라운드)와 상자 4개(진행도·완료 보상).</summary>
+        /// <summary>상자 고르는 화면: 최종 상자(열쇠 칸·보상·라운드)와 상자 4개(이름·페이즈 진행 칸·완료 표시만).</summary>
         private void RefreshBoxes()
         {
             int round = Manager.TreasureRound;
             int keys = Manager.TreasureKeys;
-
-            stageText.text = round + "라운드";
-            costText.text = "열쇠 " + keys + " / " + TreasureHuntRules.BoxCount;
-            UIMissionUIFactory.SetGauge(stageFill, StageBarWidth, (float)keys / TreasureHuntRules.BoxCount);
 
             for (int k = 0; k < keyImages.Length; k++)
                 keyImages[k].color = k < keys ? KeyOn : KeyOff;
@@ -378,15 +369,6 @@ namespace OJ.EventMinigame
                 for (int pip = 0; pip < TreasureHuntRules.PhasesPerBox; pip++)
                     boxPips[box * TreasureHuntRules.PhasesPerBox + pip].color = pip < phases ? PipOn : PipOff;
 
-                if (done)
-                    boxProgressTexts[box].text = "완료 · 열쇠 획득";
-                else if (Manager.IsTreasureBoxStarted(box))
-                    boxProgressTexts[box].text = "페이즈 " + phases + " / " + TreasureHuntRules.PhasesPerBox
-                                                 + " · 칸당 곡괭이 " + TreasureHuntRules.DigCost(Manager.TreasureStageOfBox(box), round);
-                else
-                    boxProgressTexts[box].text = "페이즈 0 / " + TreasureHuntRules.PhasesPerBox;
-
-                boxRewardTexts[box].text = EventMinigameText.Describe(TreasureHuntRules.BoxReward(box));
                 boxDoneMarks[box].SetActive(done);
                 boxPanels[box].color = done ? Color.Lerp(BoxColors[box], Color.black, 0.55f) : BoxColors[box];
                 boxButtons[box].interactable = IsOpenNow && !done;
@@ -582,8 +564,6 @@ namespace OJ.EventMinigame
             int phases = TreasureHuntRules.PhasesPerBox;
             page.boxButtons = new Button[count];
             page.boxPanels = new Image[count];
-            page.boxProgressTexts = new TMP_Text[count];
-            page.boxRewardTexts = new TMP_Text[count];
             page.boxPips = new Image[count * phases];
             page.boxDoneMarks = new GameObject[count];
 
@@ -602,34 +582,22 @@ namespace OJ.EventMinigame
                 name.raycastTarget = false;
                 UIMissionUIFactory.SetRect(name.rectTransform, new Vector2(400f, 50f), new Vector2(0f, 118f));
 
+                // 상자 그림 자리와 페이즈 진행 칸(3칸)만 둔다 — 보상·진행 글자는 넣지 않는다(사용자 결정, 보상은 "보상" 판에서 본다).
                 Image art = UIMissionUIFactory.Sliced(panel.transform, "Art", UIEventMinigameFactory.SmallBox, 2f,
-                    new Vector2(130f, 96f), new Vector2(0f, 40f), new Color(1f, 1f, 1f, 0.85f));
+                    new Vector2(170f, 124f), new Vector2(0f, 12f), new Color(1f, 1f, 1f, 0.85f));
                 art.raycastTarget = false;
 
                 for (int pip = 0; pip < phases; pip++)
                 {
                     Image dot = UIMissionUIFactory.Sliced(panel.transform, "Phase" + pip, UIEventMinigameFactory.SmallBox, 1f,
-                        new Vector2(90f, 22f), new Vector2((pip - (phases - 1) / 2f) * 104f, -30f), PipOff);
+                        new Vector2(100f, 26f), new Vector2((pip - (phases - 1) / 2f) * 116f, -100f), PipOff);
                     dot.raycastTarget = false;
                     page.boxPips[box * phases + pip] = dot;
                 }
 
-                TMP_Text progress = UIMissionUIFactory.CreateText(
-                    "Progress", panel.transform, string.Empty, 26f, TextAlignmentOptions.Center, Color.white, font);
-                progress.raycastTarget = false;
-                UIMissionUIFactory.SetRect(progress.rectTransform, new Vector2(410f, 36f), new Vector2(0f, -68f));
-                page.boxProgressTexts[box] = progress;
-
-                TMP_Text reward = UIMissionUIFactory.CreateText(
-                    "Reward", panel.transform, string.Empty, 22f, TextAlignmentOptions.Center, new Color(1f, 1f, 1f, 0.9f), font);
-                reward.raycastTarget = false;
-                reward.textWrappingMode = TextWrappingModes.Normal;
-                UIMissionUIFactory.SetRect(reward.rectTransform, new Vector2(400f, 56f), new Vector2(0f, -118f));
-                page.boxRewardTexts[box] = reward;
-
                 // 완료 표시: 상자 그림 위에 초록 띠 + 글자.
                 Image done = UIMissionUIFactory.Sliced(panel.transform, "Done", UIEventMinigameFactory.SmallBox, 1.5f,
-                    new Vector2(220f, 60f), new Vector2(0f, 40f), PipOn);
+                    new Vector2(220f, 60f), new Vector2(0f, 12f), PipOn);
                 done.raycastTarget = false;
                 TMP_Text doneText = UIMissionUIFactory.CreateText(
                     "DoneText", done.transform, "완료!", 34f, TextAlignmentOptions.Center, UIEventMinigameFactory.DarkText, font);
@@ -650,17 +618,15 @@ namespace OJ.EventMinigame
 
             Transform p = UIEventMinigameFactory.BakeScreen(page, root.transform, font, "보물찾기", "StageBg/Map_4", false);
 
-            // 상단바: 왼쪽 = 스테이지 + 보물 진행 게이지, 오른쪽 = 남은 시간 + 열쇠.
-            page.stageText = UIEventMinigameFactory.BadgeLine(p, "InfoLeft", "StageInfo", 0, 34f, Color.white, font);
-            page.keyText = UIEventMinigameFactory.BadgeLine(p, "InfoRight", "KeyInfo", 1, 26f, UIEventMinigameFactory.MutedText, font);
-
+            // 상단바: 왼쪽 = 보물 진행 게이지(판 화면에서만 켠다), 오른쪽 = 남은 시간.
             Transform leftBadge = p.Find("InfoLeft");
+            page.infoLeft = leftBadge.gameObject;
             page.stageFill = UIMissionUIFactory.CreateGauge("StageBar", leftBadge,
-                new Vector2(StageBarWidth + 6f, 30f), new Vector2(0f, -30f), UIMissionUIFactory.Hex(0x3ee0f0), UIMissionUIFactory.TrackColor, 3f);
+                new Vector2(StageBarWidth + 6f, 40f), new Vector2(0f, 0f), UIMissionUIFactory.Hex(0x3ee0f0), UIMissionUIFactory.TrackColor, 3f);
             page.costText = UIMissionUIFactory.CreateText(
-                "StageBarText", leftBadge, string.Empty, 22f, TextAlignmentOptions.Center, Color.white, font);
+                "StageBarText", leftBadge, string.Empty, 28f, TextAlignmentOptions.Center, Color.white, font);
             page.costText.raycastTarget = false;
-            UIMissionUIFactory.SetRect(page.costText.rectTransform, new Vector2(StageBarWidth, 30f), new Vector2(0f, -30f));
+            UIMissionUIFactory.SetRect(page.costText.rectTransform, new Vector2(StageBarWidth, 40f), Vector2.zero);
 
             UIMissionUIFactory.SetRect(page.StatusTextInternal.rectTransform, new Vector2(860f, 100f), new Vector2(0f, -560f));
             UIMissionUIFactory.SetRect(page.CurrencyText.rectTransform, new Vector2(620f, 56f), new Vector2(0f, -800f));
