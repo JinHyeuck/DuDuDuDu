@@ -278,6 +278,10 @@ namespace OJ.ContentUnlock
             if (d.contentId == ContentId.Equipment && ShouldGuideEquipmentUpgrade())
                 await EquipmentUpgradeGuideAsync();
 
+            // 승급 가이드도 설명으로 끝나지 않는다 — Lv5 가 된 다이스를 눌러 정보 창의 승급 칸까지 짚어 준다.
+            if (d.contentId == ContentId.Promotion)
+                await PromotionGuideAsync();
+
             // 다이스 가이드는 설명으로 끝나지 않는다 — 노멀 다이스를 한 번 강화해 보게 한다(강제). 강화할 줄 모르면 뉴비가 약한 채로 막힌다.
             if (d.contentId == ContentId.Dice && ShouldGuideDiceUpgrade())
                 await DiceUpgradeGuideAsync();
@@ -681,6 +685,110 @@ namespace OJ.ContentUnlock
             await UniTask.WaitUntil(overlay.ConsumeTap, PlayerLoopTiming.Update, token);
 
             // 상세 창은 닫아 준다 — 열린 채로 두면 아래 하단 탭이 가려져 다음 가이드가 탭을 못 짚는다.
+            GameContainer.UI?.Hide<UIDiceGrowthDetailPanel>();
+        }
+
+        // ── 승급 가이드: Lv5 다이스 → 정보 창 → 승급 미션 ─────────────────────
+
+        /// <summary>
+        /// 승급 첫 단계 레벨(<see cref="ContentUnlockRules.PromotionGuideDiceLevel"/>)에 닿은 다이스를 눌러 정보 창을 열게 하고,
+        /// 승급 칸의 "승급 미션" 버튼을 눌러 미션 창을 보게 한 뒤 한 마디 하고 둘 다 닫는다(등록은 유저가 고른다).
+        /// </summary>
+        private async UniTask PromotionGuideAsync()
+        {
+            // 목록이 그려질 때까지 기다린다. 승급할 수 있는 다이스 중 레벨이 가장 높은 것, 같으면 목록 앞쪽.
+            UIDiceGrowthItem item = null;
+            for (int i = 0; i < 120 && item == null; i++)
+            {
+                int best = ContentUnlockRules.PromotionGuideDiceLevel - 1;
+                foreach (UIDiceGrowthItem candidate in UnityEngine.Object.FindObjectsByType<UIDiceGrowthItem>(FindObjectsSortMode.None))
+                {
+                    if (!candidate.isActiveAndEnabled || candidate.Button == null || !PromotionManager.IsPromotable(candidate.DiceType))
+                        continue;
+
+                    int level = DiceLevelManager.Instance != null ? DiceLevelManager.Instance.GetLevel(candidate.DiceType) : 0;
+                    bool earlier = item != null && level == best && candidate.transform.GetSiblingIndex() < item.transform.GetSiblingIndex();
+                    if (level > best || earlier)
+                    {
+                        best = level;
+                        item = candidate;
+                    }
+                }
+
+                if (item == null)
+                    await UniTask.Yield(PlayerLoopTiming.Update, token);
+            }
+
+            if (item == null)
+            {
+                Debug.LogError("[해금] 다이스 목록에서 Lv5 다이스를 못 찾아 승급 가이드를 설명으로 끝낸다.");
+                return;
+            }
+
+            // 1) 그 다이스를 눌러 정보 창을 연다.
+            bool opened = false;
+            void OnItemClick() => opened = true;
+            item.Button.onClick.AddListener(OnItemClick);
+            try
+            {
+                overlay.SetDim(item.transform as RectTransform);
+                overlay.SetFinger(item.transform as RectTransform);
+                overlay.SetTalk("<b>Lv" + ContentUnlockRules.PromotionGuideDiceLevel + "</b>가 된 다이스를 눌러 봐요!");
+                await UniTask.WaitUntil(() => opened, PlayerLoopTiming.Update, token);
+            }
+            finally
+            {
+                if (item != null && item.Button != null)
+                    item.Button.onClick.RemoveListener(OnItemClick);
+            }
+
+            overlay.SetFinger(null);
+            overlay.SetDim();
+            overlay.SetTalk(null);
+
+            UIDiceGrowthDetailPanel panel = GameContainer.UI?.Get<UIDiceGrowthDetailPanel>();
+            if (panel == null)
+            {
+                Debug.LogError("[해금] 다이스 정보 창을 못 찾아 승급 가이드를 건너뛴다.");
+                return;
+            }
+
+            await UniTask.WaitUntil(() => panel.isEnter && panel.PromotionButton != null && panel.PromotionButton.isActiveAndEnabled,
+                PlayerLoopTiming.Update, token);
+            float settle = Time.unscaledTime + SettleSeconds;
+            await UniTask.WaitUntil(() => Time.unscaledTime >= settle, PlayerLoopTiming.Update, token);
+
+            // 2) 승급 미션 버튼을 눌러 미션 창을 연다.
+            Button promotion = panel.PromotionButton;
+            var promotionRect = promotion.transform as RectTransform;
+            bool pressed = false;
+            void OnPromotionClick() => pressed = true;
+            promotion.onClick.AddListener(OnPromotionClick);
+            try
+            {
+                overlay.SetDim(promotionRect);
+                overlay.SetFinger(promotionRect);
+                overlay.SetTalk("여기서 <b>승급 미션</b>을 볼 수 있어요.\n눌러 보세요!");
+                await UniTask.WaitUntil(() => pressed, PlayerLoopTiming.Update, token);
+            }
+            finally
+            {
+                if (promotion != null)
+                    promotion.onClick.RemoveListener(OnPromotionClick);
+            }
+
+            overlay.SetFinger(null);
+            overlay.SetDim();
+            overlay.SetTalk(null);
+            settle = Time.unscaledTime + SettleSeconds;
+            await UniTask.WaitUntil(() => Time.unscaledTime >= settle, PlayerLoopTiming.Update, token);
+
+            // 3) 미션 창 위에서 한 마디. 등록은 유저가 고를 일이라 시키지 않고, 창은 닫아 준다(하단 탭이 보여야 다음 안내가 짚는다).
+            overlay.SetTalk("미션을 등록하고 모두 채우면\n다이스가 <b>한 단계 강해져요</b>!\n키우고 싶은 다이스부터 등록해 봐요.",
+                tapToContinue: true, UITutorialOverlay.TalkPlacement.Top);
+            await UniTask.WaitUntil(overlay.ConsumeTap, PlayerLoopTiming.Update, token);
+
+            GameContainer.UI?.Hide<UIConfirmDialog>();
             GameContainer.UI?.Hide<UIDiceGrowthDetailPanel>();
         }
 
