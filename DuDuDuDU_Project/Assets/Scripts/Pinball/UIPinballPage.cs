@@ -265,6 +265,8 @@ namespace OJ.Pinball
 
         protected override void OnLoad()
         {
+            HideMultiplierGauge();
+
             // 핀볼 발수가 모자랄 때 바로 살 수 있는 "충전" 버튼(발사 버튼 오른쪽). 하루 한도는 재화 상점과 같은 키로 센다.
             OJ.Shop.CurrencyPassPopup.AttachBeside(
                 launchButton, OJ.Shop.ContentPass.Pinball, FontSource(),
@@ -1514,6 +1516,24 @@ namespace OJ.Pinball
 
                 if (chip.icon != null && chip.icon.sprite == null)
                     chip.icon.sprite = PointRewardUtility.GetPointIcon(chip.pointType);
+            }
+        }
+
+        /// <summary>
+        /// 상단 배율 해금 게이지(하트 숫자·막대·"MAX"·티켓 공)를 끈다(2026-12-01 사용자: "의미 없어 보인다, 꺼").
+        /// 배율 해금 자체는 그대로다 — 아래 x1~x100 버튼이 열림/잠김을 보여 준다. 프리팹을 다시 굽지 않으려고 이름으로 찾아 끈다.
+        /// </summary>
+        private void HideMultiplierGauge()
+        {
+            Transform side = levelText != null ? levelText.transform.parent : null;
+            if (side == null)
+                return;
+
+            foreach (string name in new[] { "LevelGaugeBg", "LevelGaugeFill", "LevelGaugeText", "LevelHeart", "LevelText", "LevelOrb" })
+            {
+                Transform t = side.Find(name);
+                if (t != null)
+                    t.gameObject.SetActive(false);
             }
         }
 
