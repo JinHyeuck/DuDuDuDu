@@ -24,16 +24,15 @@ namespace OJ.Core.Tests
             Assert.AreEqual(1f, PromotionEffectRules.DamageMultiplier(-2), 0.0001f);
         }
 
-        [TestCase(0, 0, 0)]
-        [TestCase(0, 1, 3)]
-        [TestCase(0, 5, 15)]
-        [TestCase(21, 3, 30)]
-        [TestCase(9, 100, 30)]
-        [TestCase(12, 0, 12)]
-        [TestCase(-5, 1, 3)]
-        public void KingFireStackAddsThreePerTargetUpToThirty(int current, int hits, int expected)
+        [TestCase(0, 0f)]
+        [TestCase(1, 0.15f)]
+        [TestCase(4, 0.6f)]
+        [TestCase(10, 1.5f)]
+        [TestCase(30, 1.5f)]
+        [TestCase(-1, 0f)]
+        public void TornadoShockGrowsFifteenPercentPerTargetUpToOneFifty(int gathered, float expected)
         {
-            Assert.AreEqual(expected, PromotionEffectRules.KingFireStackAfter(current, hits));
+            Assert.AreEqual(expected, PromotionEffectRules.TornadoShockRatio(gathered), 0.0001f);
         }
 
         [TestCase(1, 5, false)]
@@ -56,18 +55,27 @@ namespace OJ.Core.Tests
             Assert.AreEqual(1.3f, PromotionEffectRules.FireBigExplosionMultiplier);
             Assert.AreEqual(0.2f, PromotionEffectRules.IceFreezeChance);
             Assert.AreEqual(0.5f, PromotionEffectRules.IceFreezeSeconds);
-            Assert.AreEqual(20, PromotionEffectRules.TornadoCenterDamageTakenPercent);
             Assert.AreEqual(1.5f, PromotionEffectRules.TornadoSlowAfterSeconds);
             Assert.AreEqual(5, PromotionEffectRules.TornadoMassPullCount);
             Assert.AreEqual(0.3f, PromotionEffectRules.TornadoMassPullCooldownCut);
-            Assert.AreEqual(0.2f, PromotionEffectRules.ArmorBreakExtraChance);
-            Assert.AreEqual(0.5f, PromotionEffectRules.ArmorBreakExtraRatio);
+            Assert.AreEqual(0.3f, PromotionEffectRules.StunCritBonus);
+            Assert.AreEqual(1f, PromotionEffectRules.ArmorBreakExtraChance);
+            Assert.AreEqual(1f, PromotionEffectRules.ArmorBreakExtraRatio);
             Assert.AreEqual(2, PromotionEffectRules.WindSplashCount);
+            Assert.AreEqual(0.5f, PromotionEffectRules.WindCollisionRatio);
+            Assert.AreEqual(2f, PromotionEffectRules.WindKnockChanceMultiplierT3);
+            Assert.AreEqual(1.5f, PromotionEffectRules.WindStunSecondsT3);
+            Assert.AreEqual(0.5f, PromotionEffectRules.TimeNeighborChance);
+            Assert.AreEqual(0.5f, PromotionEffectRules.TimeNeighborCooldownCut);
             Assert.AreEqual(1.3f, PromotionEffectRules.TimeNextShotMultiplier);
+            Assert.AreEqual(1.3f, PromotionEffectRules.KingFireNeighborAttackMultiplier);
             Assert.AreEqual(3, PromotionEffectRules.KingIceChainTargetsBase);
-            Assert.AreEqual(5, PromotionEffectRules.KingIceChainTargetsT2);
-            Assert.AreEqual(5, PromotionEffectRules.KingThunderEveryNth);
-            Assert.AreEqual(3, PromotionEffectRules.KingThunderBonusTargets);
+            Assert.AreEqual(1.5f, PromotionEffectRules.KingIceNeighborSlowSeconds);
+            Assert.AreEqual(3f, PromotionEffectRules.KingPoisonCloudSeconds);
+            Assert.AreEqual(0.3f, PromotionEffectRules.KingThunderNeighborChance);
+            Assert.AreEqual(0.8f, PromotionEffectRules.KingThunderNeighborRatio);
+            Assert.AreEqual(3, PromotionEffectRules.KingThunderEveryNth);
+            Assert.AreEqual(5, PromotionEffectRules.KingThunderBonusTargets);
         }
     }
 }

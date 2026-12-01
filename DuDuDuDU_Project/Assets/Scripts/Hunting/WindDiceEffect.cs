@@ -81,14 +81,28 @@ namespace OJ.Hunting
             // 묶으면 같은 다이스가 어떤 발사에서는 0 딜이 되어 표시 수치를 신뢰할 수 없다.
             int damage = DiceMetaDataProvider.CalculateDamage(DiceType, Mathf.Max(1, shotDicePip), level);
 
+            // 총알 경로(PlayHit)를 안 타므로 승급 배수를 여기서 직접 건다: 타임 T2 다음 공격 배수, 킹파이어 자리 효과.
+            float shotScale = attackContent.PendingShotScale > 0f ? attackContent.PendingShotScale : 1f;
+            shotScale *= PromotionCombat.KingFireAura(battle, attackContent.CurrentSourceDice);
+            if (damage > 0 && shotScale != 1f)
+                damage = Mathf.Max(1, Mathf.RoundToInt(damage * shotScale));
+
             bool castAny = false;
             int windTier = OJ.Dice.PromotionManager.TierOf(DiceType);
+
+            // 승급 T3(★): 밀치기 확률 2배.
+            if (windTier >= 3)
+                chancePercent *= OJ.Core.PromotionEffectRules.WindKnockChanceMultiplierT3;
             for (int i = 0; i < castCount; i++)
             {
                 Monster monster = candidates[i];
 
                 if (damage > 0)
                     attackContent.HitMonster(monster, DiceType, damage);
+
+                // 킹아이스·킹썬더 자리 효과는 첫 대상에게 한 번.
+                if (!castAny)
+                    PromotionCombat.OnNeighborHit(battle, attackContent.CurrentSourceDice, monster, damage);
 
                 castAny = true;
 
@@ -100,6 +114,10 @@ namespace OJ.Hunting
                     ? PromotionCombat.Around(battle, monster.transform.position, OJ.Core.PromotionEffectRules.WindSplashRadius, monster)
                     : null;
 
+                // 승급 T2: 밀려나는 적이 지나가는 길(위쪽 distance 만큼)의 적에게 충돌 피해. 밀기 전 위치로 찾는다.
+                if (windTier >= 2 && damage > 0)
+                    HitPushPath(attackContent, monster, distance, damage);
+
                 monster.PushBy(Vector2.up, distance);
 
                 if (neighbours != null)
@@ -108,7 +126,7 @@ namespace OJ.Hunting
                         neighbours[n].PushBy(Vector2.up, distance * OJ.Core.PromotionEffectRules.WindSplashDistanceRatio);
                 }
 
-                // 승급 T3: 밀친 직후 짧은 기절.
+                // 승급 T3(★): 밀친 직후 기절.
                 if (windTier >= 3)
                     monster.ApplyStun(OJ.Core.PromotionEffectRules.WindStunSecondsT3, DiceType);
                 if (level >= OJ.Core.DiceMilestoneLevels.First)
@@ -131,8 +149,7 @@ namespace OJ.Hunting
             Collider2D wallCollider = wall != null ? wall.GetComponent<Collider2D>() : null;
             Bounds bounds = wallCollider != null ? wallCollider.bounds : new Bounds(wall.transform.position, new Vector3(3f, 1f, 0f));
             Vector2 origin = GetWallFrontAreaCenter(wall);
-            // 승급 T2: 밀치기 범위(벽 앞 띠 길이) +50%.
-            float halfLength = 0.6f * (OJ.Dice.PromotionManager.TierOf(DiceType.Wind) >= 2 ? OJ.Core.PromotionEffectRules.WindRangeMultiplierT2 : 1f);
+            float halfLength = 0.6f;
             float halfWidth = Mathf.Max(0.8f, bounds.extents.x * 0.6f);
 
             attackContent.SetWindRangeGizmo(bounds.min.x, bounds.max.x, origin.y, halfLength);
@@ -145,6 +162,22 @@ namespace OJ.Hunting
                 null);
 
             return targets;
+        }
+
+        private void HitPushPath(AttackContent attackContent, Monster pushed, float distance, int damage)
+        {
+            Vector2 from = pushed.transform.position;
+            float radius = OJ.Core.PromotionEffectRules.WindCollisionRadius;
+            List<Monster> around = PromotionCombat.Around(battle, from + Vector2.up * (distance * 0.5f), distance * 0.5f + radius, pushed);
+            int collision = Mathf.Max(1, Mathf.RoundToInt(damage * OJ.Core.PromotionEffectRules.WindCollisionRatio));
+            for (int i = 0; i < around.Count; i++)
+            {
+                Vector2 p = around[i].transform.position;
+                if (Mathf.Abs(p.x - from.x) > radius || p.y < from.y - radius || p.y > from.y + distance + radius)
+                    continue;
+
+                attackContent.HitMonster(around[i], DiceType, collision);
+            }
         }
 
         private static Vector2 GetWallFrontAreaCenter(Wall wall)

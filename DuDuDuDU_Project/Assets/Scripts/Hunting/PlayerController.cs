@@ -257,26 +257,6 @@ namespace OJ.Hunting
             diceNextReadyTime[dice] = Mathf.Max(Time.time, endTime - remaining * Mathf.Clamp01(fraction));
         }
 
-        /// <summary>보드 모든 다이스(자기 제외)의 남은 쿨타임에 비율을 곱한다(타임 T3).</summary>
-        public void ScaleAllRemainingCooldowns(float remainingRatio, UIDice except)
-        {
-            cooldownAdjustBuffer.Clear();
-            foreach (var pair in diceNextReadyTime)
-            {
-                if (pair.Key != null && pair.Key != except)
-                    cooldownAdjustBuffer.Add(pair.Key);
-            }
-
-            float ratio = Mathf.Clamp01(remainingRatio);
-            for (int i = 0; i < cooldownAdjustBuffer.Count; i++)
-            {
-                UIDice dice = cooldownAdjustBuffer[i];
-                float endTime = diceNextReadyTime[dice];
-                float remaining = Mathf.Max(0f, endTime - Time.time);
-                diceNextReadyTime[dice] = Time.time + remaining * ratio;
-            }
-        }
-
         /// <summary>이 다이스의 다음 공격 대미지에 곱할 배수를 건다(타임 T2). 한 번 쓰면 사라진다.</summary>
         public void SetNextShotScale(UIDice dice, float multiplier)
         {
@@ -295,7 +275,7 @@ namespace OJ.Hunting
             return 1f;
         }
 
-        public void ReduceRemainingCooldownPercentForOtherDice(float percent, int targetCount, UIDice sourceDice = null, int promotionTier = 0)
+        public void ReduceRemainingCooldownPercentForOtherDice(float percent, int targetCount, UIDice sourceDice = null)
         {
             if (percent <= 0f || targetCount <= 0)
                 return;
@@ -316,18 +296,10 @@ namespace OJ.Hunting
                 cooldownAdjustBuffer.Add(pair.Key);
             }
 
-            if (promotionTier >= 1)
+            for (int i = cooldownAdjustBuffer.Count - 1; i > 0; i--)
             {
-                // 타임 T1: 무작위 대신 남은 쿨타임이 가장 긴(= 가장 느린) 다이스부터 당긴다.
-                cooldownAdjustBuffer.Sort((a, b) => GetDiceCooldownRemaining(b).CompareTo(GetDiceCooldownRemaining(a)));
-            }
-            else
-            {
-                for (int i = cooldownAdjustBuffer.Count - 1; i > 0; i--)
-                {
-                    int j = Random.Range(0, i + 1);
-                    (cooldownAdjustBuffer[i], cooldownAdjustBuffer[j]) = (cooldownAdjustBuffer[j], cooldownAdjustBuffer[i]);
-                }
+                int j = Random.Range(0, i + 1);
+                (cooldownAdjustBuffer[i], cooldownAdjustBuffer[j]) = (cooldownAdjustBuffer[j], cooldownAdjustBuffer[i]);
             }
 
             int applyCount = Mathf.Min(targetCount, cooldownAdjustBuffer.Count);
@@ -341,10 +313,31 @@ namespace OJ.Hunting
                 float remaining = Mathf.Max(0f, endTime - Time.time);
                 float reduceAmount = remaining * ratio;
                 diceNextReadyTime[dice] = Mathf.Max(Time.time, endTime - reduceAmount);
+            }
+        }
 
-                // 타임 T2: 당겨진 다이스의 다음 공격이 세진다.
-                if (promotionTier >= 2)
-                    SetNextShotScale(dice, OJ.Core.PromotionEffectRules.TimeNextShotMultiplier);
+        private readonly List<UIDice> timeNeighborBuffer = new List<UIDice>();
+
+        /// <summary>
+        /// 타임 자리 효과. T1(★) 양옆 → T2(★) 상하좌우 → T3 8방향의 이웃마다 50% 확률로 남은 쿨타임 50% 감소.
+        /// T2 부터 당겨 준 이웃의 다음 공격 피해 +30%. 타임마다 따로 굴린다 — 타임이 공격하는 "사건"이라서.
+        /// </summary>
+        private void ApplyTimeNeighborPull(UIDice timeDice, int tier)
+        {
+            if (tier <= 0 || timeDice == null)
+                return;
+
+            PromotionCombat.NeighborDice(battle, timeDice, tier, timeNeighborBuffer);
+            for (int i = 0; i < timeNeighborBuffer.Count; i++)
+            {
+                UIDice neighbor = timeNeighborBuffer[i];
+                if (Random.value > OJ.Core.PromotionEffectRules.TimeNeighborChance)
+                    continue;
+
+                CutOwnCooldown(neighbor, OJ.Core.PromotionEffectRules.TimeNeighborCooldownCut);
+                BoardAuraFlow.NotifyTimePull(timeDice, neighbor);
+                if (tier >= 2)
+                    SetNextShotScale(neighbor, OJ.Core.PromotionEffectRules.TimeNextShotMultiplier);
             }
         }
 
@@ -377,11 +370,8 @@ namespace OJ.Hunting
                 float reducePercent = DiceMetaDataProvider.GetTimeCooldownReducePercent(DiceType.Time, level);
                 int targetCount = DiceMetaDataProvider.GetTimeTargetCount(level);
                 int timeTier = OJ.Dice.PromotionManager.TierOf(DiceType.Time);
-                ReduceRemainingCooldownPercentForOtherDice(reducePercent, targetCount, sourceDice, timeTier);
-
-                // 타임 T3(잠정): 확률로 보드 전체의 남은 쿨타임을 줄인다.
-                if (timeTier >= 3 && Random.value <= OJ.Core.PromotionEffectRules.TimeBoardChance)
-                    ScaleAllRemainingCooldowns(OJ.Core.PromotionEffectRules.TimeBoardRemainingRatio, sourceDice);
+                ReduceRemainingCooldownPercentForOtherDice(reducePercent, targetCount, sourceDice);
+                ApplyTimeNeighborPull(sourceDice, timeTier);
 
                 if (battle.Monsters.GetClosestMonster(firePoint.position) == null)
                 {
@@ -399,7 +389,15 @@ namespace OJ.Hunting
             {
                 // AttackContent 는 씬 상주라 null 검사를 지웠다. 캐스트 실패(false)만 남긴다 —
                 // 그쪽은 자원 부족 같은 정상 실패라 의미가 다르다.
+                // 자리 효과(킹파이어 오라·킹아이스·킹썬더)와 타임 T2 배수가 쏜 다이스를 알아야 한다. 총알 경로는 Bullet 이 채운다.
+                battle.Attack.CurrentSourceDice = sourceDice;
+                float windShotScale = ConsumeNextShotScale(sourceDice);
+                battle.Attack.PendingShotScale = windShotScale;
                 bool casted = battle.Attack.TryCastNoTarget(diceType, diceStar);
+                battle.Attack.CurrentSourceDice = null;
+                battle.Attack.PendingShotScale = 1f;
+                if (!casted && windShotScale != 1f)
+                    SetNextShotScale(sourceDice, windShotScale); // 못 쐈으면 배수를 돌려 둔다.
                 if (!casted)
                     return false;
 

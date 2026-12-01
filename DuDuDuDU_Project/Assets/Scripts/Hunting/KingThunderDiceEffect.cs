@@ -74,14 +74,11 @@ namespace OJ.Hunting
             int level = DiceLevelManager.Instance != null ? DiceLevelManager.Instance.GetLevel(DiceType) : 1;
 
             // 승급 T1: 전이 대상에게 감전 표식. 표식을 가진 적이 죽으면 번개가 다시 전이된다(PromotionCombat).
-            // 승급 T2: 표식 대상은 번개 피해 +20%.
             int kingThunderTier = OJ.Dice.PromotionManager.TierOf(DiceType);
             if (kingThunderTier >= 1 && target.gameObject.activeInHierarchy)
             {
                 target.MarkThunder(OJ.Core.PromotionEffectRules.KingThunderMarkSeconds);
                 PromotionCombat.LastKingThunderDamage = attackContent.CurrentDamage;
-                if (kingThunderTier >= 2)
-                    target.ApplyPromotionDamageTakenBonus(OJ.Core.PromotionEffectRules.KingThunderMarkDamageTakenPercent, OJ.Core.PromotionEffectRules.KingThunderMarkSeconds);
             }
 
             if (level >= OJ.Core.DiceMilestoneLevels.Third && target.gameObject.activeInHierarchy)
