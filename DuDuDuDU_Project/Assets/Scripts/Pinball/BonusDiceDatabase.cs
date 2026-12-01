@@ -167,8 +167,8 @@ namespace OJ.Pinball
         {
             return new List<BonusRewardDraw>
             {
-                Draw("레어·킹 카피", 167, PointType.RandomRareKingCopy, 1),
-                Draw("기본 카피", 167, PointType.RandomBasicCopy, 1),
+                Draw("레어 다이스", 167, PointType.RandomRareKingCopy, 1),
+                Draw("일반 다이스", 167, PointType.RandomBasicCopy, 1),
                 Draw("일반 보석 상자 열쇠", 83, PointType.NormalGemTicket, 1),
                 Draw("선택권", 42, PointType.SelectTicket, 1),
                 Draw("유물권", 42, PointType.RelicTicket, 1),

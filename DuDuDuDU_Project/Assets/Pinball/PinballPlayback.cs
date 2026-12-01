@@ -19,6 +19,9 @@ namespace Pinball
         [Header("필수")]
         [SerializeField] private SeedTable seedTable;
 
+        /// <summary>이 판의 궤적 표. 화면이 핀·칸마다 "맞을 확률"을 계산해 보여 줄 때 읽는다(읽기 전용).</summary>
+        public SeedTable Table => seedTable;
+
         [Header("UI 모드 — 구워진 프리팹의 루트를 넣으면 된다")]
         [SerializeField] private PinballBoardView boardView;
 

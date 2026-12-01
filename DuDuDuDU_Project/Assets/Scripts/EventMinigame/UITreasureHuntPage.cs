@@ -42,7 +42,7 @@ namespace OJ.EventMinigame
         };
 
         /// <summary>상자 이름과 색(번호 순: 핀볼 / 골드 / 뽑기권 / 카피). 보상 구성은 <see cref="TreasureHuntRules.BoxReward"/>.</summary>
-        private static readonly string[] BoxNames = { "핀볼 상자", "골드 상자", "뽑기권 상자", "카피 상자" };
+        private static readonly string[] BoxNames = { "핀볼 상자", "골드 상자", "뽑기권 상자", "다이스 상자" };
 
         private static readonly Color[] BoxColors =
         {

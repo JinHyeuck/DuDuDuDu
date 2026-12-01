@@ -148,7 +148,7 @@ namespace OJ.Dice
             amount = Mathf.Clamp(amount, tickets > 0 ? 1 : 0, tickets);
 
             if (ticketText != null)
-                ticketText.SetText("보유한 선택권 {0}장  (1장 = 고른 다이스 카피 1장)", tickets);
+                ticketText.SetText("보유한 다이스 선택권 {0}장  (1장 = 고른 다이스 1개)", tickets);
 
             if (amountText != null)
                 amountText.SetText("{0}", amount);
@@ -301,7 +301,7 @@ namespace OJ.Dice
                 row.Count = CreateText("Count", gauge.transform, string.Empty, 26f, TextAlignmentOptions.Center, Color.white, font);
                 Stretch(row.Count.rectTransform);
 
-                TMP_Text caption = CreateText("Caption", back.transform, "다음 승급까지 카피", 22f, TextAlignmentOptions.MidlineLeft, MutedColor, font);
+                TMP_Text caption = CreateText("Caption", back.transform, "다음 승급까지", 22f, TextAlignmentOptions.MidlineLeft, MutedColor, font);
                 SetRect(caption.rectTransform, new Vector2(GaugeWidth, 30f), new Vector2(gaugeX, 26f));
 
                 rows.Add(row);
@@ -339,7 +339,7 @@ namespace OJ.Dice
 
             float y = PanelHeight * 0.5f;
 
-            dialog.titleText = CreateText("Title", panel.transform, "카피 선택", 48f, TextAlignmentOptions.Center, Color.white, font);
+            dialog.titleText = CreateText("Title", panel.transform, "다이스 선택", 48f, TextAlignmentOptions.Center, Color.white, font);
             SetRect(dialog.titleText.rectTransform, new Vector2(860f, 70f), new Vector2(0f, y - 60f));
 
             dialog.ticketText = CreateText("Tickets", panel.transform, string.Empty, 28f, TextAlignmentOptions.Center, MutedColor, font);

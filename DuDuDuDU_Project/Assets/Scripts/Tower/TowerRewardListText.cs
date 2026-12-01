@@ -36,7 +36,7 @@ namespace OJ.Tower
 
                 sb.Append("  ").Append(lastFloor).Append("층: 다이아 ")
                     .Append(TowerFormula.BandRewardDia(lastFloor))
-                    .Append(", 킹 카피 ")
+                    .Append(", 레어 다이스 ")
                     .Append(TowerFormula.BandRewardMaterial(lastFloor))
                     .AppendLine();
             }

@@ -163,7 +163,7 @@ namespace OJ.Core
         {
             Cond(SynergyConditionId.ElementAttack, DiceMask, SynergyTargetKind.Element, 20, 10, "{t} 속성 다이스 {v}회 공격 시"),
             Cond(SynergyConditionId.DiceAttack, DiceMask, SynergyTargetKind.Dice, 20, 10, "{t} 다이스 {v}회 공격 시"),
-            Cond(SynergyConditionId.EvolvedDiceAttack, DiceMask, SynergyTargetKind.None, 20, 10, "특수/킹 다이스 {v}회 공격 시"),
+            Cond(SynergyConditionId.EvolvedDiceAttack, DiceMask, SynergyTargetKind.None, 20, 10, "레어 다이스 {v}회 공격 시"),
 
             Cond(SynergyConditionId.MonsterKill, CombatMask, SynergyTargetKind.None, 20, 8, "몬스터 {v}마리 처치 시"),
             Cond(SynergyConditionId.WaveEnter, CombatMask, SynergyTargetKind.None, 3, 1, "웨이브 {v}회 입장 시"),

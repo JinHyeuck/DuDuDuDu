@@ -115,19 +115,19 @@ namespace OJ.Pinball
         /// <summary>이 비율을 넘으면 임박으로 본다. <c>PinballRules.IsGaugeNearComplete</c> 참고.</summary>
         private const int GaugeNearPercent = 80;
 
-        private const float GaugeFontSize = 24f;
+        private const float GaugeFontSize = 30f; // 2026-12-01 사용자: 다이스·열쇠 핀 카운트가 작다 — 대박 핀(임박 30)과 같게.
         private const float GaugeNearFontSize = 30f;
 
         // 보상 아이콘 크기. 예전에는 44~52 였는데 <b>판 위에서 무엇이 걸렸는지 안 보였다</b> —
         // 핀볼은 "저 칸에 뭐가 있나"를 보고 쏘는 게임이라 아이콘이 안 읽히면 조준이 무의미해진다.
-        private const float SpecialIconSize = 68f;
+        private const float SpecialIconSize = 100f;
         private const float SpecialRowIconSize = 44f;
         private const float SpecialRowGap = 6f;
         private const float SpecialRowMaxTextWidth = 150f;
         private const float SpecialAmountFontSize = 28f;
-        private const float SlotIconSize = 80f;
+        private const float SlotIconSize = 104f;
         private const float SlotAmountFontSize = 35f;
-        private const float DropFxIconSize = 64f;
+        private const float DropFxIconSize = 88f;
 
         /// <summary>배율 버튼 하나.</summary>
         [System.Serializable]
@@ -983,6 +983,7 @@ namespace OJ.Pinball
         private void BuildSpecialLabels(PinballManager manager)
         {
             specialGaugeLabels.Clear();
+            ComputeHitChances();
 
             if (boardView.board == null || boardView.board.pegs == null || boardView.pegs == null)
                 return;
@@ -1021,42 +1022,32 @@ namespace OJ.Pinball
 
             if (skin != null)
             {
-                // 아트 판: 링·상자 아래에 게이지 글자, 그 아래에 보상 줄(아이콘+수량).
-                // 위쪽은 링 안의 별·달과 판 테두리가 차지한다.
+                // 아트 판(2026-12-01 사용자 요청): 링 안의 별·달 문양을 치우고 그 자리에 <b>보상 아이콘</b>을 크게 둔다.
+                // 링 아래는 게이지, 그 아래는 "맞을 확률". 무엇을 몇 % 로 주는지는 핀을 누르면 뜨는 창이 말한다.
+                HidePegGlyph(pegIndex);
+
                 if (hasReward)
                 {
-                    string rewardText = BuildSpecialRewardText(rule);
-                    int extraLines = CountLines(rewardText);
-
-                    Sprite icon = PointRewardUtility.GetPointIcon(rule.rewards[0].pointType);
-                    float rowY = skin.rewardRowY - extraLines * 11f;
-
-                    // 아이콘+글자를 한 덩어리로 핀 가운데에 맞춘다. 글자가 짧으면(수량 하나) 아이콘 곁에 붙는다.
-                    TMP_Text amount = NewLabel("Amount", holder, rewardText, SpecialAmountFontSize);
-                    float textWidth = Mathf.Min(SpecialRowMaxTextWidth, amount.GetPreferredValues(rewardText).x);
-                    float iconWidth = icon != null ? SpecialRowIconSize + SpecialRowGap : 0f;
-                    float left = -(iconWidth + textWidth) * 0.5f;
-
-                    amount.rectTransform.sizeDelta = new Vector2(textWidth, 40f + extraLines * 34f);
-                    amount.rectTransform.anchoredPosition = new Vector2(left + iconWidth + textWidth * 0.5f, rowY);
-
-                    if (icon != null)
-                    {
-                        RectTransform iconRect = NewChild("Icon", holder);
-                        var image = iconRect.gameObject.AddComponent<Image>();
-                        image.sprite = icon;
-                        image.raycastTarget = false;
-                        image.preserveAspect = true;
-                        iconRect.sizeDelta = new Vector2(SpecialRowIconSize, SpecialRowIconSize);
-                        iconRect.anchoredPosition = new Vector2(left + SpecialRowIconSize * 0.5f, rowY);
-                    }
+                    RectTransform iconRect = NewChild("Icon", holder);
+                    var image = iconRect.gameObject.AddComponent<Image>();
+                    image.sprite = PointRewardUtility.GetPointIcon(rule.rewards[0].pointType);
+                    RandomDiceIconCycle.Attach(image, rule.rewards.ConvertAll(r => r.pointType)); // 랜덤 카피는 후보 다이스를 0.7초마다 바꿔 보인다.
+                    image.raycastTarget = false;
+                    image.preserveAspect = true;
+                    iconRect.sizeDelta = new Vector2(SpecialCenterIconSize, SpecialCenterIconSize) * OJ.UI.SpriteVisibleScale.Of(image.sprite); // 투명 여백이 큰 그림도 같은 크기로 보이게.
+                    iconRect.anchoredPosition = Vector2.zero;
                 }
 
                 TMP_Text skinGauge = NewLabel("Gauge", holder, string.Empty, GaugeFontSize);
                 skinGauge.color = GaugeColor;
                 skinGauge.rectTransform.sizeDelta = new Vector2(160f, 40f);
-                skinGauge.rectTransform.anchoredPosition = new Vector2(0f, skin.gaugeLabelY);
+                // 대박 핀(상자, 보상 대신 보너스 라운드)의 적중 카운트는 상자 바로 밑에 붙인다(2026-12-01 사용자 요청 —
+                // 프리팹 값은 아래 아치 판 밑이라 상자와 떨어져 보였다). 맞을 확률은 판에 늘 적지 않고 누르면 뜨는 창에서만 보인다.
+                float gaugeY = hasReward ? skin.gaugeLabelY : ChestGaugeNearY;
+                skinGauge.rectTransform.anchoredPosition = new Vector2(0f, gaugeY);
                 RegisterGaugeLabel(tag, skinGauge);
+
+                AddTapArea(holder, new Vector2(SpecialTapSize, SpecialTapSize), Vector2.zero, () => ShowPinInfo(tag));
                 return;
             }
 
@@ -1073,9 +1064,10 @@ namespace OJ.Pinball
                     RectTransform iconRect = NewChild("Icon", holder);
                     var image = iconRect.gameObject.AddComponent<Image>();
                     image.sprite = icon;
+                    RandomDiceIconCycle.Attach(image, rule.rewards.ConvertAll(r => r.pointType)); // 랜덤 카피는 후보 다이스를 0.7초마다 바꿔 보인다.
                     image.raycastTarget = false;
                     image.preserveAspect = true;
-                    iconRect.sizeDelta = new Vector2(SpecialIconSize, SpecialIconSize);
+                    iconRect.sizeDelta = new Vector2(SpecialIconSize, SpecialIconSize) * OJ.UI.SpriteVisibleScale.Of(image.sprite); // 투명 여백이 큰 그림도 같은 크기로 보이게.
                     iconRect.anchoredPosition = new Vector2(0f, 98f + extraLines * 40f);
                 }
 
@@ -1090,6 +1082,8 @@ namespace OJ.Pinball
             gauge.rectTransform.sizeDelta = new Vector2(140f, 40f);
             gauge.rectTransform.anchoredPosition = new Vector2(0f, hasReward ? 20f : 48f);
             RegisterGaugeLabel(tag, gauge);
+
+            AddTapArea(holder, new Vector2(SpecialTapSize, SpecialTapSize), Vector2.zero, () => ShowPinInfo(tag));
         }
 
         private SpecialSkin FindSkin(int pegIndex)
@@ -1143,7 +1137,7 @@ namespace OJ.Pinball
         {
             switch (type)
             {
-                case PointType.RandomRareKingCopy: return "레어·킹";
+                case PointType.RandomRareKingCopy: return "레어"; // 유저에게 보이는 등급은 일반/레어 둘뿐이다(킹은 등급이 아니다).
                 case PointType.RandomBasicCopy: return "일반";
                 default: return string.Empty;
             }
@@ -1214,6 +1208,10 @@ namespace OJ.Pinball
             RectTransform holder = NewHolder("Slot_" + slot, slotLabelRoot);
             holder.anchoredPosition = SlotAnchored(slot);
 
+            // 칸을 누르면 경품과 "이 칸에 떨어질 확률"을 창으로 보여 준다(2026-12-01 사용자 요청 — 확률은 판 위에 적지 않고 창에서만).
+            int slotIndex = slot;
+            AddTapArea(holder, SlotTapSize, Vector2.zero, () => ShowSlotInfo(slotIndex));
+
             // 경품이 둘 이상이면 한 줄에 하나씩(작은 아이콘 + 수량, 확률이 있으면 "·24%").
             // 예전엔 아이콘 하나에 숫자만 세로로 쌓아서 어느 숫자가 무엇인지 알 수 없었다.
             if (rewards.Count > 1)
@@ -1228,19 +1226,27 @@ namespace OJ.Pinball
                 RectTransform iconRect = NewChild("Icon", holder);
                 var image = iconRect.gameObject.AddComponent<Image>();
                 image.sprite = icon;
+                RandomDiceIconCycle.Attach(image, rewards[0].pointType); // 랜덤 카피는 후보 다이스를 0.7초마다 바꿔 보인다.
                 image.raycastTarget = false;
                 image.preserveAspect = true;
-                iconRect.sizeDelta = new Vector2(SlotIconSize, SlotIconSize);
+                iconRect.sizeDelta = new Vector2(SlotIconSize, SlotIconSize) * OJ.UI.SpriteVisibleScale.Of(image.sprite); // 투명 여백이 큰 그림도 같은 크기로 보이게.
                 iconRect.anchoredPosition = new Vector2(0f, 24f);
+            }
+            else
+            {
+                // 그림이 아직 없는 재화(시너지 티켓·이벤트 재화)는 아이콘 자리에 이름을 적는다 — 숫자만 있으면 무엇인지 모른다.
+                TMP_Text nameLabel = NewLabel("Name", holder, IconlessName(rewards[0].pointType), 28f);
+                nameLabel.rectTransform.sizeDelta = new Vector2(120f, 44f);
+                nameLabel.rectTransform.anchoredPosition = new Vector2(0f, 24f);
             }
 
             TMP_Text amount = NewLabel("Amount", holder, BuildSlotText(rewards), SlotAmountFontSize);
             amount.rectTransform.sizeDelta = new Vector2(124f, 60f);
-            amount.rectTransform.anchoredPosition = new Vector2(0f, icon != null ? -48f : 0f);
+            amount.rectTransform.anchoredPosition = new Vector2(0f, -48f);
         }
 
-        private const float SlotRowHeight = 44f;
-        private const float SlotRowIconSize = 38f;
+        private const float SlotRowHeight = 50f;
+        private const float SlotRowIconSize = 54f; // 2026-12-01 사용자: 보상 아이콘이 너무 작다 — 크게.
 
         private void BuildCompactSlotRows(RectTransform holder, IReadOnlyList<PinballReward> rewards)
         {
@@ -1258,10 +1264,19 @@ namespace OJ.Pinball
                     RectTransform iconRect = NewChild("Icon" + i, holder);
                     var image = iconRect.gameObject.AddComponent<Image>();
                     image.sprite = icon;
+                    RandomDiceIconCycle.Attach(image, reward.pointType); // 랜덤 카피는 후보 다이스를 0.7초마다 바꿔 보인다.
                     image.raycastTarget = false;
                     image.preserveAspect = true;
-                    iconRect.sizeDelta = new Vector2(SlotRowIconSize, SlotRowIconSize);
-                    iconRect.anchoredPosition = new Vector2(-30f, y);
+                    iconRect.sizeDelta = new Vector2(SlotRowIconSize, SlotRowIconSize) * OJ.UI.SpriteVisibleScale.Of(image.sprite); // 투명 여백이 큰 그림도 같은 크기로 보이게.
+                    iconRect.anchoredPosition = new Vector2(-36f, y);
+                }
+                else
+                {
+                    // 그림이 아직 없는 재화(시너지 티켓·이벤트 재화)는 아이콘 자리에 짧은 이름을 적는다 —
+                    // 숫자만 두 줄 있으면 어느 줄이 무엇인지 알 수 없다.
+                    TMP_Text nameLabel = NewLabel("Name" + i, holder, IconlessName(reward.pointType), 16f);
+                    nameLabel.rectTransform.sizeDelta = new Vector2(54f, 40f);
+                    nameLabel.rectTransform.anchoredPosition = new Vector2(-42f, y);
                 }
 
                 string text = reward.amount.ToString("N0");
@@ -1270,7 +1285,21 @@ namespace OJ.Pinball
 
                 TMP_Text amount = NewLabel("Amount" + i, holder, text, i == 0 ? 30f : 24f);
                 amount.rectTransform.sizeDelta = new Vector2(92f, 40f);
-                amount.rectTransform.anchoredPosition = new Vector2(icon != null ? 18f : 0f, y);
+                amount.rectTransform.anchoredPosition = new Vector2(24f, y);
+            }
+        }
+
+        /// <summary>아이콘 대신 적는 짧은 이름. 칸이 좁아 세 글자 안쪽으로.</summary>
+        private static string IconlessName(PointType pointType)
+        {
+            switch (pointType)
+            {
+                case PointType.SynergyTicket: return "시너지";
+                case PointType.OpenEventCurrency:
+                case PointType.EventCurrency1:
+                case PointType.EventCurrency2:
+                case PointType.EventCurrency3: return "이벤트";
+                default: return PointRewardUtility.GetPointName(pointType);
             }
         }
 
@@ -1330,6 +1359,7 @@ namespace OJ.Pinball
                 fx.icon.sprite = sprite;
                 // 아이콘이 없으면 흰 사각형이 뜬다. 꺼서 글자만 남긴다.
                 fx.icon.enabled = sprite != null;
+                fx.icon.rectTransform.sizeDelta = Vector2.one * DropFxIconSize * OJ.UI.SpriteVisibleScale.Of(sprite);
 
                 fx.label.text = "+" + rewards[i].Amount.ToString("N0");
 
@@ -1689,6 +1719,144 @@ namespace OJ.Pinball
                     bar.image.sprite = lit ? bar.litSprite : bar.normalSprite;
                 }
             }
+        }
+
+        // ──────────────────────────────────────────────── 적중 확률 · 보상 안내 (2026-12-01)
+
+        private const float SpecialCenterIconSize = 128f; // 링(140)을 거의 채운다.
+        private const float SpecialTapSize = 170f;
+        /// <summary>상자 핀 중심에서 적중 카운트까지(화면 px). 상자 그림 바로 아래.</summary>
+        private const float ChestGaugeNearY = -62f;
+        private static readonly Vector2 SlotTapSize = new Vector2(124f, 170f);
+
+        /// <summary>태그별 "공 한 발이 그 핀을 한 번이라도 맞힐 확률". 궤적 표에서 계산한다(<see cref="PinballRules.AnyHitChance"/>).</summary>
+        private readonly Dictionary<int, float> hitChanceByTag = new Dictionary<int, float>();
+
+        private void ComputeHitChances()
+        {
+            hitChanceByTag.Clear();
+
+            SeedTable table = playback != null ? playback.Table : null;
+            PinballBoard board = boardView != null ? boardView.board : null;
+            if (table == null || board == null || table.pools == null)
+                return;
+
+            var masks = new List<int[]>(table.pools.Length);
+            for (int i = 0; i < table.pools.Length; i++)
+                masks.Add(table.pools[i] != null ? table.pools[i].hitMask : null);
+
+            // 비트 번호 = 판에 쓰인 특수 태그를 오름차순으로 늘어놓은 순번(PinballBoard.SpecialTags).
+            List<int> tags = board.SpecialTags();
+            for (int bit = 0; bit < tags.Count; bit++)
+                hitChanceByTag[tags[bit]] = PinballRules.AnyHitChance(board.declaredProbability, masks, bit);
+        }
+
+        private float HitChance(int tag)
+        {
+            return hitChanceByTag.TryGetValue(tag, out float chance) ? chance : 0f;
+        }
+
+        private float SlotHitChance(int slot)
+        {
+            return PinballRules.SlotChance(DeclaredProbability(), slot);
+        }
+
+        private static string FormatPercent(float chance01)
+        {
+            float percent = chance01 * 100f;
+            return percent > 0f && percent < 1f
+                ? percent.ToString("0.0") + "%"
+                : Mathf.RoundToInt(percent) + "%";
+        }
+
+        /// <summary>아트 판 링 안의 별·달 문양(프리팹의 "Icon")을 끈다. 그 자리에 보상 아이콘이 앉는다.</summary>
+        private void HidePegGlyph(int pegIndex)
+        {
+            if (boardView == null || boardView.pegs == null || pegIndex < 0 || pegIndex >= boardView.pegs.Length)
+                return;
+
+            RectTransform peg = boardView.pegs[pegIndex];
+            Transform glyph = peg != null ? peg.Find("Icon") : null;
+            if (glyph != null)
+                glyph.gameObject.SetActive(false);
+        }
+
+        /// <summary>눌러서 안내 창을 여는 투명한 자리. 그림을 가리지 않고 클릭만 받는다.</summary>
+        private static void AddTapArea(RectTransform holder, Vector2 size, Vector2 position, System.Action onTap)
+        {
+            RectTransform area = NewChild("Tap", holder);
+            area.sizeDelta = size;
+            area.anchoredPosition = position;
+            var image = area.gameObject.AddComponent<Image>();
+            image.color = new Color(1f, 1f, 1f, 0f);
+            image.raycastTarget = true;
+            var button = area.gameObject.AddComponent<Button>();
+            button.transition = Selectable.Transition.None;
+            button.onClick.AddListener(() => onTap());
+        }
+
+        private void ShowPinInfo(int tag)
+        {
+            PinballManager manager = Manager;
+            PinballSpecialReward rule = manager != null ? manager.GetSpecialReward(tag) : null;
+            if (rule == null)
+                return;
+
+            string header = "공 1발이 이 핀에 맞을 확률 <color=#FFE27A>" + FormatPercent(HitChance(tag)) + "</color>\n"
+                + rule.requiredHits.ToString("N0") + "번 맞히면 보상  (지금 " + manager.GetGauge(tag).ToString("N0")
+                + " / " + rule.requiredHits.ToString("N0") + ")";
+
+            var rows = new List<UIPinballInfoPopup.Row>();
+            if (rule.rewards == null || rule.rewards.Count == 0)
+                header += "\n<color=#7FE3FF>가득 차면 보너스 라운드가 열려요</color>";
+            else
+                AddRewardRows(rows, rule.rewards, rule.pickOneAtRandom && rule.rewards.Count > 1);
+
+            OpenInfo(string.IsNullOrEmpty(rule.label) ? "보상 핀" : rule.label, header, rows);
+        }
+
+        private void ShowSlotInfo(int slot)
+        {
+            PinballManager manager = Manager;
+            IReadOnlyList<PinballReward> rewards = manager != null ? manager.GetSlotRewards(slot) : null;
+            if (rewards == null || rewards.Count == 0)
+                return;
+
+            var rows = new List<UIPinballInfoPopup.Row>();
+            AddRewardRows(rows, rewards, false);
+            OpenInfo((slot + 1) + "번 칸",
+                "공이 이 칸에 떨어질 확률 <color=#FFE27A>" + FormatPercent(SlotHitChance(slot)) + "</color>", rows);
+        }
+
+        /// <summary>
+        /// 보상 줄. 가중치 줄(<paramref name="weights"/>)은 "그중 하나가 나올 확률", 아니면 확률이 있는 줄만 "n%" (없으면 확정).
+        /// </summary>
+        private static void AddRewardRows(List<UIPinballInfoPopup.Row> rows, IReadOnlyList<PinballReward> rewards, bool weights)
+        {
+            int totalWeight = 0;
+            if (weights)
+            {
+                for (int i = 0; i < rewards.Count; i++)
+                    totalWeight += Mathf.Max(0, rewards[i].chancePercent);
+            }
+
+            for (int i = 0; i < rewards.Count && rows.Count < UIPinballInfoPopup.MaxRows; i++)
+            {
+                PinballReward reward = rewards[i];
+                string value = weights && totalWeight > 0
+                    ? Mathf.RoundToInt(100f * reward.chancePercent / totalWeight) + "%"
+                    : reward.IsGuaranteed ? "확정" : reward.chancePercent + "%";
+
+                rows.Add(new UIPinballInfoPopup.Row(new[] { reward.pointType },
+                    PointRewardUtility.GetPointName(reward.pointType) + "  x" + reward.amount.ToString("N0"), value));
+            }
+        }
+
+        private static void OpenInfo(string title, string header, IReadOnlyList<UIPinballInfoPopup.Row> rows)
+        {
+            UIPinballInfoPopup popup = GameContainer.UI?.Get<UIPinballInfoPopup>();
+            if (popup != null)
+                popup.Open(title, header, rows);
         }
 
         // ──────────────────────────────────────────────── 조립 헬퍼
