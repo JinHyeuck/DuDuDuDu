@@ -326,6 +326,18 @@ namespace OJ.EventMinigame
         /// 판에 놓인 보물 하나가 차지한 직사각형(왼쪽 위 칸 좌표와 가로·세로 칸 수). 보물이 한 장의 그림이라
         /// 화면이 그림을 이 자리에 통째로 깐다.
         /// </summary>
+        /// <summary>
+        /// 보물 그림은 긴 변이 가로인 한 장으로 그린다. 판에 세로로 놓이면(세로 칸이 더 많으면) 화면이 그 그림을
+        /// <b>90도 돌려</b> 깐다 — 세로용 그림은 따로 없다. 돌리기 전 그림의 가로·세로 칸 수를 돌려준다.
+        /// </summary>
+        public static bool IsPictureRotated(int width, int height, out int pictureWidth, out int pictureHeight)
+        {
+            bool rotated = height > width;
+            pictureWidth = rotated ? height : width;
+            pictureHeight = rotated ? width : height;
+            return rotated;
+        }
+
         public static void TreasureRect(TreasureBoard board, int treasure, out int x, out int y, out int width, out int height)
         {
             int minX = int.MaxValue;

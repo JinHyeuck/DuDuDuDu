@@ -22,6 +22,20 @@ namespace OJ.Game.Tests
                 Assert.AreEqual(expectedCells[shape], ShapeSize(shape), "shape " + shape);
         }
 
+        [TestCase(3, 1, false, 3, 1)]
+        [TestCase(1, 3, true, 3, 1)]
+        [TestCase(3, 2, false, 3, 2)]
+        [TestCase(2, 3, true, 3, 2)]
+        [TestCase(2, 2, false, 2, 2)]
+        [TestCase(1, 1, false, 1, 1)]
+        public void 세로로_놓인_보물은_가로_그림을_90도_돌려_쓴다(int w, int h, bool rotated, int pictureW, int pictureH)
+        {
+            bool result = TreasureHuntRules.IsPictureRotated(w, h, out int pw, out int ph);
+            Assert.That(result, Is.EqualTo(rotated));
+            Assert.That(pw, Is.EqualTo(pictureW));
+            Assert.That(ph, Is.EqualTo(pictureH));
+        }
+
         [Test]
         public void 보물은_모두_빈틈없는_직사각형이고_모양_크기와_같다()
         {

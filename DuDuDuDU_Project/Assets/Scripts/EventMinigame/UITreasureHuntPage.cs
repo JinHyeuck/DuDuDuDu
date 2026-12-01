@@ -308,6 +308,7 @@ namespace OJ.EventMinigame
 
         /// <summary>
         /// 보물은 칸마다 쪼개지 않고 <b>한 장의 그림</b>(1×1~3×3)으로, 차지한 칸 전체 위에 깐다. 위의 파란 칸이 걷혀야 보인다.
+        /// 그림은 가로로 그린 한 장이라, 세로로 놓인 보물은 그림을 90도 돌려 깐다(세로용 그림 없음).
         /// 아직 자리 표시(색 블록 + 크기 글자)다.
         /// </summary>
         private void RefreshTreasures()
@@ -325,13 +326,17 @@ namespace OJ.EventMinigame
                 rect.anchoredPosition = new Vector2(
                     (x + w / 2f - board.Width / 2f) * CellStep,
                     GridCenterY - (y + h / 2f - board.Height / 2f) * CellStep);
-                rect.sizeDelta = new Vector2(w * CellStep - 4f, h * CellStep - 4f);
+                bool rotated = TreasureHuntRules.IsPictureRotated(w, h, out int pictureW, out int pictureH);
+                rect.sizeDelta = new Vector2(pictureW * CellStep - 4f, pictureH * CellStep - 4f);
+                rect.localRotation = rotated ? Quaternion.Euler(0f, 0f, 90f) : Quaternion.identity;
 
                 bool found = TreasureHuntRules.IsTreasureFound(board, revealed, t);
                 Color color = TreasureColors[Mathf.Clamp(board.TreasureShapes[t], 0, TreasureColors.Length - 1)];
                 treasureImages[t].color = found ? color : new Color(color.r * 0.82f, color.g * 0.82f, color.b * 0.82f, 1f);
 
-                treasureLabels[t].text = Mathf.Max(w, h) + "x" + Mathf.Min(w, h);
+                // 크기 글자는 그림을 따라 눕지 않게 되돌려 세운다.
+                treasureLabels[t].rectTransform.localRotation = rotated ? Quaternion.Euler(0f, 0f, -90f) : Quaternion.identity;
+                treasureLabels[t].text = pictureW + "x" + pictureH;
                 treasureLabels[t].fontSize = Mathf.Clamp(Mathf.Min(w, h) * 36f, 34f, 84f);
             }
         }
