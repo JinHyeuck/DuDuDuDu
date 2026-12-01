@@ -793,8 +793,9 @@ namespace OJ.ContentUnlock
             await UniTask.WaitUntil(() => Time.unscaledTime >= settle, PlayerLoopTiming.Update, token);
 
             // 3) 미션 창 위에서 한 마디. 등록은 유저가 고를 일이라 시키지 않고, 창은 닫아 준다(하단 탭이 보여야 다음 안내가 짚는다).
+            // 승급 창이 화면 가운데에 크게 뜬다 — 위에 두면 창 제목·닫기 버튼을 가려 아래에 둔다.
             overlay.SetTalk("미션을 등록하고 모두 채우면\n다이스가 <b>한 단계 강해져요</b>!\n키우고 싶은 다이스부터 등록해 봐요.",
-                tapToContinue: true, UITutorialOverlay.TalkPlacement.Top);
+                tapToContinue: true, UITutorialOverlay.TalkPlacement.Bottom);
             await UniTask.WaitUntil(overlay.ConsumeTap, PlayerLoopTiming.Update, token);
 
             GameContainer.UI?.Hide<UIPromotionPopup>();
@@ -1217,7 +1218,10 @@ namespace OJ.ContentUnlock
                 float settle = Time.unscaledTime + SettleSeconds;
                 await UniTask.WaitUntil(() => Time.unscaledTime >= settle, PlayerLoopTiming.Update, token);
 
-                overlay.SetTalk("<b>킹 썬더</b>를 눌러 강화하면\n탑과 전투에서 훨씬 강해져요!",
+                // 킹 썬더 카드를 짚어 한 번 눌러 보게 한다. 카드는 목록에서 바로 레벨업한다(못 올리면 정보 창이 열린다).
+                await KingCardStepAsync();
+
+                overlay.SetTalk("<b>킹 썬더</b>는 강화할수록\n탑과 전투에서 훨씬 강해져요!",
                     tapToContinue: true, UITutorialOverlay.TalkPlacement.Top);
                 await UniTask.WaitUntil(overlay.ConsumeTap, PlayerLoopTiming.Update, token);
 
@@ -1234,6 +1238,85 @@ namespace OJ.ContentUnlock
                     overlay.Exit();
                 }
             }
+        }
+
+        /// <summary>
+        /// 다이스 목록의 킹 썬더 카드를 보이게 스크롤하고 짚는다. 누르면 그 자리에서 1레벨 오르거나(재료가 있을 때),
+        /// 정보 창이 열린다 — 정보 창이면 닫아 준다(뒤 한 마디가 목록 위에서 나오게). 카드를 못 찾으면 말로만 끝낸다.
+        /// </summary>
+        private async UniTask KingCardStepAsync()
+        {
+            UIDiceGrowthItem item = null;
+            for (int i = 0; i < 120 && item == null; i++)
+            {
+                foreach (UIDiceGrowthItem candidate in UnityEngine.Object.FindObjectsByType<UIDiceGrowthItem>(FindObjectsSortMode.None))
+                {
+                    if (candidate.isActiveAndEnabled && candidate.DiceType == DiceType.KingThunder && candidate.Button != null)
+                    {
+                        item = candidate;
+                        break;
+                    }
+                }
+
+                if (item == null)
+                    await UniTask.Yield(PlayerLoopTiming.Update, token);
+            }
+
+            if (item == null)
+            {
+                Debug.LogError("[해금] 다이스 목록에서 킹 썬더를 못 찾아 카드 짚기를 건너뛴다.");
+                return;
+            }
+
+            var itemRect = item.transform as RectTransform;
+            ScrollIntoView(itemRect);
+            await UniTask.Yield(PlayerLoopTiming.Update, token);
+
+            bool clicked = false;
+            void OnItemClick() => clicked = true;
+            item.Button.onClick.AddListener(OnItemClick);
+            try
+            {
+                overlay.SetDim(itemRect);
+                overlay.SetFinger(itemRect);
+                overlay.SetTalk("<b>킹 썬더</b>를 눌러 강화해 봐요!");
+                await UniTask.WaitUntil(() => clicked, PlayerLoopTiming.Update, token);
+            }
+            finally
+            {
+                if (item != null && item.Button != null)
+                    item.Button.onClick.RemoveListener(OnItemClick);
+            }
+
+            overlay.SetFinger(null);
+            overlay.SetDim();
+            overlay.SetTalk(null);
+
+            float settle = Time.unscaledTime + SettleSeconds;
+            await UniTask.WaitUntil(() => Time.unscaledTime >= settle, PlayerLoopTiming.Update, token);
+            GameContainer.UI?.Hide<UIDiceGrowthDetailPanel>();
+        }
+
+        /// <summary>세로 스크롤 목록에서 이 칸이 가운데 오도록 옮긴다. 목록이 화면보다 짧으면 그대로 둔다.</summary>
+        private static void ScrollIntoView(RectTransform item)
+        {
+            ScrollRect scroll = item != null ? item.GetComponentInParent<ScrollRect>() : null;
+            if (scroll == null || scroll.content == null)
+                return;
+
+            Canvas.ForceUpdateCanvases();
+            RectTransform content = scroll.content;
+            RectTransform viewport = scroll.viewport != null ? scroll.viewport : scroll.transform as RectTransform;
+            float contentHeight = content.rect.height;
+            float viewHeight = viewport.rect.height;
+            if (contentHeight <= viewHeight)
+                return;
+
+            Vector3 local = content.InverseTransformPoint(item.TransformPoint(item.rect.center));
+            float fromTop = content.rect.yMax - local.y;
+            float top = fromTop - viewHeight * 0.5f;
+            scroll.velocity = Vector2.zero;
+            scroll.verticalNormalizedPosition = 1f - Mathf.Clamp01(top / (contentHeight - viewHeight));
         }
 
         /// <summary>0 → 1.3 → 1. 배율만 쓴다 — 입구 대부분이 레이아웃 아래라 위치를 쓰면 배치가 무너진다(UIAppear 주석).</summary>

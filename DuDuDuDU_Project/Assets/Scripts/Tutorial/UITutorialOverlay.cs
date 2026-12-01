@@ -72,6 +72,9 @@ namespace OJ.Tutorial
 
             /// <summary>화면 위쪽 전장. 아래쪽 창(상세 패널)을 가리면 안 될 때.</summary>
             Top,
+
+            /// <summary>화면 아래쪽. 가운데 뜬 팝업의 제목·닫기 버튼을 가리면 안 될 때(승급 창).</summary>
+            Bottom,
         }
 
         private const float HolePadding = 8f;
@@ -93,6 +96,9 @@ namespace OJ.Tutorial
 
         private const float BubbleOffsetY = 560f;
         private const float BubbleGap = 30f;
+
+        /// <summary><see cref="TalkPlacement.Bottom"/> 의 말풍선 중심. 가운데 팝업의 맨 아래 버튼보다 조금 더 내려 겹치지 않게 한다.</summary>
+        private const float BubbleBottomY = -610f;
 
         /// <summary>
         /// 말풍선 중심이 내려갈 수 있는 가장 낮은 자리. 이 아래는 다이스 보드다 —
@@ -450,6 +456,10 @@ namespace OJ.Tutorial
             if (placement == TalkPlacement.Top)
             {
                 y = BubbleOffsetY;
+            }
+            else if (placement == TalkPlacement.Bottom)
+            {
+                y = BubbleBottomY;
             }
             else if (focus != null && TryGetUnionRect(SingleTarget(focus), out Rect local))
             {

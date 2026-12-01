@@ -109,7 +109,7 @@
 | 로비 복귀 | 아랫줄 봉인 연출 → 퀘스트 연출 → 탑 가이드 | `TowerSealDirector`, `LobbyUnlockDirector` |
 | 탑 가이드 | 탑 입구 → (설명) → **도전 버튼** → 편성 화면에서 **킹 썬더 칸을 눌러 장착** → 전투 시작. 추천 편성이 킹 썬더를 이미 끼워 놓았으면 빼 두고 유저가 직접 누르게 한다. 장착까지 보면 기록(출발은 씬이 바뀌어 기록 못 함) | `LobbyUnlockDirector.TowerLoadoutGuideAsync` |
 | 탑 1층 첫 클리어 | 골드 + **신화석 10개** (`PointType.MythicStone`, `TowerFormula.FirstFloorMythicStone`) | `TowerRunManager.BuildClearRewards` |
-| 1층 클리어 뒤 첫 로비 | 연출이 남지 않은 진입에서 다이스 탭을 가리키고 "신화석으로 킹 썬더를 강화" 안내 1회(`SaveState.Tower.KingUpgradeGuideDone`) | `LobbyUnlockDirector.KingUpgradeGuideAsync` |
+| 1층 클리어 뒤 첫 로비 | 연출이 남지 않은 진입에서 다이스 탭 → 목록의 킹 썬더 카드를 짚어 한 번 눌러 보게 한다(재료가 있으면 그 자리에서 1레벨 오른다) → "강화할수록 강해져요" 안내 1회(`SaveState.Tower.KingUpgradeGuideDone`) | `LobbyUnlockDirector.KingUpgradeGuideAsync` |
 
 킹 다이스 강화 안내는 **다이스 탭을 열게 하고 말풍선 한 번**이다. 강화 버튼을 직접 누르게 하는 단계 가이드는 아직 아니다.
 
