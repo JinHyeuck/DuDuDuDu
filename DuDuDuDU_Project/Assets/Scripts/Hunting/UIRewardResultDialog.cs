@@ -34,6 +34,11 @@ namespace OJ.Hunting
         private readonly List<UIRewardElement> rewardElements = new List<UIRewardElement>();
         private Action closeAction;
 
+        /// <summary>
+        /// 칸마다 무엇이 어디로 날아갈지. 칸과 같은 순서다. 창이 닫힐 때 칸 자리에서 출발한다(<see cref="RewardHomeFly"/>).
+        /// </summary>
+        private readonly List<RewardFlight> cellFlights = new List<RewardFlight>();
+
         // ── 여러 줄 배치 ──────────────────────────────────────────────
 
         /// <summary>이만큼까지는 판을 늘려 보여 준다. 더 나오면 늘리지 않는다.</summary>
@@ -253,6 +258,9 @@ namespace OJ.Hunting
                     rewardElements[i].SkipAppear();
             }
 
+            // 닫는 콜백보다 먼저 날린다. 콜백이 다음 창을 열면 그 창이 목적지를 덮은 것으로 잘못 읽힌다.
+            LaunchFlights();
+
             Action callback = closeAction;
             closeAction = null;
             callback?.Invoke();
@@ -300,7 +308,8 @@ namespace OJ.Hunting
         /// 보석을 <c>PointType</c> 인 척 끼워 넣으면 <b>재화 목록에 없는 값</b>이 돌아다니게 된다.
         /// 칸(<see cref="UIRewardElement"/>)은 아이콘 + 숫자라 그대로 재사용된다.
         /// </summary>
-        public void OpenIcons(IReadOnlyList<IconRewardView> items, string message, Action onClose = null)
+        public void OpenIcons(IReadOnlyList<IconRewardView> items, string message, Action onClose = null,
+            RewardHome home = RewardHome.None)
         {
             if (!_isLoaded)
                 Load();
@@ -313,6 +322,10 @@ namespace OJ.Hunting
             int total = items != null ? items.Count : 0;
             pendingCount = total;
             EnsureRewardElements(total);
+
+            cellFlights.Clear();
+            for (int i = 0; i < total; i++)
+                cellFlights.Add(new RewardFlight { Icon = items[i].Icon, Home = home, Amount = items[i].Amount });
 
             for (int i = 0; i < rewardElements.Count; i++)
             {
@@ -362,6 +375,8 @@ namespace OJ.Hunting
             pendingCount = total;
             EnsureRewardElements(total);
 
+            cellFlights.Clear();
+
             for (int i = 0; i < rewardElements.Count; i++)
             {
                 UIRewardElement rewardElement = rewardElements[i];
@@ -376,8 +391,15 @@ namespace OJ.Hunting
                 if (i < mergedRewards.Count)
                 {
                     PointRewardEntry reward = mergedRewards[i];
-                    rewardElement.Bind(PointRewardUtility.GetPointIcon(reward.PointType), reward.Amount, "x{0:#,##0}",
+                    Sprite pointIcon = PointRewardUtility.GetPointIcon(reward.PointType);
+                    rewardElement.Bind(pointIcon, reward.Amount, "x{0:#,##0}",
                         PointRewardUtility.GetPointName(reward.PointType));
+                    cellFlights.Add(new RewardFlight
+                    {
+                        Icon = pointIcon,
+                        Home = RewardHomeRules.Of(reward.PointType),
+                        Amount = reward.Amount,
+                    });
                     continue;
                 }
 
@@ -386,11 +408,62 @@ namespace OJ.Hunting
                 Sprite diceSprite = DiceMetaDataProvider.GetIcon(view.DiceType);
 
                 if (view.WasNew)
+                {
                     rewardElement.BindDice(diceSprite);
+                    cellFlights.Add(new RewardFlight { Icon = diceSprite, Home = RewardHome.Dice, Amount = 1 });
+                }
                 else
-                    rewardElement.BindDice(diceSprite,
-                        PointRewardUtility.GetPointIcon(view.RefundCurrency), view.RefundAmount);
+                {
+                    // 이미 가진 다이스는 환급 재화가 들어왔다 — 날아가는 것도 그 재화다.
+                    Sprite refundIcon = PointRewardUtility.GetPointIcon(view.RefundCurrency);
+                    rewardElement.BindDice(diceSprite, refundIcon, view.RefundAmount);
+                    cellFlights.Add(new RewardFlight
+                    {
+                        Icon = refundIcon,
+                        Home = RewardHomeRules.Of(view.RefundCurrency),
+                        Amount = view.RefundAmount,
+                    });
+                }
             }
+        }
+
+        /// <summary>
+        /// 칸 자리에서 받은 것을 쓰는 곳으로 날린다. 창은 이미 꺼졌지만 칸의 자리(Transform)는 그대로라 출발점으로 쓸 수 있다.
+        /// 판에 다 못 그려 잘린 칸(<see cref="MaxVisibleRows"/> 너머)은 보이지 않았으니 날리지 않는다.
+        /// </summary>
+        private void LaunchFlights()
+        {
+            if (cellFlights.Count == 0)
+                return;
+
+            int visible = Mathf.Min(cellFlights.Count, rewardElements.Count, pendingCount);
+            var flights = new List<RewardFlight>(visible);
+
+            for (int i = 0; i < visible; i++)
+            {
+                UIRewardElement element = rewardElements[i];
+                RectTransform from = element != null ? element.IconRect : null;
+                if (from == null || !element.gameObject.activeSelf || !IsInsidePanel(from))
+                    continue;
+
+                RewardFlight flight = cellFlights[i];
+                flight.FromScreen = UIRewardFly.ScreenPointOf(from);
+                flights.Add(flight);
+            }
+
+            cellFlights.Clear();
+            RewardHomeFly.Play(flights);
+        }
+
+        /// <summary>줄 수 상한에 잘려 판 밖에 놓인 칸인가. 판이 없으면 전부 보인 것으로 본다.</summary>
+        private bool IsInsidePanel(RectTransform cell)
+        {
+            if (panelRect == null)
+                return true;
+
+            Vector3 center = cell.TransformPoint(cell.rect.center);
+            Vector3 local = panelRect.InverseTransformPoint(center);
+            return panelRect.rect.Contains(local);
         }
 
         private void EnsureRewardElements(int count)

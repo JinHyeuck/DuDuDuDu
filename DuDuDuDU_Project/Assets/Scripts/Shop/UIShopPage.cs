@@ -292,7 +292,7 @@ namespace OJ.Shop
                 return;
             }
 
-            dialog.OpenIcons(items, "보석을 획득했습니다.");
+            dialog.OpenIcons(items, "보석을 획득했습니다.", null, RewardHome.Equipment);
         }
 
         /// <summary>
