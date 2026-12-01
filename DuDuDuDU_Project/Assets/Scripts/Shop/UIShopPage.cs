@@ -613,7 +613,7 @@ namespace OJ.Shop
                 new Vector4(36f, strip * 47f / 34f, 36f, strip * 47f / 34f));
 
             TMP_Text promo = UIShopUIFactory.CreateText("Promo", banner.transform,
-                "첫 결제 보너스! <color=#FF5A00>킹 다이스</color> 증정!", 45f,
+                "첫 결제 보너스! <color=#FF5A00>레어 다이스</color> 증정!", 45f,
                 TextAlignmentOptions.Center, Color.white, font);
             UIShopUIFactory.SetRect(promo.rectTransform, new Vector2(680f, 60f), Local(545f, 483f));
 

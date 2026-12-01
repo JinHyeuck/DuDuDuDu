@@ -10,7 +10,7 @@ namespace OJ.Bag
     /// 나머지는 <b>하나라도 있을 때만</b> 보인다 — 카피·강화권을 전부 0 으로 깔면 서른 칸이 비어 가방이 허전하고,
     /// 정작 가진 것은 스크롤 아래로 밀린다.
     ///
-    /// <b>제외</b>: 레거시 석(신화석·레어석)은 쓸 곳이 없고, 랜덤 카피·열린 이벤트 표지는 지급하는 순간
+    /// <b>제외</b>: 다이스 카피는 다이스 화면에서 본다. 레거시 석(신화석·레어석)은 쓸 곳이 없고, 랜덤 카피·열린 이벤트 표지는 지급하는 순간
     /// 구체 카피로 풀려 보유량이 늘 0 인 표지다. 보여 줘 봐야 없는 물건이다.
     ///
     /// static 이고 게임 상태를 직접 읽지 않는다 — 보유량을 함수로 받는다. EditMode 테스트가 돈다.
@@ -34,23 +34,7 @@ namespace OJ.Bag
             PointType.SynergyTicket,
             PointType.SelectTicket,
 
-            PointType.NormalScroll,
-            PointType.FireScroll,
-            PointType.IceScroll,
-            PointType.PoisonScroll,
-            PointType.ThunderScroll,
-
-            PointType.TornadoCopy,
-            PointType.StunCopy,
-            PointType.ArmorBreakCopy,
-            PointType.WindCopy,
-            PointType.TimeCopy,
-
-            PointType.KingNormalCopy,
-            PointType.KingFireCopy,
-            PointType.KingIceCopy,
-            PointType.KingPoisonCopy,
-            PointType.KingThunderCopy,
+            // 다이스 카피(기본 스크롤 5 + 레어·킹 10)는 넣지 않는다 — 다이스 화면이 다이스마다 보유량을 한눈에 보여 준다(2026-12-01 사용자 결정).
 
             PointType.WeaponScroll,
             PointType.HelmetScroll,

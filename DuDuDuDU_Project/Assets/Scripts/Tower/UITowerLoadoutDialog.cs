@@ -372,7 +372,7 @@ namespace OJ.Tower
                 return;
 
             // 킹 줄과 레어 줄은 한 공용 칸(레어·킹 합쳐 3개)을 나눠 쓴다 — 개수는 첫 줄에만 적는다.
-            SetRowCapacity(0, "레어/킹", loadout.Specials.Count, TowerFormula.SpecialSlotCount);
+            SetRowCapacity(0, "레어", loadout.Specials.Count, TowerFormula.SpecialSlotCount);
             if (rowCapacityTexts[1] != null)
                 rowCapacityTexts[1].SetText(string.Empty);
 

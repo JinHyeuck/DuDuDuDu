@@ -15,11 +15,13 @@ namespace OJ.Game.Tests
     public sealed class PinballLedgerTests
     {
         // 칸 확률: 판의 declaredProbability.
-        private static readonly double[] SlotProb = { 0.2, 0.2, 0.2, 0.2, 0.2 };
+        private static readonly double[] SlotProb = { 0.12, 0.38, 0.11, 0.30, 0.09 }; // 2026-12-01 차등
 
         // 기본판(PSD 배치 + 아치 판 셋)의 공 1발당 특수 핀 적중 횟수. 시드표 칸별 풀(칸마다 2,000개) 전체를 돌려 표기 확률로 가중 평균했다 —
         // 실제 게임이 공을 뽑는 방식 그대로다(날것 궤적이 아니라 시드표의 재미있는 궤적).
-        private const double Tag1HitsPerBall = 0.3612, Tag2HitsPerBall = 0.3627, Tag3HitsPerBall = 0.6186;
+        // 2026-12-01 칸 확률 차등(12/38/11/30/9%): 칸별 풀의 "한 번이라도 맞힘" 비율로 다시 가중해 옛 측정값을 비례 보정했다
+        // (태그1 ×1.035, 태그2 ×0.991, 태그3 ×0.793). 옛 20% 균등 값은 0.3612 / 0.3627 / 0.6186.
+        private const double Tag1HitsPerBall = 0.3737, Tag2HitsPerBall = 0.3593, Tag3HitsPerBall = 0.4904;
 
         private const int Balls = 5000;
 
@@ -39,32 +41,37 @@ namespace OJ.Game.Tests
 
         /// <summary>골드는 보기 좋은 수(10·15·15·15·10)로 잡았다 — 칸이 모두 20% 라 발당 13.0, 5,000발에 6.5만 골드(0.1원/골드 → 약 6,500원).</summary>
         [Test]
-        public void 아래칸_골드는_5천발에_6만5천_골드_근처다()
+        public void 아래칸_골드는_5천발에_6만6천_골드_근처다()
         {
             double perBall = Expect(PinballRewardDatabase.GoldPerSlot);
 
-            Assert.That(perBall * Balls, Is.EqualTo(65000).Within(200));
+            Assert.That(perBall * Balls, Is.EqualTo(66000).Within(200)); // 2026-12-01 차등: 15 x 38% + 25 x 30% = 13.2
         }
 
         /// <summary>시너지 티켓은 발당 0.12 — 5,000발에 약 600장(50원 → 3만 원). 확률 지급이라 기댓값은 양 × 확률이다.</summary>
         [Test]
         public void 아래칸_시너지_티켓은_5천발에_600장_근처다()
         {
-            double perBall = Expect(PinballRewardDatabase.SynergyTicketsPerSlot)
-                             * PinballRewardDatabase.SynergyTicketChancePercent / 100.0;
+            // 1번 칸(12%) 1장 확정.
+            int chance = PinballRewardDatabase.SynergyTicketChancePercent;
+            double perBall = Expect(PinballRewardDatabase.SynergyTicketsPerSlot) * (chance <= 0 ? 1.0 : chance / 100.0);
 
             Assert.That(perBall * Balls, Is.EqualTo(600).Within(10));
         }
 
-        /// <summary>시너지 티켓은 가운데 칸에 걸지 않고, 가장자리 칸에는 <b>확률</b>로만 준다 — 확정 1장이면 발당 0.4 로 장부의 3배가 넘는다.</summary>
+        /// <summary>
+        /// 칸마다 재화 <b>한 종류</b>만 준다(2026-12-01 사용자 결정). 시너지 티켓은 확률로만 준다 — 확정 1장이면 발당 0.2 로 장부의 1.7배다.
+        /// </summary>
         [Test]
-        public void 시너지_티켓은_가장자리_칸에_확률로_준다()
+        public void 칸마다_재화는_한_종류다()
         {
-            int[] amounts = PinballRewardDatabase.SynergyTicketsPerSlot;
+            foreach (PinballSlotReward slot in PinballRewardDatabase.BuildDefaultSlotRewards())
+                Assert.AreEqual(1, slot.rewards.Count, slot.label);
 
-            Assert.AreEqual(0, amounts[2]);
-            Assert.Greater(amounts[1] + amounts[3], 0);
-            Assert.Less(PinballRewardDatabase.SynergyTicketChancePercent, 100);
+            // 칸 확률 위에 지급 확률을 또 걸지 않는다(2026-12-01 사용자: "2중 확률 에바").
+            Assert.AreEqual(0, PinballRewardDatabase.SynergyTicketChancePercent);
+            Assert.AreEqual(0, PinballRewardDatabase.StaminaChancePercent);
+            Assert.AreEqual(0, PinballRewardDatabase.EventCurrencyChancePercent);
         }
 
         /// <summary>카피핀: 5,000발에 완주 약 164번, 완주마다 카피 1장(레어·킹 17% / 기본 83%) → 레어·킹 27.9장 + 기본 136.3장(장부 27.5 / 140).</summary>

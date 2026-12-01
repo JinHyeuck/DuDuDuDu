@@ -1194,7 +1194,7 @@ namespace OJ.ContentUnlock
                 overlay.Enter();
                 overlay.SetFinger(target);
                 overlay.SetDim(target);
-                overlay.SetTalk("탑 보상으로 <b>킹 썬더 카피</b>를 받았어요!\n다이스에서 킹 썬더를 강화해 봐요.");
+                overlay.SetTalk("탑 보상으로 <b>킹 썬더</b> 다이스를 받았어요!\n다이스에서 킹 썬더를 강화해 봐요.");
 
                 bool clicked = false;
                 void OnClick() => clicked = true;
@@ -1216,7 +1216,7 @@ namespace OJ.ContentUnlock
                 float settle = Time.unscaledTime + SettleSeconds;
                 await UniTask.WaitUntil(() => Time.unscaledTime >= settle, PlayerLoopTiming.Update, token);
 
-                overlay.SetTalk("<b>킹 썬더</b>를 눌러 카피로 강화하면\n탑과 전투에서 훨씬 강해져요!",
+                overlay.SetTalk("<b>킹 썬더</b>를 눌러 강화하면\n탑과 전투에서 훨씬 강해져요!",
                     tapToContinue: true, UITutorialOverlay.TalkPlacement.Top);
                 await UniTask.WaitUntil(overlay.ConsumeTap, PlayerLoopTiming.Update, token);
 

@@ -47,9 +47,18 @@ namespace OJ.Game.Tests
         [Test]
         public void ExtraAtZeroOrNegativeIsHidden()
         {
-            List<PointType> shown = BagItemRules.Collect(t => t == PointType.FireScroll ? -1 : 0);
+            List<PointType> shown = BagItemRules.Collect(t => t == PointType.PinballTicket ? -1 : 0);
 
-            CollectionAssert.DoesNotContain(shown, PointType.FireScroll);
+            CollectionAssert.DoesNotContain(shown, PointType.PinballTicket);
+        }
+
+        [Test]
+        public void DiceCopiesNeverAppearBecauseTheDiceScreenShowsThem()
+        {
+            List<PointType> shown = BagItemRules.Collect(_ => 99);
+
+            foreach (DiceType dice in new[] { DiceType.Normal, DiceType.Fire, DiceType.Tornado, DiceType.Time, DiceType.KingNormal, DiceType.KingThunder })
+                CollectionAssert.DoesNotContain(shown, OJ.Point.PointManager.ToScrollType(dice));
         }
 
         [Test]

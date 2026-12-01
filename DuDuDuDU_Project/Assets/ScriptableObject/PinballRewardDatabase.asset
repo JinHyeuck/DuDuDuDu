@@ -32,65 +32,34 @@ MonoBehaviour:
   - multiplier: 100
     requiredTickets: 12000
   slotRewards:
-  - label: "10 \uACE8\uB4DC + \uACE0\uAE30 1 (11%) + \uC774\uBCA4\uD2B8 \uC7AC\uD654
-      1 (22%)"
+  - label: "\uC2DC\uB108\uC9C0 \uD2F0\uCF13 1"
     rewards:
-    - pointType: 0
-      amount: 10
-      chancePercent: 0
-    - pointType: 2
-      amount: 1
-      chancePercent: 11
-    - pointType: 134
-      amount: 1
-      chancePercent: 22
-  - label: "15 \uACE8\uB4DC + \uACE0\uAE30 1 (11%) + \uC2DC\uB108\uC9C0 \uD2F0\uCF13
-      1 (30%)"
-    rewards:
-    - pointType: 0
-      amount: 15
-      chancePercent: 0
-    - pointType: 2
-      amount: 1
-      chancePercent: 11
     - pointType: 7
       amount: 1
-      chancePercent: 30
-  - label: "15 \uACE8\uB4DC + \uACE0\uAE30 1 (11%)"
+      chancePercent: 0
+  - label: "15 \uACE8\uB4DC"
     rewards:
     - pointType: 0
       amount: 15
       chancePercent: 0
+  - label: "\uACE0\uAE30 1"
+    rewards:
     - pointType: 2
       amount: 1
-      chancePercent: 11
-  - label: "15 \uACE8\uB4DC + \uACE0\uAE30 1 (11%) + \uC2DC\uB108\uC9C0 \uD2F0\uCF13
-      1 (30%)"
+      chancePercent: 0
+  - label: "25 \uACE8\uB4DC"
     rewards:
     - pointType: 0
-      amount: 15
+      amount: 25
       chancePercent: 0
-    - pointType: 2
-      amount: 1
-      chancePercent: 11
-    - pointType: 7
-      amount: 1
-      chancePercent: 30
-  - label: "10 \uACE8\uB4DC + \uACE0\uAE30 1 (11%) + \uC774\uBCA4\uD2B8 \uC7AC\uD654
-      1 (22%)"
+  - label: "\uC774\uBCA4\uD2B8 \uC7AC\uD654 1"
     rewards:
-    - pointType: 0
-      amount: 10
-      chancePercent: 0
-    - pointType: 2
-      amount: 1
-      chancePercent: 11
     - pointType: 134
       amount: 1
-      chancePercent: 22
+      chancePercent: 0
   specialRewards:
   - tag: 1
-    label: "\uCE74\uD53C\uD540"
+    label: "\uB2E4\uC774\uC2A4 \uD540"
     requiredHits: 11
     pickOneAtRandom: 1
     rewards:
@@ -110,6 +79,6 @@ MonoBehaviour:
       chancePercent: 0
   - tag: 3
     label: "\uB300\uBC15\uD540"
-    requiredHits: 309
+    requiredHits: 245
     pickOneAtRandom: 0
     rewards: []

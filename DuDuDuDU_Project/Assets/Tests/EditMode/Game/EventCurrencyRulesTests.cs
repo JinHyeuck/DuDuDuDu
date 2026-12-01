@@ -62,15 +62,15 @@ namespace OJ.Game.Tests
             Assert.AreEqual(140, (int)PointType.EventCurrency1);
         }
 
-        /// <summary>핀볼 아래 칸의 이벤트 재화: 발당 0.09 — 5,000발에 450개(장부). 확률 지급이라 양 × 확률이다.</summary>
+        /// <summary>핀볼 아래 칸의 이벤트 재화: 5번 칸(9%) 1개 확정 → 발당 0.09, 5,000발에 450개(장부).</summary>
         [Test]
         public void 아래칸_이벤트_재화는_5천발에_450개_근처다()
         {
-            double[] prob = { 0.2, 0.2, 0.2, 0.2, 0.2 };
+            float[] prob = OJ.Stage.SweepEconomy.DeclaredSlotProbability;
             double perBall = 0;
             for (int i = 0; i < prob.Length; i++)
                 perBall += prob[i] * PinballRewardDatabase.EventCurrencyPerSlot[i];
-            perBall *= PinballRewardDatabase.EventCurrencyChancePercent / 100.0;
+            perBall *= Chance(PinballRewardDatabase.EventCurrencyChancePercent);
 
             Assert.That(perBall * 5000, Is.EqualTo(450).Within(10));
         }
@@ -79,16 +79,19 @@ namespace OJ.Game.Tests
         [Test]
         public void 하루_이벤트_재화는_200개_근처다()
         {
-            double[] prob = { 0.2, 0.2, 0.2, 0.2, 0.2 };
+            float[] prob = OJ.Stage.SweepEconomy.DeclaredSlotProbability;
             double baseDaily = 0;
             for (int i = 0; i < prob.Length; i++)
                 baseDaily += prob[i] * PinballRewardDatabase.EventCurrencyPerSlot[i] * 2000;
-            baseDaily *= PinballRewardDatabase.EventCurrencyChancePercent / 100.0;
+            baseDaily *= Chance(PinballRewardDatabase.EventCurrencyChancePercent);
             double bonusDaily = BonusDiceDatabase.BuildDefaultPool()
                 .Where(d => d.rewards.Any(r => r.pointType == PointType.OpenEventCurrency))
                 .Sum(d => 24.0 * d.weight / 1000.0 * d.rewards.First(r => r.pointType == PointType.OpenEventCurrency).amount);
 
             Assert.That(baseDaily + bonusDaily, Is.EqualTo(200).Within(10));
         }
+
+        /// <summary>PinballReward 규약: chancePercent 0 = 확정.</summary>
+        private static double Chance(int percent) => percent <= 0 ? 1.0 : percent / 100.0;
     }
 }

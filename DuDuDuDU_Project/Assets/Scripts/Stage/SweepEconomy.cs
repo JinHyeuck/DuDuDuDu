@@ -42,7 +42,7 @@ namespace OJ.Stage
         /// 핀볼 판 5칸의 확률 — 다섯 칸 모두 20%(2026-11 사용자 결정). <c>PinballBoard.asset</c> 의 선언 확률이고
         /// <c>PinballRules.DrawSlot</c> 이 이 표로 칸을 뽑는다.
         /// </summary>
-        public static readonly float[] DeclaredSlotProbability = { 0.2f, 0.2f, 0.2f, 0.2f, 0.2f };
+        public static readonly float[] DeclaredSlotProbability = { 0.12f, 0.38f, 0.11f, 0.3f, 0.09f }; // 판의 declaredProbability(2026-12-01 차등)
 
         /// <summary>
         /// 칸별 고기. <c>PinballRewardDatabase.asset</c> 의 선언값이다.
@@ -52,10 +52,10 @@ namespace OJ.Stage
         /// 발당 1.0 이라 r 이 발산하므로 확률로 푼다. 칸 확률의 합이 1 이라 어느 칸에 걸어도 기댓값은 같고,
         /// 그래서 가운데 칸을 특별하게 둘 이유가 없다(잭팟 칸은 없앴다 — 2026-11 사용자 결정).
         /// </summary>
-        public static readonly int[] DeclaredSlotStamina = { 1, 1, 1, 1, 1 };
+        public static readonly int[] DeclaredSlotStamina = { 0, 0, 1, 0, 0 }; // 2026-12-01: 칸마다 재화 1종 — 고기는 가운데 칸만.
 
         /// <summary>칸별 고기 지급 확률(%). <c>PinballRewardDatabase.StaminaChancePercent</c> 의 선언값.</summary>
-        public const int DeclaredStaminaChancePercent = 11;
+        public const int DeclaredStaminaChancePercent = 0; // 0 = 확정(2026-12-01 사용자: 2중 확률 금지, 더 준다)
 
         /// <summary>
         /// 테스트가 막는 상한. 목표는 0.3 이고 0.35 를 넘으면 실패다.
@@ -77,7 +77,7 @@ namespace OJ.Stage
             for (int i = 0; i < count; i++)
                 sum += slotProbability[i] * slotStamina[i];
 
-            return sum * chancePercent / 100f;
+            return sum * (chancePercent <= 0 ? 1f : chancePercent / 100f); // 0 = 확정(PinballReward 규약)
         }
 
         /// <summary>선언값으로 계산한 발당 고기.</summary>

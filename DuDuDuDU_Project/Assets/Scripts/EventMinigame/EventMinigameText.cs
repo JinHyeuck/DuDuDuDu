@@ -106,8 +106,8 @@ namespace OJ.EventMinigame
             if (bundle.NormalGemTickets > 0) parts.Add("일반 뽑기권 " + Number(bundle.NormalGemTickets) + "장");
             if (bundle.PremiumGemTickets > 0) parts.Add("최고급 뽑기권 " + Number(bundle.PremiumGemTickets) + "장");
             if (bundle.RelicTickets > 0) parts.Add("유물권 " + Number(bundle.RelicTickets) + "장");
-            if (bundle.BasicCopies > 0) parts.Add("기본 카피 " + Number(bundle.BasicCopies) + "장");
-            if (bundle.RareKingCopies > 0) parts.Add("레어·킹 카피 " + Number(bundle.RareKingCopies) + "장");
+            if (bundle.BasicCopies > 0) parts.Add("일반 다이스 " + Number(bundle.BasicCopies) + "개");
+            if (bundle.RareKingCopies > 0) parts.Add("레어 다이스 " + Number(bundle.RareKingCopies) + "개");
 
             return parts.Count == 0 ? "-" : string.Join(" · ", parts);
         }

@@ -113,18 +113,27 @@ namespace OJ.Game.Tests
         public void 발당_고기는_칸_확률의_가중평균이다()
         {
             float perShot = SweepEconomy.StaminaPerShot();
-            Assert.That(perShot, Is.EqualTo(0.11f).Within(0.001f));
+            Assert.That(perShot, Is.EqualTo(0.11f).Within(0.001f)); // 3번 칸 1개 확정 × 칸 확률 0.11
         }
 
-        /// <summary>어느 칸에 걸어도 기댓값이 같으니 가운데 칸만 고기를 몰아 주는 구조(잭팟)로 돌아가지 못하게 잠근다.</summary>
+        /// <summary>
+        /// 칸마다 재화 한 종류(2026-12-01) — 고기는 한 칸이 1개를 확률로 준다. 한 번에 받는 고기는 늘 1개라 몰아 주는 잭팟이 아니다.
+        /// </summary>
         [Test]
-        public void 고기는_모든_칸이_똑같이_확률로_준다()
+        public void 고기는_한_칸이_1개를_확정으로_준다()
         {
-            Assert.Greater(SweepEconomy.DeclaredStaminaChancePercent, 0);
-            Assert.Less(SweepEconomy.DeclaredStaminaChancePercent, 100, "확정이면 발당 고기가 정수 단위로 뛴다.");
+            // 칸 확률 위에 지급 확률을 또 걸지 않는다(2026-12-01 사용자: "2중 확률 에바"). 0 = 확정.
+            Assert.AreEqual(0, SweepEconomy.DeclaredStaminaChancePercent);
 
+            int slots = 0;
             foreach (int stamina in SweepEconomy.DeclaredSlotStamina)
-                Assert.AreEqual(1, stamina, "한 번에 받는 고기는 1개다 — 몰아 주는 칸이 없다.");
+            {
+                Assert.LessOrEqual(stamina, 1, "한 번에 받는 고기는 1개다.");
+                if (stamina > 0)
+                    slots++;
+            }
+
+            Assert.AreEqual(1, slots);
         }
 
         /// <summary>핀볼 보상표(PinballRewardDatabase)의 고기 칸이 이 선언값과 같아야 한다 — 어긋나면 r 이 어긋난다.</summary>
@@ -157,6 +166,7 @@ namespace OJ.Game.Tests
             int max = int.MinValue;
             foreach (int gold in OJ.Pinball.PinballRewardDatabase.GoldPerSlot)
             {
+                if (gold <= 0) continue; // 골드를 안 주는 칸(다른 재화 칸)은 비교하지 않는다.
                 if (gold < min) min = gold;
                 if (gold > max) max = gold;
             }
@@ -167,9 +177,9 @@ namespace OJ.Game.Tests
                 StringAssert.DoesNotContain("대박", slot.label);
         }
 
-        /// <summary>모든 칸 보상표에 고기가 11% 확률로 들어 있다 — 에셋을 굽는 표와 선언값이 같다.</summary>
+        /// <summary>고기를 주는 칸의 보상표에 고기가 선언 확률로 들어 있다 — 에셋을 굽는 표와 선언값이 같다.</summary>
         [Test]
-        public void 기본_보상표의_모든_칸에_고기가_확률로_들어_있다()
+        public void 기본_보상표의_고기_칸에_고기가_확률로_들어_있다()
         {
             var slots = OJ.Pinball.PinballRewardDatabase.BuildDefaultSlotRewards();
             Assert.AreEqual(SweepEconomy.DeclaredSlotProbability.Length, slots.Count);
@@ -187,7 +197,7 @@ namespace OJ.Game.Tests
                     Assert.AreEqual(SweepEconomy.DeclaredStaminaChancePercent, reward.chancePercent);
                 }
 
-                Assert.AreEqual(1, found, slot.label);
+                Assert.AreEqual(SweepEconomy.DeclaredSlotStamina[slots.IndexOf(slot)] > 0 ? 1 : 0, found, slot.label);
             }
         }
 
