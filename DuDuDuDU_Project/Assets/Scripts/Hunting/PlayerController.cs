@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using VContainer;
+using OJ.Core;
 using OJ.Dice;
 using OJ.DI;
 using OJ.Utils;
@@ -55,7 +56,7 @@ namespace OJ.Hunting
 
 
             timer += Time.deltaTime;
-            if (timer < fireRate)
+            if (timer < CurrentFireInterval)
                 return;
 
             CleanupCooldownMap();
@@ -68,6 +69,28 @@ namespace OJ.Hunting
         {
         }
 
+        /// <summary>
+        /// 다음 발사까지의 간격. 기본은 <see cref="fireRate"/> 이고, 보드에 다이스가 3개 이상이면 개수에 반비례해 줄어든다
+        /// (<see cref="FireIntervalRules"/>). 다이스가 많아 자기 차례가 못 오는 일을 막으려는 것이다.
+        /// </summary>
+        public float CurrentFireInterval => FireIntervalRules.Interval(fireRate, CountBoardDice());
+
+        private int CountBoardDice()
+        {
+            UIDice[] map = battle.Board != null ? battle.Board.diceMap : null;
+            if (map == null)
+                return 0;
+
+            int count = 0;
+            for (int i = 0; i < map.Length; i++)
+            {
+                if (map[i] != null)
+                    count++;
+            }
+
+            return count;
+        }
+
         public float GetFireCycleProgress01()
         {
             // 이 메서드를 부르는 PlayerFireRateUI 도 BattleScene 에 산다. 창구가 채워진 뒤에만
@@ -75,10 +98,11 @@ namespace OJ.Hunting
             if (battle.Game.inGameState != InGameState.Wave)
                 return 0f;
 
-            if (fireRate <= 0f)
+            float interval = CurrentFireInterval;
+            if (interval <= 0f)
                 return 1f;
 
-            return Mathf.Clamp01(timer / fireRate);
+            return Mathf.Clamp01(timer / interval);
         }
 
         private bool TryGetReadyDice(out UIDice selectedDice)
@@ -375,8 +399,8 @@ namespace OJ.Hunting
 
                 if (battle.Monsters.GetClosestMonster(firePoint.position) == null)
                 {
-                    characterAnimation.PlayAnimation(CharacterState.Attack, fireRate);
-                    bowAnimation.PlayAnimation(CharacterState.Attack, fireRate);
+                    characterAnimation.PlayAnimation(CharacterState.Attack, CurrentFireInterval);
+                    bowAnimation.PlayAnimation(CharacterState.Attack, CurrentFireInterval);
                     return true;
                 }
 
@@ -401,8 +425,8 @@ namespace OJ.Hunting
                 if (!casted)
                     return false;
 
-                characterAnimation.PlayAnimation(CharacterState.Attack, fireRate);
-                bowAnimation.PlayAnimation(CharacterState.Attack, fireRate);
+                characterAnimation.PlayAnimation(CharacterState.Attack, CurrentFireInterval);
+                bowAnimation.PlayAnimation(CharacterState.Attack, CurrentFireInterval);
                 return true;
             }
 
@@ -422,8 +446,8 @@ namespace OJ.Hunting
             bulletObj.SourceDice = sourceDice;
             bulletObj.ShotScale = ConsumeNextShotScale(sourceDice);
             bulletObj.Shoot(dir);
-            characterAnimation.PlayAnimation(CharacterState.Attack, fireRate);
-            bowAnimation.PlayAnimation(CharacterState.Attack, fireRate);
+            characterAnimation.PlayAnimation(CharacterState.Attack, CurrentFireInterval);
+            bowAnimation.PlayAnimation(CharacterState.Attack, CurrentFireInterval);
             return true;
         }
     }

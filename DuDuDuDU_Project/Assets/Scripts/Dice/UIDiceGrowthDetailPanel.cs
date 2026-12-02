@@ -570,6 +570,18 @@ namespace OJ.Dice
             return null;
         }
 
+        /// <summary>이 레벨에 등록하는 승급 줄(<c>[승급]</c> 표시가 붙은 줄). 안 보이거나 없으면 null.</summary>
+        public RectTransform GetPromotionRow(int level)
+        {
+            for (int i = 0; i < milestoneElements.Count && i < milestoneRowLevels.Count; i++)
+            {
+                if (milestoneRowLevels[i] == -level && milestoneElements[i] != null && milestoneElements[i].gameObject.activeInHierarchy)
+                    return milestoneElements[i].transform as RectTransform;
+            }
+
+            return null;
+        }
+
         /// <summary>추가 효과 목록 한 줄. 마일스톤(레벨로 열림)과 승급(단계로 열림)이 섞여 레벨순으로 선다.</summary>
         private readonly struct EffectRow
         {
@@ -640,8 +652,8 @@ namespace OJ.Dice
             for (int i = 0; i < rows.Count; i++)
             {
                 UIMilestoneElement row = GetOrCreateMilestoneElement(i);
-                // 승급 줄은 레벨이 겹칠 수 있어 가이드 조회에는 마일스톤만 싣는다.
-                milestoneRowLevels.Add(rows[i].Promotion ? -1 : rows[i].Level);
+                // 승급 줄은 레벨이 겹칠 수 있어 마일스톤 조회와 섞이지 않게 음수(-레벨)로 싣는다. <see cref="GetPromotionRow"/> 가 읽는다.
+                milestoneRowLevels.Add(rows[i].Promotion ? -rows[i].Level : rows[i].Level);
                 if (row == null)
                     continue;
 

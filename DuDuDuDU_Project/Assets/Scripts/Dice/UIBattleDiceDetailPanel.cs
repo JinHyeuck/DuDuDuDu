@@ -310,10 +310,11 @@ namespace OJ.Dice
 
             if (evolveButton != null)
             {
-                // <b>감추지 않는다.</b> 감추면 "진화 경로가 있다" 는 사실 자체가 안 보이고,
-                // 그러면 잠긴 다이스를 목표로 삼을 수가 없다.
-                evolveButton.gameObject.SetActive(hasEvolvePath);
-                if (hasEvolvePath)
+                // 진화 경로가 있어도 <b>성급이 모자라면 감춘다</b>(사용자 지시 2026-12-03 — 1성 다이스에도 진화 버튼이 떠서 헷갈린다).
+                // 진화할 수 있는 성급(<see cref="DiceEvolution.EvolveRequiredStar"/>)부터 보인다.
+                bool showEvolve = hasEvolvePath && starOk;
+                evolveButton.gameObject.SetActive(showEvolve);
+                if (showEvolve)
                 {
                     // 진화하면 무엇이 되는지 아이콘으로 보여 준다(갈래가 둘이라 보유한 쪽 하나를 대표로). 아무것도 없으면 어둡게 —
                     // "그 다이스를 먼저 얻어야 한다" 는 안내 문구와 같은 뜻을 눈으로 잇는다.

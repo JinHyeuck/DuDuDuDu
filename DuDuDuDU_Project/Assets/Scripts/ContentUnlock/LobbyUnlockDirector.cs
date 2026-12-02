@@ -678,10 +678,15 @@ namespace OJ.ContentUnlock
                 await UniTask.WaitUntil(() => Time.unscaledTime >= rest, PlayerLoopTiming.Update, token);
             }
 
-            // 4) 첫 마일스톤 줄을 짚어 준다 — "레벨마다 효과가 열린다 = 어떤 다이스를 키울지가 전략" 을 보여 주는 자리다.
-            //    튜토리얼은 3레벨까지만 올리고(옛 Lv3 마일스톤은 기본 수치로 합쳐져 없다) 첫 마일스톤(Lv10)은
-            //    아직 잠긴 채로 "여기까지 키우면 열린다" 로 보여 준다.
-            RectTransform row = panel.GetMilestoneRow(OJ.Core.DiceMilestoneLevels.First);
+            // 4) 승급 첫 단계 줄(Lv5)을 짚어 준다(2026-12-03 사용자 지시 — 예전엔 Lv10 마일스톤을 짚었다).
+            //    튜토리얼은 3레벨까지만 올리므로 이 줄은 아직 잠긴 채로 "여기까지 키우면 승급할 수 있다" 로 보여 준다.
+            //    승급 줄이 없는 다이스면 첫 마일스톤 줄로 대신한다.
+            int promotionLevel = ContentUnlockRules.PromotionGuideDiceLevel;
+            RectTransform row = panel.GetPromotionRow(promotionLevel);
+            bool promotionRow = row != null;
+            if (!promotionRow)
+                row = panel.GetMilestoneRow(OJ.Core.DiceMilestoneLevels.First);
+
             if (row != null)
                 overlay.SetDim(row);
             else
@@ -689,7 +694,9 @@ namespace OJ.ContentUnlock
 
             overlay.SetFinger(null);
             overlay.SetTalk(
-                "<b>" + OJ.Core.DiceMilestoneLevels.First + "레벨</b>이 되면 이 효과가 열려요!\n레벨마다 이런 효과가 생겨요.\n어떤 다이스를 키울지가 <b>전략</b>이에요!",
+                promotionRow
+                    ? "<b>" + promotionLevel + "레벨</b>이 되면 <b>승급</b>할 수 있어요!\n승급하면 이런 새 효과가 열려요.\n어떤 다이스를 키울지가 <b>전략</b>이에요!"
+                    : "<b>" + OJ.Core.DiceMilestoneLevels.First + "레벨</b>이 되면 이 효과가 열려요!\n레벨마다 이런 효과가 생겨요.\n어떤 다이스를 키울지가 <b>전략</b>이에요!",
                 tapToContinue: true, UITutorialOverlay.TalkPlacement.Top);
             await UniTask.WaitUntil(overlay.ConsumeTap, PlayerLoopTiming.Update, token);
 
