@@ -203,11 +203,23 @@ natural 분포가 declared 확률(20/22/16/22/20)과 다른 건 **정상**입니
 
 ## 결정론 주의사항
 
-- Unity PhysX/Box2D 는 **쓰지 않습니다.** 플랫폼·버전 간 결정론을 보장하지 않아서 시드 테이블이 특정 기기에서만 깨집니다.
+시뮬은 **정수 고정소수점(Q8.24, `long`)** 으로만 돕니다 (`PinballFixed.cs` 의 `Fx`). float 를 쓰던 때는 시드 테이블을
+에디터(PC, Mono, x64)에서 굽고 기기(IL2CPP, ARM)에서 재생하면 부동소수 결과가 갈렸고, 충돌이 수십 번 쌓이는
+카오스 시뮬이 그 차이를 증폭해 **다른 칸에 떨어졌습니다** (`재현 불일치! seed=… expected=2 actual=4`).
+정수 연산은 어느 런타임·CPU 에서나 같은 비트를 내므로 이 문제가 구조적으로 사라집니다 (Android/iOS 모두).
+
+- `// <deterministic>` … `// </deterministic>` 로 둘러싼 구간에서는 `float`/`double`/`Mathf`/`Math`/`Random` 을 쓸 수 없습니다.
+  `PinballDeterminismTests` 가 소스를 훑어 막습니다. 새 코드는 반드시 이 구간 안에 두세요.
+- float 는 **경계에서만** 허용됩니다: `Fx.FromFloat`(판 데이터 → 고정소수점, 시뮬 생성 시 1회), `Fx.ToFloat`(재생용 궤적·충돌 세기·`fun` 출력).
+  이 값들은 재생 연출에만 쓰이고 어느 칸에 떨어지는지에는 영향이 없습니다.
+- 판 좌표는 `|x| ≤ 32`, 위치는 `±40`, 속도는 `±48` 안이어야 합니다 (넘으면 생성자가 `ArgumentOutOfRangeException`).
 - `UnityEngine.Random`, `System.Random` 도 시뮬 안에서는 금지. `PinballRng` 만이 무작위성의 원천입니다.
+- Unity PhysX/Box2D 는 **쓰지 않습니다.**
 - `Time.deltaTime` 은 시뮬에 개입하지 않습니다. 렌더 보간에만 씁니다.
-- Burst 를 적용한다면 반드시 `[BurstCompile(FloatMode = FloatMode.Strict)]`. 기본값 `Fast` 는 FMA 재결합을 허용해 결과가 갈립니다.
-- 그래도 불안하면 `float` → Q16.16 고정소수점으로 바꾸면 완전히 안전해집니다. `PinballSimulator` 만 갈아끼우면 됩니다.
+- **시뮬 규칙을 바꾸면 `PinballSimulator.Version` 을 올리세요.** 이 값이 `LayoutHash()` 에 섞여 있어 옛 시드 표가 자동으로 stale 이 됩니다.
+- 기기에서도 `PinballPlayback` 이 처음 쓸 때 칸마다 시드 두 개를 다시 돌려 표와 맞는지 자체 점검합니다 (`SelfCheck`). 어긋나면 에러 로그가 남습니다.
+- `PinballDeterminismTests` 의 골든 다이제스트는 고정 테스트 판 4000시드의 결과 전체를 해시한 값입니다. 시뮬을 의도적으로 바꿨다면 러너가 출력한 새 값으로 갱신하되, **손으로 계산하지 마세요.**
+  테스트 판 좌표는 float 식(`a * b + c`)으로 만들지 말고 `정수 / 100f` 한 번의 나눗셈으로 만드세요 — Mono 는 float 식 중간값을 확장 정밀도로 들고 가서 CoreCLR 과 값이 갈립니다.
 
 ## 판을 수정했다면
 
@@ -219,6 +231,7 @@ natural 분포가 declared 확률(20/22/16/22/20)과 다른 건 **정상**입니
 
 ```
 Runtime/
+  PinballFixed.cs            Q8.24 고정소수점 연산 (Mul/Div/ISqrt/SinCosDeg) — 결정론 구간
   PinballRng.cs              결정론 RNG (xorshift32 + murmur finalizer)
   PinballBoard.cs            판 데이터 SO. 모든 필드에 툴팁, 칸막이 물리 자동 생성, 레이아웃 해시
   PinballSimulator.cs        헤드리스 시뮬. 인스턴스 상태 없음 = 스레드 안전

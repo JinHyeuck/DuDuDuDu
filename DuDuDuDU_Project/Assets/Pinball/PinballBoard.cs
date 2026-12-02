@@ -75,6 +75,12 @@ namespace Pinball
         public float pegRestitution;
         public float wallRestitution;
         public float maxSpeed;
+
+        /// <summary>
+        /// 고정 스텝 주파수. <b>시뮬레이터가 읽는 쪽은 이것이다.</b> 정수 시뮬이 1/stepsPerSecond 를
+        /// 스스로 정수로 계산하므로 float 인 <see cref="dt"/> 는 재생 속도 계산 같은 표시용이다.
+        /// </summary>
+        public int stepsPerSecond;
         public float dt;
         public int maxSteps;
 
@@ -329,6 +335,7 @@ namespace Pinball
                 pegRestitution = pegRestitution,
                 wallRestitution = wallRestitution,
                 maxSpeed = maxSpeed,
+                stepsPerSecond = Mathf.Max(1, stepsPerSecond),
                 dt = 1f / Mathf.Max(1, stepsPerSecond),
                 maxSteps = maxSteps,
                 launchPos = launchPos,
@@ -360,6 +367,9 @@ namespace Pinball
         /// 시드 테이블이 현재 판과 맞는지 검사하는 유일한 근거이므로,
         /// 시뮬 결과에 영향을 주는 필드는 빠짐없이 들어가야 한다.
         /// (size 와 declaredProbability 는 시뮬에 영향이 없으므로 제외)
+        ///
+        /// <b>시뮬레이터 버전도 섞는다.</b> 판이 그대로여도 시뮬 규칙이 바뀌면(float → 정수 등)
+        /// 같은 시드가 다른 칸으로 가므로 옛 테이블은 무효여야 한다.
         /// </summary>
         public string LayoutHash()
         {
@@ -373,6 +383,7 @@ namespace Pinball
                     h = (h ^ fb.u) * 16777619u;
                 }
 
+                F(PinballSimulator.Version);
                 F(gravity.x); F(gravity.y);
                 F(linearDrag); F(ballRadius);
                 F(pegRestitution); F(wallRestitution); F(maxSpeed);
