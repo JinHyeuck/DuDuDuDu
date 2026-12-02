@@ -190,6 +190,44 @@ namespace Pinball
                     "[Pinball] SeedTable 이 현재 보드와 불일치합니다. Sim Lab 에서 다시 베이크하세요.\n" +
                     "이 상태로는 표기 확률과 실제 궤적이 어긋납니다.", seedTable);
             }
+            else if (s_selfChecked.Add(seedTable.name))
+            {
+                SelfCheck();
+            }
+        }
+
+        /// <summary>표마다 앱 실행당 한 번만 점검한다.</summary>
+        private static readonly HashSet<string> s_selfChecked = new HashSet<string>();
+
+        /// <summary>
+        /// 칸마다 시드 몇 개를 다시 돌려 구운 표와 이 기기의 시뮬이 같은 답을 내는지 본다.
+        /// 어긋나면 <c>Launch</c> 가 발사를 거부해 지급만 되고 공이 안 나가는데, 그 사고가
+        /// 튜토리얼 한가운데서야 드러나지 않도록 화면이 열릴 때 로그 한 줄로 먼저 알린다.
+        /// 시뮬이 정수 연산이라 정상이라면 절대 걸리지 않는다 — 걸리면 기기가 아니라 코드/표를 의심할 것.
+        /// </summary>
+        private void SelfCheck()
+        {
+            int bad = 0, checkedCount = 0;
+            for (int s = 0; s < seedTable.SlotCount; s++)
+            {
+                SlotPool pool = seedTable.pools[s];
+                if (pool.Count == 0) continue;
+
+                // 앞쪽(재미 점수가 높아 튜토리얼이 고르는 시드)과 가운데
+                int[] picks = { 0, pool.Count / 2 };
+                for (int p = 0; p < picks.Length; p++)
+                {
+                    checkedCount++;
+                    if (_sim.Run(pool.seeds[picks[p]]).slot != s) bad++;
+                }
+            }
+
+            if (bad > 0)
+            {
+                Debug.LogError(
+                    $"[Pinball] 시뮬 재현 점검 실패: {checkedCount}개 중 {bad}개가 구운 표와 다른 칸으로 갑니다 " +
+                    $"(table={seedTable.name}, sim v{PinballSimulator.Version}). 이 상태로는 공이 발사되지 않습니다.", seedTable);
+            }
         }
 
         // ──────────────────────────────────────────────── 발사

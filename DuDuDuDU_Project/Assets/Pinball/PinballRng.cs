@@ -41,16 +41,21 @@ namespace Pinball
             }
         }
 
-        /// <summary>[0, 1) — 24bit 정밀도. 나눗셈 대신 곱셈이라 결과가 안정적이다.</summary>
-        public float NextFloat()
+        // <deterministic>
+
+        /// <summary>[0, 1) 을 Q24 로. 0 ~ 2²⁴-1. float 을 거치지 않는다.</summary>
+        public long NextFraction24()
         {
-            return (NextUInt() >> 8) * (1f / 16777216f);
+            return NextUInt() >> 8;
         }
 
-        public float Range(float min, float max)
+        /// <summary><c>min + (max - min) * [0,1)</c>. 입출력 모두 Q24 이고 정수 연산뿐이다.</summary>
+        public long RangeFixed(long minQ, long maxQ)
         {
-            return min + (max - min) * NextFloat();
+            return minQ + (((maxQ - minQ) * NextFraction24()) >> Fx.Frac);
         }
+
+        // </deterministic>
 
         public int RangeInt(int minInclusive, int maxExclusive)
         {
