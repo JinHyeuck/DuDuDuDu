@@ -34,14 +34,36 @@ namespace OJ.Core
             WaveInterlude.Merchant,
         };
 
+        /// <summary>
+        /// 레어 다이스를 주는 이벤트(<see cref="WaveInterlude.DiceGiftRare"/>)가 열리는 첫 스테이지(2026-12-02 사용자 결정).
+        /// 승급·밸런스 개편으로 레어 다이스가 강해져서, 1스테이지 첫 도전에서 아머브레이크 같은 레어를 받고 그냥 클리어되는 사고가 있었다.
+        /// 이 스테이지 <b>미만</b>에서는 일반 다이스 선물만 나온다.
+        /// </summary>
+        public const int RareDiceGiftFirstStage = 6;
+
+        /// <summary>그 스테이지에서 이 이벤트를 쓸 수 있는가.</summary>
+        public static bool IsAllowedAtStage(WaveInterlude interlude, int stageIndex)
+        {
+            return interlude != WaveInterlude.DiceGiftRare || stageIndex >= RareDiceGiftFirstStage;
+        }
+
         private readonly Dictionary<int, WaveInterlude> events = new Dictionary<int, WaveInterlude>();
 
         private WaveEventPlan()
         {
         }
 
-        /// <summary>이벤트 자리마다 하나씩 배정한 계획. <paramref name="totalWaves"/> 까지의 자리만 정한다.</summary>
+        /// <summary>이벤트 자리마다 하나씩 배정한 계획(스테이지 제한 없음). <paramref name="totalWaves"/> 까지의 자리만 정한다.</summary>
         public static WaveEventPlan Build(int totalWaves, int seed)
+        {
+            return Build(totalWaves, seed, int.MaxValue);
+        }
+
+        /// <summary>
+        /// 그 스테이지에서 나올 수 있는 이벤트만으로 짠 계획. 6스테이지 미만이면 레어 다이스 선물이 빠진다
+        /// (<see cref="RareDiceGiftFirstStage"/>). 이벤트 자리 수는 그대로고 나머지 이벤트가 채운다.
+        /// </summary>
+        public static WaveEventPlan Build(int totalWaves, int seed, int stageIndex)
         {
             var plan = new WaveEventPlan();
             var random = new Random(seed);
@@ -53,7 +75,7 @@ namespace OJ.Core
                     continue;
 
                 if (bag.Count == 0)
-                    Refill(bag, random);
+                    Refill(bag, random, stageIndex);
 
                 plan.events[wave] = bag[bag.Count - 1];
                 bag.RemoveAt(bag.Count - 1);
@@ -62,9 +84,13 @@ namespace OJ.Core
             return plan;
         }
 
-        private static void Refill(List<WaveInterlude> bag, Random random)
+        private static void Refill(List<WaveInterlude> bag, Random random, int stageIndex)
         {
-            bag.AddRange(Pool);
+            foreach (WaveInterlude interlude in Pool)
+            {
+                if (IsAllowedAtStage(interlude, stageIndex))
+                    bag.Add(interlude);
+            }
 
             // Fisher–Yates.
             for (int i = bag.Count - 1; i > 0; i--)

@@ -38,6 +38,9 @@ namespace OJ.Hunting
         /// <summary>이번 판의 이벤트 계획.</summary>
         public WaveEventPlan Plan { get; private set; }
 
+        /// <summary>이번 판의 스테이지 번호. 레어 다이스 선물이 열리는지 가른다(<see cref="WaveEventPlan.RareDiceGiftFirstStage"/>).</summary>
+        private readonly int stageIndex;
+
         public UIWaveStrip Strip { get; private set; }
         public UIWaveStartBanner Banner { get; private set; }
         public UIEnemyBar EnemyBar { get; private set; }
@@ -52,7 +55,8 @@ namespace OJ.Hunting
             this.bossTimeLeft = bossTimeLeft;
 
             // 이벤트 자리마다 무슨 이벤트가 나올지는 판이 시작될 때 한 번 정한다(상단 보상 아이콘과 실제가 같도록).
-            Plan = WaveEventPlan.Build(totalWaves, UnityEngine.Random.Range(int.MinValue / 2, int.MaxValue / 2));
+            stageIndex = game != null && game.CurrentStageData != null ? game.CurrentStageData.stageIndex : 1;
+            Plan = WaveEventPlan.Build(totalWaves, UnityEngine.Random.Range(int.MinValue / 2, int.MaxValue / 2), stageIndex);
             Strip = UIWaveStrip.Create(canvas, font, totalWaves, Plan.After);
             // 문구는 선택 창과 같은 캔버스에 올린다(기여도 패널 같은 다이얼로그에 가려지지 않게).
             Banner = UIWaveStartBanner.Create(this.popupRoot, font);
@@ -129,7 +133,8 @@ namespace OJ.Hunting
                     yield return DiceGiftEvent(false);
                     break;
                 case WaveInterlude.DiceGiftRare:
-                    yield return DiceGiftEvent(true);
+                    // 계획이 없을 때 쓰는 고정표에도 레어 선물이 들어 있다 — 6스테이지 미만에서는 어느 경로로 와도 일반 다이스 선물로 바꾼다.
+                    yield return DiceGiftEvent(WaveEventPlan.IsAllowedAtStage(WaveInterlude.DiceGiftRare, stageIndex));
                     break;
                 case WaveInterlude.SpGamble:
                     yield return SpGambleEvent();
