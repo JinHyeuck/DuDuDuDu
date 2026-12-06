@@ -19,31 +19,31 @@ MonoBehaviour:
     levels:
     - freeRewards:
       - pointType: 0
-        amount: 10000
+        amount: 1000
       premiumRewards:
       - pointType: 1
         amount: 50
     - freeRewards:
       - pointType: 0
-        amount: 20000
+        amount: 2000
       premiumRewards:
       - pointType: 1
         amount: 100
     - freeRewards:
       - pointType: 0
-        amount: 30000
+        amount: 3000
       premiumRewards:
       - pointType: 1
         amount: 150
     - freeRewards:
       - pointType: 0
-        amount: 40000
+        amount: 4000
       premiumRewards:
       - pointType: 1
         amount: 200
     - freeRewards:
       - pointType: 0
-        amount: 50000
+        amount: 5000
       - pointType: 100
         amount: 2
       premiumRewards:
@@ -53,31 +53,31 @@ MonoBehaviour:
         amount: 1
     - freeRewards:
       - pointType: 0
-        amount: 60000
+        amount: 6000
       premiumRewards:
       - pointType: 1
         amount: 300
     - freeRewards:
       - pointType: 0
-        amount: 70000
+        amount: 7000
       premiumRewards:
       - pointType: 1
         amount: 350
     - freeRewards:
       - pointType: 0
-        amount: 80000
+        amount: 8000
       premiumRewards:
       - pointType: 1
         amount: 400
     - freeRewards:
       - pointType: 0
-        amount: 90000
+        amount: 9000
       premiumRewards:
       - pointType: 1
         amount: 450
     - freeRewards:
       - pointType: 0
-        amount: 100000
+        amount: 10000
       - pointType: 100
         amount: 2
       premiumRewards:
@@ -89,31 +89,31 @@ MonoBehaviour:
         amount: 1
     - freeRewards:
       - pointType: 0
-        amount: 110000
+        amount: 11000
       premiumRewards:
       - pointType: 1
         amount: 550
     - freeRewards:
       - pointType: 0
-        amount: 120000
+        amount: 12000
       premiumRewards:
       - pointType: 1
         amount: 600
     - freeRewards:
       - pointType: 0
-        amount: 130000
+        amount: 13000
       premiumRewards:
       - pointType: 1
         amount: 650
     - freeRewards:
       - pointType: 0
-        amount: 140000
+        amount: 14000
       premiumRewards:
       - pointType: 1
         amount: 700
     - freeRewards:
       - pointType: 0
-        amount: 150000
+        amount: 15000
       - pointType: 100
         amount: 2
       premiumRewards:
@@ -123,31 +123,31 @@ MonoBehaviour:
         amount: 1
     - freeRewards:
       - pointType: 0
-        amount: 160000
+        amount: 16000
       premiumRewards:
       - pointType: 1
         amount: 800
     - freeRewards:
       - pointType: 0
-        amount: 170000
+        amount: 17000
       premiumRewards:
       - pointType: 1
         amount: 850
     - freeRewards:
       - pointType: 0
-        amount: 180000
+        amount: 18000
       premiumRewards:
       - pointType: 1
         amount: 900
     - freeRewards:
       - pointType: 0
-        amount: 190000
+        amount: 19000
       premiumRewards:
       - pointType: 1
         amount: 950
     - freeRewards:
       - pointType: 0
-        amount: 200000
+        amount: 20000
       - pointType: 100
         amount: 2
       premiumRewards:
@@ -159,31 +159,31 @@ MonoBehaviour:
         amount: 1
     - freeRewards:
       - pointType: 0
-        amount: 210000
+        amount: 21000
       premiumRewards:
       - pointType: 1
         amount: 1050
     - freeRewards:
       - pointType: 0
-        amount: 220000
+        amount: 22000
       premiumRewards:
       - pointType: 1
         amount: 1100
     - freeRewards:
       - pointType: 0
-        amount: 230000
+        amount: 23000
       premiumRewards:
       - pointType: 1
         amount: 1150
     - freeRewards:
       - pointType: 0
-        amount: 240000
+        amount: 24000
       premiumRewards:
       - pointType: 1
         amount: 1200
     - freeRewards:
       - pointType: 0
-        amount: 250000
+        amount: 25000
       - pointType: 100
         amount: 2
       premiumRewards:
@@ -193,31 +193,31 @@ MonoBehaviour:
         amount: 1
     - freeRewards:
       - pointType: 0
-        amount: 260000
+        amount: 26000
       premiumRewards:
       - pointType: 1
         amount: 1300
     - freeRewards:
       - pointType: 0
-        amount: 270000
+        amount: 27000
       premiumRewards:
       - pointType: 1
         amount: 1350
     - freeRewards:
       - pointType: 0
-        amount: 280000
+        amount: 28000
       premiumRewards:
       - pointType: 1
         amount: 1400
     - freeRewards:
       - pointType: 0
-        amount: 290000
+        amount: 29000
       premiumRewards:
       - pointType: 1
         amount: 1450
     - freeRewards:
       - pointType: 0
-        amount: 300000
+        amount: 30000
       - pointType: 100
         amount: 2
       premiumRewards:
@@ -232,31 +232,31 @@ MonoBehaviour:
     levels:
     - freeRewards:
       - pointType: 0
-        amount: 10000
+        amount: 1000
       premiumRewards:
       - pointType: 1
         amount: 50
     - freeRewards:
       - pointType: 0
-        amount: 20000
+        amount: 2000
       premiumRewards:
       - pointType: 1
         amount: 100
     - freeRewards:
       - pointType: 0
-        amount: 30000
+        amount: 3000
       premiumRewards:
       - pointType: 1
         amount: 150
     - freeRewards:
       - pointType: 0
-        amount: 40000
+        amount: 4000
       premiumRewards:
       - pointType: 1
         amount: 200
     - freeRewards:
       - pointType: 0
-        amount: 50000
+        amount: 5000
       - pointType: 100
         amount: 2
       premiumRewards:
@@ -266,31 +266,31 @@ MonoBehaviour:
         amount: 1
     - freeRewards:
       - pointType: 0
-        amount: 60000
+        amount: 6000
       premiumRewards:
       - pointType: 1
         amount: 300
     - freeRewards:
       - pointType: 0
-        amount: 70000
+        amount: 7000
       premiumRewards:
       - pointType: 1
         amount: 350
     - freeRewards:
       - pointType: 0
-        amount: 80000
+        amount: 8000
       premiumRewards:
       - pointType: 1
         amount: 400
     - freeRewards:
       - pointType: 0
-        amount: 90000
+        amount: 9000
       premiumRewards:
       - pointType: 1
         amount: 450
     - freeRewards:
       - pointType: 0
-        amount: 100000
+        amount: 10000
       - pointType: 100
         amount: 2
       premiumRewards:
@@ -302,31 +302,31 @@ MonoBehaviour:
         amount: 1
     - freeRewards:
       - pointType: 0
-        amount: 110000
+        amount: 11000
       premiumRewards:
       - pointType: 1
         amount: 550
     - freeRewards:
       - pointType: 0
-        amount: 120000
+        amount: 12000
       premiumRewards:
       - pointType: 1
         amount: 600
     - freeRewards:
       - pointType: 0
-        amount: 130000
+        amount: 13000
       premiumRewards:
       - pointType: 1
         amount: 650
     - freeRewards:
       - pointType: 0
-        amount: 140000
+        amount: 14000
       premiumRewards:
       - pointType: 1
         amount: 700
     - freeRewards:
       - pointType: 0
-        amount: 150000
+        amount: 15000
       - pointType: 100
         amount: 2
       premiumRewards:
@@ -336,31 +336,31 @@ MonoBehaviour:
         amount: 1
     - freeRewards:
       - pointType: 0
-        amount: 160000
+        amount: 16000
       premiumRewards:
       - pointType: 1
         amount: 800
     - freeRewards:
       - pointType: 0
-        amount: 170000
+        amount: 17000
       premiumRewards:
       - pointType: 1
         amount: 850
     - freeRewards:
       - pointType: 0
-        amount: 180000
+        amount: 18000
       premiumRewards:
       - pointType: 1
         amount: 900
     - freeRewards:
       - pointType: 0
-        amount: 190000
+        amount: 19000
       premiumRewards:
       - pointType: 1
         amount: 950
     - freeRewards:
       - pointType: 0
-        amount: 200000
+        amount: 20000
       - pointType: 100
         amount: 2
       premiumRewards:
@@ -372,31 +372,31 @@ MonoBehaviour:
         amount: 1
     - freeRewards:
       - pointType: 0
-        amount: 210000
+        amount: 21000
       premiumRewards:
       - pointType: 1
         amount: 1050
     - freeRewards:
       - pointType: 0
-        amount: 220000
+        amount: 22000
       premiumRewards:
       - pointType: 1
         amount: 1100
     - freeRewards:
       - pointType: 0
-        amount: 230000
+        amount: 23000
       premiumRewards:
       - pointType: 1
         amount: 1150
     - freeRewards:
       - pointType: 0
-        amount: 240000
+        amount: 24000
       premiumRewards:
       - pointType: 1
         amount: 1200
     - freeRewards:
       - pointType: 0
-        amount: 250000
+        amount: 25000
       - pointType: 100
         amount: 2
       premiumRewards:
@@ -406,31 +406,31 @@ MonoBehaviour:
         amount: 1
     - freeRewards:
       - pointType: 0
-        amount: 260000
+        amount: 26000
       premiumRewards:
       - pointType: 1
         amount: 1300
     - freeRewards:
       - pointType: 0
-        amount: 270000
+        amount: 27000
       premiumRewards:
       - pointType: 1
         amount: 1350
     - freeRewards:
       - pointType: 0
-        amount: 280000
+        amount: 28000
       premiumRewards:
       - pointType: 1
         amount: 1400
     - freeRewards:
       - pointType: 0
-        amount: 290000
+        amount: 29000
       premiumRewards:
       - pointType: 1
         amount: 1450
     - freeRewards:
       - pointType: 0
-        amount: 300000
+        amount: 30000
       - pointType: 100
         amount: 2
       premiumRewards:
@@ -446,31 +446,31 @@ MonoBehaviour:
     levels:
     - freeRewards:
       - pointType: 0
-        amount: 10000
+        amount: 1000
       premiumRewards:
       - pointType: 1
         amount: 50
     - freeRewards:
       - pointType: 0
-        amount: 20000
+        amount: 2000
       premiumRewards:
       - pointType: 1
         amount: 100
     - freeRewards:
       - pointType: 0
-        amount: 30000
+        amount: 3000
       premiumRewards:
       - pointType: 1
         amount: 150
     - freeRewards:
       - pointType: 0
-        amount: 40000
+        amount: 4000
       premiumRewards:
       - pointType: 1
         amount: 200
     - freeRewards:
       - pointType: 0
-        amount: 50000
+        amount: 5000
       - pointType: 100
         amount: 2
       premiumRewards:
@@ -480,31 +480,31 @@ MonoBehaviour:
         amount: 1
     - freeRewards:
       - pointType: 0
-        amount: 60000
+        amount: 6000
       premiumRewards:
       - pointType: 1
         amount: 300
     - freeRewards:
       - pointType: 0
-        amount: 70000
+        amount: 7000
       premiumRewards:
       - pointType: 1
         amount: 350
     - freeRewards:
       - pointType: 0
-        amount: 80000
+        amount: 8000
       premiumRewards:
       - pointType: 1
         amount: 400
     - freeRewards:
       - pointType: 0
-        amount: 90000
+        amount: 9000
       premiumRewards:
       - pointType: 1
         amount: 450
     - freeRewards:
       - pointType: 0
-        amount: 100000
+        amount: 10000
       - pointType: 100
         amount: 2
       premiumRewards:
@@ -516,31 +516,31 @@ MonoBehaviour:
         amount: 1
     - freeRewards:
       - pointType: 0
-        amount: 110000
+        amount: 11000
       premiumRewards:
       - pointType: 1
         amount: 550
     - freeRewards:
       - pointType: 0
-        amount: 120000
+        amount: 12000
       premiumRewards:
       - pointType: 1
         amount: 600
     - freeRewards:
       - pointType: 0
-        amount: 130000
+        amount: 13000
       premiumRewards:
       - pointType: 1
         amount: 650
     - freeRewards:
       - pointType: 0
-        amount: 140000
+        amount: 14000
       premiumRewards:
       - pointType: 1
         amount: 700
     - freeRewards:
       - pointType: 0
-        amount: 150000
+        amount: 15000
       - pointType: 100
         amount: 2
       premiumRewards:
@@ -550,31 +550,31 @@ MonoBehaviour:
         amount: 1
     - freeRewards:
       - pointType: 0
-        amount: 160000
+        amount: 16000
       premiumRewards:
       - pointType: 1
         amount: 800
     - freeRewards:
       - pointType: 0
-        amount: 170000
+        amount: 17000
       premiumRewards:
       - pointType: 1
         amount: 850
     - freeRewards:
       - pointType: 0
-        amount: 180000
+        amount: 18000
       premiumRewards:
       - pointType: 1
         amount: 900
     - freeRewards:
       - pointType: 0
-        amount: 190000
+        amount: 19000
       premiumRewards:
       - pointType: 1
         amount: 950
     - freeRewards:
       - pointType: 0
-        amount: 200000
+        amount: 20000
       - pointType: 100
         amount: 2
       premiumRewards:
@@ -586,31 +586,31 @@ MonoBehaviour:
         amount: 1
     - freeRewards:
       - pointType: 0
-        amount: 210000
+        amount: 21000
       premiumRewards:
       - pointType: 1
         amount: 1050
     - freeRewards:
       - pointType: 0
-        amount: 220000
+        amount: 22000
       premiumRewards:
       - pointType: 1
         amount: 1100
     - freeRewards:
       - pointType: 0
-        amount: 230000
+        amount: 23000
       premiumRewards:
       - pointType: 1
         amount: 1150
     - freeRewards:
       - pointType: 0
-        amount: 240000
+        amount: 24000
       premiumRewards:
       - pointType: 1
         amount: 1200
     - freeRewards:
       - pointType: 0
-        amount: 250000
+        amount: 25000
       - pointType: 100
         amount: 2
       premiumRewards:
@@ -620,31 +620,31 @@ MonoBehaviour:
         amount: 1
     - freeRewards:
       - pointType: 0
-        amount: 260000
+        amount: 26000
       premiumRewards:
       - pointType: 1
         amount: 1300
     - freeRewards:
       - pointType: 0
-        amount: 270000
+        amount: 27000
       premiumRewards:
       - pointType: 1
         amount: 1350
     - freeRewards:
       - pointType: 0
-        amount: 280000
+        amount: 28000
       premiumRewards:
       - pointType: 1
         amount: 1400
     - freeRewards:
       - pointType: 0
-        amount: 290000
+        amount: 29000
       premiumRewards:
       - pointType: 1
         amount: 1450
     - freeRewards:
       - pointType: 0
-        amount: 300000
+        amount: 30000
       - pointType: 100
         amount: 2
       premiumRewards:

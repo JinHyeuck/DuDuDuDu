@@ -30,7 +30,7 @@ MonoBehaviour:
     enabled: 1
     rewards:
     - pointType: 0
-      amount: 30000
+      amount: 3000
   - id: daily_pinball
     action: 2
     subKey: 
@@ -75,7 +75,7 @@ MonoBehaviour:
     enabled: 1
     rewards:
     - pointType: 0
-      amount: 20000
+      amount: 2000
   - id: daily_gem_merge
     action: 7
     subKey: 
@@ -102,7 +102,7 @@ MonoBehaviour:
     enabled: 1
     rewards:
     - pointType: 0
-      amount: 30000
+      amount: 3000
   - id: daily_shop
     action: 10
     subKey: 
