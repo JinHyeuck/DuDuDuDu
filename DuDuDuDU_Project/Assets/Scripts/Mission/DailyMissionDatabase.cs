@@ -225,7 +225,7 @@ namespace OJ.Mission
                     new MissionReward(PointType.FreeGem, 50)),
 
                 Make("daily_play", MissionAction.GamePlay, 3, "게임 플레이 {0}회",
-                    new MissionReward(PointType.Gold, 30000)),
+                    new MissionReward(PointType.Gold, 3000)),
 
                 Make("daily_pinball", MissionAction.PinballShot, 10, "핀볼 발사 {0}회",
                     new MissionReward(PointType.FreeGem, 30)),
@@ -240,7 +240,7 @@ namespace OJ.Mission
                     new MissionReward(PointType.WeaponScroll, 5)),
 
                 Make("daily_gem_draw", MissionAction.GemDraw, 10, "보석 뽑기 {0}회",
-                    new MissionReward(PointType.Gold, 20000)),
+                    new MissionReward(PointType.Gold, 2000)),
 
                 Make("daily_gem_merge", MissionAction.GemMerge, 3, "보석 합성 {0}회",
                     new MissionReward(PointType.FreeGem, 30)),
@@ -249,7 +249,7 @@ namespace OJ.Mission
                     new MissionReward(PointType.FreeGem, 50)),
 
                 Make("daily_kill", MissionAction.MonsterKill, 300, "적 처치 {0}회",
-                    new MissionReward(PointType.Gold, 30000)),
+                    new MissionReward(PointType.Gold, 3000)),
 
                 Make("daily_shop", MissionAction.ShopPurchase, 3, "상품 구매 {0}회",
                     new MissionReward(PointType.FreeGem, 30)),
