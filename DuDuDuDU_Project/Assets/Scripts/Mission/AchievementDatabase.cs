@@ -197,7 +197,7 @@ namespace OJ.Mission
             var list = new List<AchievementDefinition>();
 
             AddSeries(list, "ach_play", MissionAction.GamePlay, string.Empty, "게임 플레이 {0}회",
-                new[] { 10, 50, 200, 1000 }, PointType.Gold, new[] { 10000, 50000, 200000, 1000000 });
+                new[] { 10, 50, 200, 1000 }, PointType.Gold, new[] { 1000, 5000, 20000, 100000 });
 
             AddSeries(list, "ach_pinball", MissionAction.PinballShot, string.Empty, "핀볼 발사 {0}회",
                 new[] { 10, 100, 1000, 10000 }, PointType.PinballTicket, new[] { 1, 5, 20, 50 });
@@ -246,13 +246,13 @@ namespace OJ.Mission
                 new[] { 5, 25, 100 }, PointType.FreeGem, new[] { 50, 250, 1000 });
 
             AddSeries(list, "ach_kill", MissionAction.MonsterKill, string.Empty, "적 처치 {0}회",
-                new[] { 1000, 10000, 100000 }, PointType.Gold, new[] { 20000, 200000, 2000000 });
+                new[] { 1000, 10000, 100000 }, PointType.Gold, new[] { 2000, 20000, 200000 });
 
             AddSeries(list, "ach_bounty", MissionAction.BountyKill, string.Empty, "현상금 처치 {0}회",
-                new[] { 10, 50, 200 }, PointType.Gold, new[] { 30000, 150000, 600000 });
+                new[] { 10, 50, 200 }, PointType.Gold, new[] { 3000, 15000, 60000 });
 
             AddSeries(list, "ach_dice_merge", MissionAction.DiceMerge, string.Empty, "다이스 머지 {0}회",
-                new[] { 100, 1000, 10000 }, PointType.Gold, new[] { 20000, 200000, 2000000 });
+                new[] { 100, 1000, 10000 }, PointType.Gold, new[] { 2000, 20000, 200000 });
 
             return list;
         }
