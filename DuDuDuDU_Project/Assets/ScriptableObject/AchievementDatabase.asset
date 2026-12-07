@@ -20,7 +20,7 @@ MonoBehaviour:
     titleFormat: "\uAC8C\uC784 \uD50C\uB808\uC774 {0}\uD68C"
     rewards:
     - pointType: 0
-      amount: 10000
+      amount: 1000
   - id: ach_play_50
     action: 1
     subKey: 
@@ -28,7 +28,7 @@ MonoBehaviour:
     titleFormat: "\uAC8C\uC784 \uD50C\uB808\uC774 {0}\uD68C"
     rewards:
     - pointType: 0
-      amount: 50000
+      amount: 5000
   - id: ach_play_200
     action: 1
     subKey: 
@@ -36,7 +36,7 @@ MonoBehaviour:
     titleFormat: "\uAC8C\uC784 \uD50C\uB808\uC774 {0}\uD68C"
     rewards:
     - pointType: 0
-      amount: 200000
+      amount: 20000
   - id: ach_play_1000
     action: 1
     subKey: 
@@ -44,7 +44,7 @@ MonoBehaviour:
     titleFormat: "\uAC8C\uC784 \uD50C\uB808\uC774 {0}\uD68C"
     rewards:
     - pointType: 0
-      amount: 1000000
+      amount: 100000
   - id: ach_pinball_10
     action: 2
     subKey: 
@@ -348,7 +348,7 @@ MonoBehaviour:
     titleFormat: "\uC801 \uCC98\uCE58 {0}\uD68C"
     rewards:
     - pointType: 0
-      amount: 20000
+      amount: 2000
   - id: ach_kill_10000
     action: 9
     subKey: 
@@ -356,7 +356,7 @@ MonoBehaviour:
     titleFormat: "\uC801 \uCC98\uCE58 {0}\uD68C"
     rewards:
     - pointType: 0
-      amount: 200000
+      amount: 20000
   - id: ach_kill_100000
     action: 9
     subKey: 
@@ -364,7 +364,7 @@ MonoBehaviour:
     titleFormat: "\uC801 \uCC98\uCE58 {0}\uD68C"
     rewards:
     - pointType: 0
-      amount: 2000000
+      amount: 200000
   - id: ach_bounty_10
     action: 11
     subKey: 
@@ -372,7 +372,7 @@ MonoBehaviour:
     titleFormat: "\uD604\uC0C1\uAE08 \uCC98\uCE58 {0}\uD68C"
     rewards:
     - pointType: 0
-      amount: 30000
+      amount: 3000
   - id: ach_bounty_50
     action: 11
     subKey: 
@@ -380,7 +380,7 @@ MonoBehaviour:
     titleFormat: "\uD604\uC0C1\uAE08 \uCC98\uCE58 {0}\uD68C"
     rewards:
     - pointType: 0
-      amount: 150000
+      amount: 15000
   - id: ach_bounty_200
     action: 11
     subKey: 
@@ -388,7 +388,7 @@ MonoBehaviour:
     titleFormat: "\uD604\uC0C1\uAE08 \uCC98\uCE58 {0}\uD68C"
     rewards:
     - pointType: 0
-      amount: 600000
+      amount: 60000
   - id: ach_dice_merge_100
     action: 12
     subKey: 
@@ -396,7 +396,7 @@ MonoBehaviour:
     titleFormat: "\uB2E4\uC774\uC2A4 \uBA38\uC9C0 {0}\uD68C"
     rewards:
     - pointType: 0
-      amount: 20000
+      amount: 2000
   - id: ach_dice_merge_1000
     action: 12
     subKey: 
@@ -404,7 +404,7 @@ MonoBehaviour:
     titleFormat: "\uB2E4\uC774\uC2A4 \uBA38\uC9C0 {0}\uD68C"
     rewards:
     - pointType: 0
-      amount: 200000
+      amount: 20000
   - id: ach_dice_merge_10000
     action: 12
     subKey: 
@@ -412,4 +412,4 @@ MonoBehaviour:
     titleFormat: "\uB2E4\uC774\uC2A4 \uBA38\uC9C0 {0}\uD68C"
     rewards:
     - pointType: 0
-      amount: 2000000
+      amount: 200000
