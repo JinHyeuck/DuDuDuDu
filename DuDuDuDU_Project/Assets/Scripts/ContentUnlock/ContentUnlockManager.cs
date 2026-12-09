@@ -48,6 +48,27 @@ namespace OJ.ContentUnlock
 
         private bool firstDefeated;
 
+        private bool synergyOpeningSummonDone;
+
+        /// <summary>
+        /// 이번 소환이 "시너지 가이드 뒤 첫 판의 두 번째 소환" 이라 노멀로 고정돼야 하는가. 맞으면 <b>그 자리에서 썼다고 적는다</b>
+        /// (저장). 한 번만 참이다 — 호출하는 쪽은 참이면 반드시 노멀을 소환할 것.
+        /// </summary>
+        public bool TryTakeSynergyOpeningSummon(int summonsSoFar)
+        {
+            OJ.Synergy.SynergyManager synergy = OJ.Synergy.SynergyManager.Instance;
+            if (synergy == null)
+                return false;
+
+            if (!ContentUnlockRules.ShouldForceNormalSecondSummon(synergyOpeningSummonDone,
+                    synergy.IsOpen(SynergyCategory.Dice), synergy.GetRerolls(SynergyCategory.Dice), summonsSoFar))
+                return false;
+
+            synergyOpeningSummonDone = true;
+            GameContainer.SaveService?.SaveAll();
+            return true;
+        }
+
         /// <summary>첫 판에서 진 적이 있는가. 시너지 가이드는 이긴 판이 아니라 <b>진 판</b> 뒤에 나온다.</summary>
         public bool Defeated => firstDefeated;
 
@@ -179,6 +200,7 @@ namespace OJ.ContentUnlock
             pendingBackfill = false;
             firstRunEnded = false;
             firstDefeated = false;
+            synergyOpeningSummonDone = false;
             GameContainer.SaveService?.SaveAll();
             OnChanged?.Invoke();
         }
@@ -212,6 +234,7 @@ namespace OJ.ContentUnlock
             state.ContentUnlock.FirstRunEnded = firstRunEnded;
             state.ContentUnlock.StarterMeatGranted = starterMeatGranted;
             state.ContentUnlock.FirstDefeated = firstDefeated;
+            state.ContentUnlock.SynergyOpeningSummonDone = synergyOpeningSummonDone;
 
             state.ContentUnlock.Announced.Clear();
             var names = new List<string>();
@@ -235,6 +258,7 @@ namespace OJ.ContentUnlock
             firstRunEnded = state.ContentUnlock.FirstRunEnded;
             starterMeatGranted = state.ContentUnlock.StarterMeatGranted;
             firstDefeated = state.ContentUnlock.FirstDefeated;
+            synergyOpeningSummonDone = state.ContentUnlock.SynergyOpeningSummonDone;
             pendingBackfill = ContentUnlockRules.ShouldBackfill(initialized, ContentUnlockRules.LastClearedFromSave(state));
         }
     }

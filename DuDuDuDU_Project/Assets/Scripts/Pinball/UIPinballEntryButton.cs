@@ -25,6 +25,8 @@ namespace OJ.Pinball
         [SerializeField] private TMP_Text titleText;
         [SerializeField] private TMP_Text ticketText;
 
+        private GameObject redDot;
+
         private void Awake()
         {
             if (button != null)
@@ -64,11 +66,14 @@ namespace OJ.Pinball
             if (titleText != null)
                 titleText.SetText("뽑기");
 
-            if (ticketText == null)
-                return;
-
             PointManager points = PointManager.Instance;
             int tickets = points != null ? points.Get(PointType.PinballTicket) : 0;
+
+            // 칠 수 있는 티켓이 있으면 레드닷 — 들고만 있고 모르는 일이 없게 한다.
+            OJ.UI.UpgradeRedDot.Set(ref redDot, transform, tickets > 0);
+
+            if (ticketText == null)
+                return;
 
             // 티켓이 없어도 버튼을 잠그지 않는다. 컨텐츠가 무엇인지 보여 주는 것이
             // 입구의 일이고, 티켓이 모자란다는 사실은 화면 안에서 말한다.

@@ -606,6 +606,9 @@ namespace OJ.Core
         /// <summary>첫 판에서 <b>졌는가</b>(이긴 것은 세지 않는다). 시너지 가이드와 시너지 입구 잠금이 본다.</summary>
         public bool FirstDefeated { get; set; }
 
+        /// <summary>시너지 가이드를 마친 뒤의 첫 판에서 "두 번째 소환은 노멀" 을 이미 썼는가. 한 번만 쓴다.</summary>
+        public bool SynergyOpeningSummonDone { get; set; }
+
         /// <summary>연출(또는 가이드)을 끝까지 본 컨텐츠. <c>ContentId</c> 이름, 오름차순.</summary>
         public List<string> Announced { get; } = new List<string>();
     }

@@ -281,6 +281,32 @@ namespace OJ.Game.Tests
         /// "HashSet 에 넣고 저장한다" 뿐이다.
         /// </summary>
         [Test]
+        public void 목록_정렬은_획득_레어리티_승급_레벨_순이다()
+        {
+            long ownedBasicLv30 = OJ.Core.DiceListSortRules.SortKey(true, false, 3, 30);
+            long ownedRareLv1 = OJ.Core.DiceListSortRules.SortKey(true, true, 0, 1);
+            long lockedRare = OJ.Core.DiceListSortRules.SortKey(false, true, 3, 30);
+            long rareTier1 = OJ.Core.DiceListSortRules.SortKey(true, true, 1, 1);
+            long rareTier0Lv30 = OJ.Core.DiceListSortRules.SortKey(true, true, 0, 30);
+            long rareTier0Lv5 = OJ.Core.DiceListSortRules.SortKey(true, true, 0, 5);
+
+            Assert.That(ownedBasicLv30, Is.GreaterThan(lockedRare), "보유가 레어리티·단계·레벨보다 먼저다");
+            Assert.That(ownedRareLv1, Is.GreaterThan(ownedBasicLv30), "같은 보유면 레어가 일반보다 앞이다");
+            Assert.That(rareTier1, Is.GreaterThan(rareTier0Lv30), "같은 레어면 승급 단계가 레벨보다 먼저다");
+            Assert.That(rareTier0Lv30, Is.GreaterThan(rareTier0Lv5), "마지막으로 레벨이 높은 쪽이 앞이다");
+        }
+
+        [Test]
+        public void 카피가_가격만큼_모이면_자동_해금한다()
+        {
+            Assert.That(DiceOwnershipManager.ShouldAutoUnlock(false, 1, 1), Is.True, "1장이면 열린다");
+            Assert.That(DiceOwnershipManager.ShouldAutoUnlock(false, 1, 5), Is.True);
+            Assert.That(DiceOwnershipManager.ShouldAutoUnlock(false, 1, 0), Is.False, "카피가 없으면 안 열린다");
+            Assert.That(DiceOwnershipManager.ShouldAutoUnlock(true, 1, 5), Is.False, "이미 보유면 다시 안 연다");
+            Assert.That(DiceOwnershipManager.ShouldAutoUnlock(false, 0, 5), Is.False, "가격이 없으면 살 수 없다");
+        }
+
+        [Test]
         public void 컨텐츠_지급은_처음엔_해금_두번째엔_환급이다()
         {
             var rewards = new List<PointRewardEntry>();

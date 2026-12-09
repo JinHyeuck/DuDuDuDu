@@ -142,6 +142,16 @@ namespace OJ.Core
             return defeated && diceSynergyOpen && diceRerolls <= 0;
         }
 
+        /// <summary>
+        /// 시너지 가이드(첫 리롤)를 마친 뒤 <b>첫 판의 두 번째 소환</b>을 노멀 다이스로 고정하는가. 같은 다이스가 둘이어야
+        /// 시너지 조건이 바로 차오르는 것을 보여 줄 수 있다. 한 판에만 쓰고(<paramref name="alreadyDone"/>) 다시는 안 건다.
+        /// <paramref name="summonsSoFar"/> 는 이번 판에 이미 한 소환 수라 1 이면 지금이 두 번째다.
+        /// </summary>
+        public static bool ShouldForceNormalSecondSummon(bool alreadyDone, bool diceSynergyOpen, int diceRerolls, int summonsSoFar)
+        {
+            return !alreadyDone && diceSynergyOpen && diceRerolls > 0 && summonsSoFar == 1;
+        }
+
         public static bool IsOpen(ContentUnlockDefinition definition, int lastClearedStage, Func<int, int> bestWaveOf = null, bool runEnded = false,
             int maxDiceLevel = 0)
         {

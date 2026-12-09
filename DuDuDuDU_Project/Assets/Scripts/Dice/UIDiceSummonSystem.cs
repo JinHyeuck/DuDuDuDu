@@ -5,6 +5,7 @@ using TMPro;
 using VContainer;
 using OJ.Analytics;
 using OJ.Battle;
+using OJ.ContentUnlock;
 using OJ.Core;
 using OJ.DI;
 using OJ.Hunting;
@@ -205,6 +206,10 @@ namespace OJ.Dice
             battle.BattlePoints?.Add(BattlePointType.SummonPoint, addsp);
         }
 
+        /// <summary>이번 판에 한 소환 수(튜토리얼 제외). <see cref="countedRunSeed"/> 가 바뀌면 0 으로 돌아간다.</summary>
+        private int runSummonCount;
+        private int countedRunSeed = int.MinValue;
+
         private void OnSummonButton()
         {
             // 무한의 탑에서는 소환이 없다(기획서 3.2 금지 항목). 버튼 자체는
@@ -282,7 +287,25 @@ namespace OJ.Dice
             }
             UpdateSPUI();
 
-            DiceType type = scripted ? script.Type : summonable[Random.Range(0, summonable.Count)];
+            // 시너지 가이드를 마친 뒤 첫 판의 두 번째 소환은 노멀로 고정한다 — 같은 다이스가 둘이어야 시너지가 차오르는 것이 보인다.
+            // 판이 바뀌면(시드가 다르면) 센 횟수를 비운다. 튜토리얼·대본 소환은 세지 않는다.
+            if (battle.Game.Run.Seed != countedRunSeed)
+            {
+                countedRunSeed = battle.Game.Run.Seed;
+                runSummonCount = 0;
+            }
+
+            bool forceNormal = !scripted && !battle.Tutorial.IsActive
+                && summonable.Contains(DiceType.Normal)
+                && ContentUnlockManager.Instance != null
+                && ContentUnlockManager.Instance.TryTakeSynergyOpeningSummon(runSummonCount);
+
+            if (!scripted && !battle.Tutorial.IsActive)
+                runSummonCount++;
+
+            DiceType type = scripted ? script.Type
+                : forceNormal ? DiceType.Normal
+                : summonable[Random.Range(0, summonable.Count)];
             // 성급: 확률업 레벨이 굴린 값과 유물이 정한 값 중 큰 쪽. 유물 효과를 덮어쓰지 않는다.
             int rolledStar = SummonStarRules.RollStar(ProbLevel, Random.Range(0, 100));
             int relicStar = relicsApply ? RelicManager.Instance.RollSummonStar() : 1;

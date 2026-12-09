@@ -71,11 +71,9 @@ namespace OJ.Point
 
         public void RefreshMetadata()
         {
-            PointMetadataDatabase db = StaticResource.Instance.PointMetadataDatabase;
-            PointMetadataDatabase.PointMetadata metadata = db != null ? db.Get(pointType) : null;
-
+            // 에셋 아이콘을 직접 읽지 않는다 — 다이스 카피는 다이스 그림으로 보이는 규칙이 GetPointIcon 한 곳에 있다.
             if (Icon != null)
-                Icon.sprite = metadata != null ? metadata.icon : null;
+                Icon.sprite = PointRewardUtility.GetPointIcon(pointType);
         }
 
         public void RefreshValue()

@@ -267,11 +267,6 @@ namespace OJ.Pinball
         {
             HideMultiplierGauge();
 
-            // 핀볼 발수가 모자랄 때 바로 살 수 있는 "충전" 버튼(발사 버튼 오른쪽). 하루 한도는 재화 상점과 같은 키로 센다.
-            OJ.Shop.CurrencyPassPopup.AttachBeside(
-                launchButton, OJ.Shop.ContentPass.Pinball, FontSource(),
-                new Vector2(210f, 110f));
-
             // 발사는 onClick 이 아니라 꾹 누르기로 받는다 — 누르는 순간 한 발, 누르고 있으면 0.2초마다 한 발.
             // onClick 을 같이 걸면 뗄 때 한 발이 더 나간다(UIHoldRepeat 참고).
             if (launchButton != null)

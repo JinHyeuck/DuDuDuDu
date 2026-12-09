@@ -171,11 +171,6 @@ namespace OJ.Synergy
             TopRect((RectTransform)odds.transform, new Vector2(130f, 72f), new Vector2(PanelWidth - 230f, -60f));
             odds.onClick.AddListener(() => oddsPanel.SetActive(!oddsPanel.activeSelf));
 
-            // 시너지 티켓·골드가 모자랄 때 바로 살 수 있는 "충전" 버튼(확률 버튼 오른쪽).
-            OJ.Shop.CurrencyPassPopup.AttachButton(
-                p, OJ.Shop.ContentPass.Synergy, ticketText.font,
-                new Vector2(0f, 1f), new Vector2(PanelWidth - 78f, -60f), new Vector2(150f, 72f));
-
             // 닫기는 아래 가운데. 오른쪽 위는 DEV 배지가 가린다.
             Button close = NewButton("Close", p, new Color(0.42f, 0.38f, 0.52f, 1f), "닫기", 34f, out _);
             var closeRect = (RectTransform)close.transform;
