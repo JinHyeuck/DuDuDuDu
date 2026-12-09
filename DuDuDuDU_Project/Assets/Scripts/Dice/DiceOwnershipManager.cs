@@ -54,6 +54,67 @@ namespace OJ.Dice
             // (SaveService.TryLoadAll 이 owners 루프 전에 return 한다) 신규 설치에서
             // isLoaded 가 영영 false 로 남으면 WriteTo 가 매번 건너뛴다.
             isLoaded = true;
+
+            if (points != null)
+                points.OnPointChanged += HandlePointChanged;
+        }
+
+        /// <summary>
+        /// 카피로 자동 해금해도 되는 때. <b>씬이 선 뒤에만 참이다</b> — 가격표(<c>DiceUnlockDatabaseProvider</c>)가
+        /// 씬 없이 불리면 거짓 에러가 찍히므로, 로비가 <see cref="UnlockFromHeldCopies"/> 를 처음 부른 뒤에 켠다.
+        /// </summary>
+        private bool autoUnlockReady;
+
+        /// <summary>
+        /// 미보유 다이스의 카피가 가격만큼 모였는가. 가격이 없으면(0) 살 수 없는 것이라 거짓이다.
+        /// 상태를 안 보는 순수 규칙이라 헤드리스에서 검사한다.
+        /// </summary>
+        public static bool ShouldAutoUnlock(bool alreadyOwned, int price, int heldCopies)
+        {
+            return !alreadyOwned && price > 0 && heldCopies >= price;
+        }
+
+        /// <summary>
+        /// 지금 들고 있는 카피로 열 수 있는 다이스를 전부 연다. <b>카피를 받는 것이 곧 해금이다</b> —
+        /// 가격(1장)은 그 카피에서 나간다. 로비가 열릴 때 한 번 부르고(옛 세이브에 쌓인 카피 처리),
+        /// 이후 지급은 <see cref="HandlePointChanged"/> 가 받는다.
+        /// </summary>
+        public void UnlockFromHeldCopies()
+        {
+            autoUnlockReady = true;
+
+            foreach (DiceType diceType in Enum.GetValues(typeof(DiceType)))
+                TryAutoUnlock(diceType);
+        }
+
+        private void HandlePointChanged(PointType pointType, int value)
+        {
+            if (!autoUnlockReady || value <= 0)
+                return;
+
+            foreach (DiceType diceType in Enum.GetValues(typeof(DiceType)))
+            {
+                if (diceType == DiceType.Max || DiceEvolution.IsOwnedFromStart(diceType))
+                    continue;
+
+                if (PointManager.ToScrollType(diceType) == pointType)
+                    TryAutoUnlock(diceType);
+            }
+        }
+
+        private void TryAutoUnlock(DiceType diceType)
+        {
+            if (diceType == DiceType.Max || DiceEvolution.IsOwnedFromStart(diceType))
+                return;
+
+            if (owned.Contains(diceType))
+                return;
+
+            int price = GetPrice(diceType);
+            if (!ShouldAutoUnlock(false, price, points.Get(GetPriceCurrency(diceType))))
+                return;
+
+            TryUnlockWithPoints(diceType);
         }
 
         /// <summary>

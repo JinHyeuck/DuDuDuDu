@@ -289,11 +289,7 @@ namespace OJ.ContentUnlock
 
             // 다이스 가이드는 설명으로 끝나지 않는다 — 노멀 다이스를 한 번 강화해 보게 한다(강제). 강화할 줄 모르면 뉴비가 약한 채로 막힌다.
             if (d.contentId == ContentId.Dice && ShouldGuideDiceUpgrade())
-            {
-                UIDiceGrowthItem.QuickLevelUpSuspended = true;
-                try { await DiceUpgradeGuideAsync(); }
-                finally { UIDiceGrowthItem.QuickLevelUpSuspended = false; }
-            }
+                await DiceUpgradeGuideAsync();
         }
 
         // ── 다이스 가이드: 노멀 3레벨까지 + 3레벨 마일스톤 강조 ──────────────
@@ -622,28 +618,28 @@ namespace OJ.ContentUnlock
                 return;
             }
 
-            // 1) 노멀 다이스를 눌러 상세를 연다.
-            bool opened = false;
-            void OnItemClick() => opened = true;
-            item.Button.onClick.AddListener(OnItemClick);
-            try
+            // 1) 노멀 다이스 카드를 눌러 목표 레벨이 될 때까지 올린다. 정보 창의 강화 버튼은 없어졌고,
+            //    카드를 누르면 그 자리에서 1레벨씩 오른다(UIDiceGrowthItem.HandleClick). 한 번 누를 때마다 다음 안내로 넘어간다.
+            RectTransform card = item.transform as RectTransform;
+            while (NormalLevel() < DiceGuideTargetLevel)
             {
-                overlay.SetDim(item.transform as RectTransform);
-                overlay.SetFinger(item.transform as RectTransform);
-                overlay.SetTalk("<b>노멀 다이스</b>를 눌러서\n강화해 봐요!");
-                await UniTask.WaitUntil(() => opened, PlayerLoopTiming.Update, token);
-            }
-            finally
-            {
-                if (item != null && item.Button != null)
-                    item.Button.onClick.RemoveListener(OnItemClick);
+                int level = NormalLevel();
+                overlay.SetDim(card);
+                overlay.SetFinger(card);
+                overlay.SetTalk(level <= 1
+                    ? "<b>노멀 다이스</b>를 눌러서\n강화해 봐요!"
+                    : "한 번 더! 레벨이 오를수록\n새로운 효과가 열려요.");
+
+                await UniTask.WaitUntil(() => NormalLevel() > level, PlayerLoopTiming.Update, token);
+
+                overlay.SetFinger(null);
+                overlay.SetDim();
+                overlay.SetTalk(null);
+                float rest = Time.unscaledTime + SettleSeconds;
+                await UniTask.WaitUntil(() => Time.unscaledTime >= rest, PlayerLoopTiming.Update, token);
             }
 
-            overlay.SetFinger(null);
-            overlay.SetDim();
-            overlay.SetTalk(null);
-
-            // 2) 상세가 열리고 강화 버튼이 보일 때까지.
+            // 2) 효과 줄을 보여 줄 정보 창을 코드로 연다.
             UIDiceGrowthDetailPanel panel = GameContainer.UI?.Get<UIDiceGrowthDetailPanel>();
             if (panel == null)
             {
@@ -651,32 +647,11 @@ namespace OJ.ContentUnlock
                 return;
             }
 
-            await UniTask.WaitUntil(() => panel.isEnter && panel.UpgradeButton != null && panel.UpgradeButton.isActiveAndEnabled,
-                PlayerLoopTiming.Update, token);
+            panel.Open(DiceType.Normal, null);
+            await UniTask.WaitUntil(() => panel.isEnter, PlayerLoopTiming.Update, token);
 
             float settle = Time.unscaledTime + SettleSeconds;
             await UniTask.WaitUntil(() => Time.unscaledTime >= settle, PlayerLoopTiming.Update, token);
-
-            // 3) 강화 버튼을 눌러 목표 레벨이 될 때까지. 한 번 누를 때마다 레벨이 올랐는지 확인하고 다음 안내로 넘어간다.
-            RectTransform upgrade = panel.UpgradeButton.transform as RectTransform;
-            while (NormalLevel() < DiceGuideTargetLevel)
-            {
-                int level = NormalLevel();
-                overlay.SetDim(upgrade);
-                overlay.SetFinger(upgrade);
-                overlay.SetTalk(level <= 1
-                    ? "<b>강화</b> 버튼을 눌러요!"
-                    : "한 번 더! 레벨이 오를수록\n새로운 효과가 열려요.");
-
-                await UniTask.WaitUntil(() => NormalLevel() > level, PlayerLoopTiming.Update, token);
-
-                // 연타로 지나치지 않게 잠깐 숨을 돌린다 — 패널이 새 레벨로 다시 그려질 시간이기도 하다.
-                overlay.SetFinger(null);
-                overlay.SetDim();
-                overlay.SetTalk(null);
-                float rest = Time.unscaledTime + SettleSeconds;
-                await UniTask.WaitUntil(() => Time.unscaledTime >= rest, PlayerLoopTiming.Update, token);
-            }
 
             // 4) 승급 첫 단계 줄(Lv5)을 짚어 준다(2026-12-03 사용자 지시 — 예전엔 Lv10 마일스톤을 짚었다).
             //    튜토리얼은 3레벨까지만 올리므로 이 줄은 아직 잠긴 채로 "여기까지 키우면 승급할 수 있다" 로 보여 준다.
@@ -854,6 +829,10 @@ namespace OJ.ContentUnlock
                     }
                 }
 
+                // 홈으로 막 돌아온 뒤라 닫히는 창이 남아 있을 수 있다 — 다 닫힌 뒤부터 "다른 곳에 들어갔는가" 를 본다.
+                await UniTask.WaitUntil(() => AOSBackBtnManager.Instance == null || AOSBackBtnManager.Instance.OpenDialogCount == 0,
+                    PlayerLoopTiming.Update, token);
+
                 bool clicked = false;
                 void OnClick() => clicked = true;
                 enter.onClick.AddListener(OnClick);
@@ -862,7 +841,11 @@ namespace OJ.ContentUnlock
                     overlay.ClearDim();
                     overlay.SetFinger(enter.transform as RectTransform);
                     overlay.SetTalk("스테이지에 도전해 봐요!");
-                    await UniTask.WaitUntil(() => clicked || LobbyLayoutController.CurrentTab != LobbyTab.Home,
+
+                    // 입장 버튼을 누르거나, 홈을 떠나거나, <b>다른 컨텐츠 화면·창을 열면</b> 거둔다 —
+                    // 다른 곳에 들어가 있는데 위에 "스테이지에 도전해 봐요" 가 계속 떠 있으면 이상하다.
+                    await UniTask.WaitUntil(() => clicked || LobbyLayoutController.CurrentTab != LobbyTab.Home
+                            || (AOSBackBtnManager.Instance != null && AOSBackBtnManager.Instance.OpenDialogCount > 0),
                         PlayerLoopTiming.Update, token);
                 }
                 finally

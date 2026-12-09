@@ -84,6 +84,9 @@ namespace OJ.Lobby
 
         private void OnEnable()
         {
+            // 카피를 받는 것이 곧 다이스 해금이다. 쌓여 있던 카피를 여기서 한 번 열고, 이후 지급은 매니저가 받는다.
+            OJ.Dice.DiceOwnershipManager.Instance?.UnlockFromHeldCopies();
+
             // 멤버십을 사거나 만료되면 입장료와 버튼 상태가 바뀐다.
             if (OJ.Save.EntitlementManager.Instance != null)
                 OJ.Save.EntitlementManager.Instance.OnChanged += RefreshStageUI;

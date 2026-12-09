@@ -25,17 +25,6 @@ namespace OJ.Dice
         /// </summary>
         [SerializeField] private GameObject lockedRoot;
 
-        // 아래 셋은 <see cref="lockedRoot"/> 의 자식이라 보유하면 부모가 꺼지면서 같이 사라진다.
-        // 따로 껐다 켤 필요가 없다.
-
-        /// <summary>언락 재화 아이콘. 어떤 재화가 필요한지는 그림이 제일 빨리 말한다.</summary>
-        [SerializeField] private Image unlockCostIcon;
-
-        /// <summary>"보유 / 가격". <b>가격만 적으면</b> 얼마나 남았는지를 유저가 계산해야 한다.</summary>
-        [SerializeField] private TMP_Text unlockCostText;
-
-        /// <summary>컨텐츠 해금 조건 한 줄. 칸이 좁아 짧은 형태를 쓴다.</summary>
-        [SerializeField] private TMP_Text unlockConditionText;
         [SerializeField] private Image scrollCountFillImage;
         [SerializeField] private TMP_Text scrollCountText;
 
@@ -50,12 +39,12 @@ namespace OJ.Dice
 
         // ── 2026-12-01: 목록에서 바로 레벨업 / 바로 승급 (레퍼런스 흐름, 사용자 요청) ──
         // 레벨업할 수 있는 카드는 바탕을 강조색으로 숨 쉬게 하고, 누르면 정보 창 없이 그 자리에서 1레벨 오른다.
-        // 정보 창은 왼쪽 위 "i" 버튼으로 연다. 승급 등록이 가능하면 오른쪽 위에 "승급" 버튼이 뜬다.
+        // 레벨업할 수 없는 카드를 누르면 정보 창이 열린다(왼쪽 위 "i" 버튼은 2026-12-10 에 없앴다).
+        // 승급 등록이 가능하면 오른쪽 위에 "승급" 버튼이 뜬다.
         private static readonly Color UpgradeGlowColor = new Color32(0x2F, 0x9E, 0x55, 0xFF);
 
         private Color baseBgColor = Color.white;
         private bool canUpgradeNow;
-        private Button infoButton;
         private Button promoteButton;
         private float punchStart = -1f;
         private const float PunchSeconds = 0.22f;
@@ -151,9 +140,6 @@ namespace OJ.Dice
             if (lockedRoot != null)
                 lockedRoot.SetActive(!owned);
 
-            if (infoButton != null)
-                infoButton.gameObject.SetActive(!promotionMode);
-
             if (!owned)
             {
                 if (iconImage != null)
@@ -178,7 +164,6 @@ namespace OJ.Dice
 
                 OJ.UI.UpgradeRedDot.Set(ref upgradeRedDot, transform, false);
                 SetPromoteButton(false);
-                RefreshUnlockInfo();
                 return;
             }
 
@@ -237,24 +222,26 @@ namespace OJ.Dice
                 promoteButton.gameObject.SetActive(on);
         }
 
-        /// <summary>왼쪽 위 "i"(정보 창)와 오른쪽 위 "승급"(등록 확인 창). 프리팹을 다시 굽지 않으려고 코드로 붙인다.</summary>
+        /// <summary>
+        /// 오른쪽 위 "승급"(등록 확인 창). 프리팹을 다시 굽지 않으려고 코드로 붙인다.
+        /// 카드가 한 줄 4개용으로 줄어(<c>CardScale</c>) 버튼도 같은 비율로 줄인다.
+        /// </summary>
         private void BuildCornerButtons()
         {
-            if (infoButton != null)
+            if (promoteButton != null)
                 return;
 
             TMP_FontAsset font = nameText != null ? nameText.font : null;
 
-            // 칸 그림(bgImage)은 둘레에 투명 여백이 있고 줄끼리 47px 겹친다 — 칸 모서리가 아니라 초록 바탕 안쪽에 앉힌다.
-            infoButton = CreateCornerButton("InfoButton", "i", new Vector2(0f, 1f), new Vector2(54f, -56f),
-                new Vector2(46f, 46f), new Color(0.10f, 0.14f, 0.30f, 0.92f), 34f, font);
-            infoButton.onClick.AddListener(() => onClick?.Invoke(diceType));
-
-            promoteButton = CreateCornerButton("PromoteButton", "승급", new Vector2(1f, 1f), new Vector2(-72f, -54f),
-                new Vector2(104f, 52f), new Color(0.95f, 0.62f, 0.16f, 1f), 30f, font);
+            promoteButton = CreateCornerButton("PromoteButton", "승급", new Vector2(1f, 1f),
+                new Vector2(-72f, -54f) * CardScale, new Vector2(104f, 52f) * CardScale,
+                new Color(0.95f, 0.62f, 0.16f, 1f), 30f * CardScale, font);
             promoteButton.onClick.AddListener(() => OJ.DI.GameContainer.UI?.Get<UIPromotionPopup>()?.Open(diceType, Refresh));
             promoteButton.gameObject.SetActive(false);
         }
+
+        /// <summary>카드를 3열용(283.54 폭)에서 4열용(210.8 폭)으로 줄인 비율. 프리팹의 자식 크기·위치에 이미 반영돼 있다.</summary>
+        private const float CardScale = 210.8f / 283.54f;
 
         private Button CreateCornerButton(string name, string label, Vector2 anchor, Vector2 position, Vector2 size,
             Color color, float fontSize, TMP_FontAsset font)
@@ -291,37 +278,6 @@ namespace OJ.Dice
             text.raycastTarget = false;
             text.text = label;
             return result;
-        }
-
-        /// <summary>
-        /// 자물쇠 아래에 필요 재화와 해금 조건을 적는다.
-        ///
-        /// <b>여기서 값을 다시 계산하지 않는다.</b> 가격은 <c>DiceUnlockDatabase</c>,
-        /// 재화 종류는 <c>PointManager.ToScrollType</c>, 조건 문구는 <c>DiceUnlockText</c> 가
-        /// 정본이다 — 칸이 자기 식을 하나 더 가지면 팝업과 다른 말을 하게 된다.
-        /// </summary>
-        private void RefreshUnlockInfo()
-        {
-            DiceUnlockDefinition definition = DiceUnlockDatabaseProvider.Database.Get(diceType);
-
-            if (unlockCostIcon != null || unlockCostText != null)
-            {
-                PointType currency = DiceOwnershipManager.GetPriceCurrency(diceType);
-                int price = definition != null ? definition.price : 0;
-                int owned = PointManager.Instance != null ? PointManager.Instance.Get(currency) : 0;
-
-                if (unlockCostIcon != null)
-                    unlockCostIcon.sprite = PointRewardUtility.GetPointIcon(currency);
-
-                if (unlockCostText != null)
-                    unlockCostText.SetText("{0}/{1}", owned, price);
-            }
-
-            if (unlockConditionText != null)
-            {
-                string sources = DiceUnlockText.DescribeShortSources(definition);
-                unlockConditionText.SetText(string.IsNullOrEmpty(sources) ? "재화로만 열림" : sources);
-            }
         }
 
         /// <summary>

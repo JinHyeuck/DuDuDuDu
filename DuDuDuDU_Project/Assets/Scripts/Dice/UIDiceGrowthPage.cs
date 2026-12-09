@@ -13,24 +13,6 @@ namespace OJ.Dice
         [SerializeField] private Transform listRoot;
         [SerializeField] private UIDiceGrowthItem itemPrefab;
 
-        [Header("속성별 배경 라인")]
-        // 다이스 3칸(= 한 속성 계열) 뒤에 가로줄을 하나씩 깐다. 위치는 그리드가
-        // 실제로 앉힌 칸에서 읽는다 — 셀 크기·간격·정렬을 코드가 다시 계산하면
-        // 프리팹에서 그 값을 만지는 순간 어긋난다. 줄은 LayoutElement.ignoreLayout 을
-        // 달아 그리드 칸을 밀지 않고, 맨 뒤 형제로 놓여 다이스 아래에 깔린다.
-        [SerializeField] private bool showRowLines = true;
-        [SerializeField] private Sprite rowLineSprite;
-
-        // 색은 행마다 다르다 — 그 속성(계열)의 색을 DiceMetaDataProvider.GetColor 에서
-        // 그대로 가져온다(킹·2세대는 기본 원소 색으로 폴백). rowLineTint 는 그 위에
-        // 곱해져 톤·알파를 한 곳에서 조절한다. useElementColor 를 끄면 rowLineTint 를
-        // 색 그대로 쓴다.
-        [SerializeField] private bool useElementColor = true;
-        [SerializeField] private Color rowLineTint = new Color(1f, 1f, 1f, 0.85f);
-        [SerializeField] private float rowLineThickness = 4f;
-        [SerializeField] private float rowLineYOffset = 0f;
-        [SerializeField] private float rowLineWidthDelta = 0f;
-
         [SerializeField] private DiceType[] diceTypesToShow = new DiceType[]
         {
             DiceType.Normal,
@@ -59,19 +41,16 @@ namespace OJ.Dice
         };
 
         private readonly List<UIDiceGrowthItem> items = new List<UIDiceGrowthItem>();
-        private readonly List<Image> rowLines = new List<Image>();
-        private RectTransform rowLineRoot;
-
         protected override void OnEnter()
         {
             BuildIfNeeded();
             BuildTabsIfNeeded();
             ApplyTab();
+            SortItems();
             RefreshAll();
-            BuildRowLines();
 
             if (PromotionManager.Instance != null)
-                PromotionManager.Instance.OnChanged += RefreshAll;
+                PromotionManager.Instance.OnChanged += ResortAndRefresh;
 
             if (DiceLevelManager.Instance != null)
                 DiceLevelManager.Instance.OnDiceLevelChanged += OnDiceLevelChanged;
@@ -86,17 +65,7 @@ namespace OJ.Dice
             PlayListAppear();
         }
 
-        /// <summary>
-        /// 칸과 보조선을 위에서 아래로 들여보낸다.
-        ///
-        /// <b><c>PlayChildren</c> 을 쓰지 않는 이유.</b> 그쪽은 한 부모의 자식을 순서대로
-        /// 세는데, 선은 칸과 <b>다른 부모</b>(<c>RowLines</c>) 아래에 있어 각자 0 부터 세게 된다.
-        /// 그러면 선이 칸보다 먼저 다 들어와 버린다. 여기서 같은 간격으로 직접 계산해
-        /// <b>선을 그 행 첫 칸과 같은 때</b>에 맞춘다.
-        ///
-        /// 선에는 배율을 주지 않는다 — 줄었다 늘어나면 칸과 칸 사이가 어긋나 보이고,
-        /// 장식이 본체보다 눈에 띈다.
-        /// </summary>
+        /// <summary>칸을 위에서 아래로 차례로 들여보낸다.</summary>
         private void PlayListAppear()
         {
             if (items.Count == 0)
@@ -109,36 +78,12 @@ namespace OJ.Dice
                 if (items[i] != null)
                     UIAppear.Play(items[i], gap * i);
             }
-
-            if (rowLineRoot == null || !rowLineRoot.gameObject.activeSelf)
-                return;
-
-            int columns = ResolveColumns();
-            for (int row = 0; row < rowLines.Count; row++)
-            {
-                Image line = rowLines[row];
-                if (line == null || !line.gameObject.activeSelf)
-                    continue;
-
-                // 그 행의 첫 칸과 같은 박자.
-                UIAppear.Play(line, gap * (row * columns), useScale: false);
-            }
-        }
-
-        /// <summary>그리드가 한 줄에 몇 칸을 놓는가. 줄 수와 줄 위치 계산이 이 값을 공유한다.</summary>
-        private int ResolveColumns()
-        {
-            GridLayoutGroup grid = listRoot != null ? listRoot.GetComponent<GridLayoutGroup>() : null;
-
-            return grid != null && grid.constraint == GridLayoutGroup.Constraint.FixedColumnCount
-                ? Mathf.Max(1, grid.constraintCount)
-                : 3;
         }
 
         protected override void OnExit()
         {
             if (PromotionManager.Instance != null)
-                PromotionManager.Instance.OnChanged -= RefreshAll;
+                PromotionManager.Instance.OnChanged -= ResortAndRefresh;
 
             if (DiceLevelManager.Instance != null)
                 DiceLevelManager.Instance.OnDiceLevelChanged -= OnDiceLevelChanged;
@@ -175,6 +120,51 @@ namespace OJ.Dice
             RefreshTabDot();
             if (promotionTab != null && promotionTab.isActiveAndEnabled)
                 promotionTab.Refresh();
+        }
+
+        /// <summary>정렬을 다시 하고 그린다. 보유·승급 단계가 바뀐 때 쓴다.</summary>
+        private void ResortAndRefresh()
+        {
+            SortItems();
+            RefreshAll();
+        }
+
+        /// <summary>
+        /// 목록 순서: 획득 유무 → 레어리티 → 승급 단계 → 레벨 (전부 큰 쪽이 앞, <see cref="DiceListSortRules"/>).
+        /// <b>레벨이 오를 때마다 다시 정렬하지 않는다</b> — 연타로 올리는 중에 카드가 손가락 밑에서 빠져나가면 안 된다.
+        /// 그래서 화면을 열 때와 보유·승급이 바뀔 때만 정렬한다. 같은 키는 <see cref="diceTypesToShow"/> 의 배치 순서를 따른다.
+        /// </summary>
+        private void SortItems()
+        {
+            if (items.Count == 0)
+                return;
+
+            DiceOwnershipManager ownership = DiceOwnershipManager.Instance;
+            DiceLevelManager levels = DiceLevelManager.Instance;
+            PromotionManager promotion = PromotionManager.Instance;
+
+            var keys = new Dictionary<UIDiceGrowthItem, long>(items.Count);
+            var order = new Dictionary<UIDiceGrowthItem, int>(items.Count);
+            for (int i = 0; i < items.Count; i++)
+            {
+                DiceType type = items[i].DiceType;
+                bool owned = ownership == null || ownership.IsOwned(type);
+                bool rare = !DiceEvolution.IsOwnedFromStart(type);
+                int tier = promotion != null ? promotion.GetTier(type) : 0;
+                int level = levels != null ? levels.GetLevel(type) : 1;
+
+                keys[items[i]] = OJ.Core.DiceListSortRules.SortKey(owned, rare, tier, level);
+                order[items[i]] = System.Array.IndexOf(diceTypesToShow, type);
+            }
+
+            items.Sort((a, b) =>
+            {
+                int byKey = keys[b].CompareTo(keys[a]);
+                return byKey != 0 ? byKey : order[a].CompareTo(order[b]);
+            });
+
+            for (int i = 0; i < items.Count; i++)
+                items[i].transform.SetSiblingIndex(i);
         }
 
         // ── [다이스 | 승급] 탭 (2026-12-01 사용자 스케치) ─────────────────
@@ -282,10 +272,6 @@ namespace OJ.Dice
             currentTab = tab;
             ApplyTab();
             RefreshAll();
-
-            // 목록이 꺼져 있던 동안엔 그리드가 칸을 못 앉혀 줄 위치를 못 읽는다 — 돌아올 때 다시 잡는다.
-            if (tab == PageTab.Dice)
-                BuildRowLines();
         }
 
         private void ApplyTab()
@@ -331,119 +317,6 @@ namespace OJ.Dice
         }
 
         /// <summary>
-        /// 속성 계열(가로 한 줄 = 다이스 3칸)마다 뒤에 가로줄을 하나씩 놓는다.
-        ///
-        /// 세로 위치는 <b>그리드가 실제로 앉힌 칸에서 읽는다</b>. 셀 크기·간격·정렬은
-        /// 프리팹에 있고, 코드가 그 식을 하나 더 가지면 프리팹을 만지는 순간 어긋난다.
-        /// 줄은 <see cref="rowLineRoot"/>(레이아웃 무시) 밑으로 들어가 그리드 칸을
-        /// 밀지 않고, <c>Content</c> 의 맨 앞 형제라 다이스 아래에 깔린다.
-        ///
-        /// 행 수는 고정이라 여러 번 불러도 풀을 재사용하며 위치만 다시 잡는다.
-        /// </summary>
-        private void BuildRowLines()
-        {
-            RectTransform content = listRoot as RectTransform;
-            if (content == null)
-                return;
-
-            if (!showRowLines || items.Count == 0)
-            {
-                if (rowLineRoot != null)
-                    rowLineRoot.gameObject.SetActive(false);
-                return;
-            }
-
-            GridLayoutGroup grid = content.GetComponent<GridLayoutGroup>();
-            int columns = ResolveColumns();
-
-            // 그리드는 다음 레이아웃 패스에서야 칸을 앉힌다. 지금 좌표를 읽으려면 한 번 강제로 돌린다.
-            LayoutRebuilder.ForceRebuildLayoutImmediate(content);
-
-            EnsureRowLineRoot(content);
-            rowLineRoot.gameObject.SetActive(true);
-
-            float width = (grid != null
-                ? grid.cellSize.x * columns + grid.spacing.x * (columns - 1)
-                : content.rect.width) + rowLineWidthDelta;
-
-            int rowCount = Mathf.CeilToInt(items.Count / (float)columns);
-            Vector3[] corners = new Vector3[4];
-
-            for (int row = 0; row < rowCount; row++)
-            {
-                RectTransform cell = items[row * columns].transform as RectTransform;
-                if (cell == null)
-                    continue;
-
-                cell.GetWorldCorners(corners);
-                Vector3 worldCenter = (corners[0] + corners[2]) * 0.5f;
-                float localY = rowLineRoot.InverseTransformPoint(worldCenter).y;
-
-                Image line = GetRowLine(row);
-                line.color = ResolveRowColor(items[row * columns].DiceType);
-                RectTransform lineRect = line.rectTransform;
-                lineRect.anchorMin = lineRect.anchorMax = lineRect.pivot = new Vector2(0.5f, 0.5f);
-                lineRect.sizeDelta = new Vector2(width, rowLineThickness);
-                lineRect.anchoredPosition = new Vector2(0f, localY + rowLineYOffset);
-            }
-
-            for (int i = rowCount; i < rowLines.Count; i++)
-                rowLines[i].gameObject.SetActive(false);
-        }
-
-        private void EnsureRowLineRoot(RectTransform content)
-        {
-            if (rowLineRoot != null)
-                return;
-
-            GameObject go = new GameObject("RowLines", typeof(RectTransform), typeof(LayoutElement));
-            go.layer = content.gameObject.layer;
-            go.GetComponent<LayoutElement>().ignoreLayout = true;
-
-            rowLineRoot = go.GetComponent<RectTransform>();
-            rowLineRoot.SetParent(content, false);
-            rowLineRoot.anchorMin = Vector2.zero;
-            rowLineRoot.anchorMax = Vector2.one;
-            rowLineRoot.offsetMin = Vector2.zero;
-            rowLineRoot.offsetMax = Vector2.zero;
-            rowLineRoot.pivot = new Vector2(0.5f, 0.5f);
-            rowLineRoot.SetAsFirstSibling();
-        }
-
-        private Image GetRowLine(int index)
-        {
-            while (rowLines.Count <= index)
-            {
-                GameObject go = new GameObject("RowLine " + rowLines.Count, typeof(RectTransform), typeof(Image));
-                go.layer = rowLineRoot.gameObject.layer;
-                go.GetComponent<RectTransform>().SetParent(rowLineRoot, false);
-
-                Image created = go.GetComponent<Image>();
-                created.raycastTarget = false;
-                rowLines.Add(created);
-            }
-
-            Image line = rowLines[index];
-            line.gameObject.SetActive(true);
-            line.sprite = rowLineSprite;
-            line.type = rowLineSprite != null ? Image.Type.Sliced : Image.Type.Simple;
-            return line;
-        }
-
-        /// <summary>
-        /// 그 행이 속한 속성(계열)의 색. 킹·2세대 다이스도 <see cref="DiceMetaDataProvider.GetColor"/>
-        /// 가 기본 원소 색으로 폴백하므로 행 첫 칸의 타입만 넘기면 된다.
-        /// <see cref="rowLineTint"/> 를 곱해 톤·알파를 조절한다.
-        /// </summary>
-        private Color ResolveRowColor(DiceType rowType)
-        {
-            if (!useElementColor)
-                return rowLineTint;
-
-            return DiceMetaDataProvider.GetColor(rowType) * rowLineTint;
-        }
-
-        /// <summary>
         /// 카탈로그에서 꺼내 띄운다. (10.4)
         ///
         /// 예전에는 씬 인스턴스를 <c>[SerializeField]</c> 로 직접 가리켰고, 그 참조가 비면
@@ -467,7 +340,7 @@ namespace OJ.Dice
 
         private void OnOwnershipChanged(DiceType diceType)
         {
-            RefreshAll();
+            ResortAndRefresh();
         }
 
         private void OnDiceLevelChanged(DiceType diceType, int level)

@@ -238,6 +238,18 @@ namespace OJ.Core.Tests
             Assert.AreEqual(expected, ContentUnlockRules.IsStageEntryHeldForSynergyGuide(runEnded, open, rerolls));
         }
 
+        // 시너지 가이드를 마친 뒤 첫 판의 두 번째 소환(이미 1번 했을 때)만 노멀로 고정한다.
+        [TestCase(false, true, 1, 1, true)]
+        [TestCase(true, true, 1, 1, false)]   // 이미 썼다
+        [TestCase(false, true, 0, 1, false)]  // 가이드 전(리롤 0)
+        [TestCase(false, false, 1, 1, false)] // 시너지가 안 열렸다
+        [TestCase(false, true, 1, 0, false)]  // 첫 소환
+        [TestCase(false, true, 1, 2, false)]  // 세 번째 소환부터는 평소대로
+        public void SecondSummonIsNormalOnlyOnceAfterTheSynergyGuide(bool done, bool open, int rerolls, int summons, bool expected)
+        {
+            Assert.AreEqual(expected, ContentUnlockRules.ShouldForceNormalSecondSummon(done, open, rerolls, summons));
+        }
+
         [Test]
         public void QuietIsVisibleAsSoonAsOpen()
         {

@@ -435,17 +435,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   dialogView: {fileID: 4609875549549097579}
+  openStyle: 0
   UseBackBtn: 1
   _exitBtn: []
   listRoot: {fileID: 7058463958662956045}
   itemPrefab: {fileID: 7579742592224974235, guid: ef63a0bcfb1ea43058887cbf941fdf38, type: 3}
-  showRowLines: 1
-  rowLineSprite: {fileID: 0}
-  useElementColor: 1
-  rowLineTint: {r: 1, g: 1, b: 1, a: 0.85}
-  rowLineThickness: 4
-  rowLineYOffset: 0
-  rowLineWidthDelta: -105
   diceTypesToShow: 0000000064000000c80000000100000066000000c90000000200000067000000ca0000000300000068000000cb0000000400000065000000cc000000
 --- !u!1 &3028765469746387758
 GameObject:
@@ -935,8 +929,8 @@ MonoBehaviour:
   m_ChildAlignment: 4
   m_StartCorner: 0
   m_StartAxis: 0
-  m_CellSize: {x: 283.54, y: 270}
-  m_Spacing: {x: 7.4, y: -47.3}
+  m_CellSize: {x: 280, y: 310}
+  m_Spacing: {x: -14.27, y: -34.4}
   m_Constraint: 1
   m_ConstraintCount: 3
 --- !u!114 &1514389820520447877

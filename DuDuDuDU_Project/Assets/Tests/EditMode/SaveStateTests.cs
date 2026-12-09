@@ -548,6 +548,7 @@ namespace OJ.Core.Tests
                 "    \"firstRunEnded\": false,",
                 "    \"starterMeatGranted\": false,",
                 "    \"firstDefeated\": false,",
+                "    \"synergyOpeningSummonDone\": false,",
                 "    \"announced\": []",
                 "  },",
                 "  \"synergy\": {",
