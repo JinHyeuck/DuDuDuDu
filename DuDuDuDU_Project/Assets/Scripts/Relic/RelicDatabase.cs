@@ -155,12 +155,12 @@ namespace OJ.Relic
                 Create(RelicId.TwinSummonStone, 16, Rarity.Epic, "쌍둥이 소환석", "주사위 소환 시 {0}% 확률로 같은 타입 1성 주사위 추가 생성", "Fire를 소환했는데 발동하면 Fire 1성이 하나 더 생성", 8f, 0.4f),
                 Create(RelicId.JustOneHit, 17, Rarity.Epic, "딱 한 대", "각 웨이브마다 첫 주사위 공격 최종 피해 +{0}%", "웨이브 첫 공격 100 피해가 130 피해로 증가", 30f, 2f),
                 Create(RelicId.LuckyGesture, 18, Rarity.Epic, "행운의 손짓", "주사위 소환 시 {0}% 확률로 2성 주사위 등장", "Normal 1성 대신 Normal 2성이 바로 등장", 5f, 0.25f),
-                Create(RelicId.KingBlueprint, 19, Rarity.Epic, "왕의 설계도", "전투 중 첫 신화 주사위 제작 시 SP +{0} 획득", "첫 King Fire 제작에 성공하면 SP 획득", 30f, 3f),
+                Create(RelicId.KingBlueprint, 19, Rarity.Epic, "왕의 설계도", "전투 중 첫 진화 시 SP +{0} 획득", "처음으로 다이스를 진화시키면 SP 획득", 30f, 3f),
                 Create(RelicId.FullBoardPressure, 20, Rarity.Epic, "만석의 압력", "보드가 가득 찬 동안 모든 주사위 최종 피해 +{0}%", "24칸이 모두 차 있으면 모든 주사위 피해 증가", 15f, 0.75f),
 
                 Create(RelicId.AdvanceDeployment, 21, Rarity.Mythic, "선제 배치", "전투 시작 시 랜덤 기본 주사위 {0}성 1개 지급", "전투 시작과 동시에 Fire 2성 하나가 보드에 생성", 2f, 0f, 0f, 3f),
                 Create(RelicId.LuckyInvitation, 22, Rarity.Mythic, "행운의 초대장", "주사위 소환 시 {0}% 확률로 이번 소환은 비용 증가 횟수에 포함되지 않음", "소환 비용 10에서 소환했는데 발동하면 다음 비용도 10 유지", 10f, 0.5f),
-                Create(RelicId.CrownResonance, 23, Rarity.Mythic, "왕관 공명", "King 계열 신화 주사위가 있으면 같은 속성 기본 주사위 최종 피해 +{0}%", "King Fire가 있으면 Fire 주사위 피해 증가", 20f, 1f),
+                Create(RelicId.CrownResonance, 23, Rarity.Mythic, "왕관 공명", "같은 계열의 레어나 킹 주사위가 있으면 기본 주사위 최종 피해 +{0}%", "킹 파이어나 아머브레이크가 있으면 파이어 주사위 피해 증가", 20f, 1f),
                 Create(RelicId.LastWall, 24, Rarity.Mythic, "최후의 성벽", "벽이 처음 파괴될 때 체력 1로 만들며, 해당 웨이브 동안 모든 주사위 쿨다운 {0}% 감소", "벽이 처음으로 파괴될 상황에서 체력 1로 버티고 그 웨이브가 끝날 때까지 공격이 빨라짐", 25f, 1f),
             };
         }

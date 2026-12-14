@@ -50,7 +50,7 @@ namespace OJ.Game.Tests
         {
             var bundle = new EventBundle(10, 0, 4000, 2, 0, 0, 0, 1);
 
-            Assert.AreEqual("핀볼 10발 · 골드 4,000 · 일반 뽑기권 2장 · 레어·킹 카피 1장", EventMinigameText.Describe(bundle));
+            Assert.AreEqual("핀볼 10발 · 골드 4,000 · 일반 뽑기권 2장 · 레어 다이스 1개", EventMinigameText.Describe(bundle));
             Assert.AreEqual("-", EventMinigameText.Describe(default(EventBundle)));
         }
 

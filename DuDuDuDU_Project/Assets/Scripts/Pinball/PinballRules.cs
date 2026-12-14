@@ -13,6 +13,56 @@ namespace OJ.Pinball
     public static class PinballRules
     {
         /// <summary>
+        /// 공 한 발이 그 특수 핀을 <b>한 번이라도</b> 맞힐 확률. 칸 확률(<paramref name="slotProbability"/>)로 칸을 고르고
+        /// 그 칸의 궤적 풀에서 공을 뽑는 실제 게임 그대로 계산한다 — 칸마다 (그 비트가 켜진 궤적 수 / 풀 크기) × 칸 확률의 합.
+        /// 칸 확률 합이 1 이 아니면 합으로 나눈다. 풀이 비었거나 칸 확률이 없으면 0.
+        /// </summary>
+        public static float AnyHitChance(IReadOnlyList<float> slotProbability, IReadOnlyList<int[]> slotMasks, int bit)
+        {
+            if (slotProbability == null || slotMasks == null || bit < 0 || bit > 30)
+                return 0f;
+
+            int mask = 1 << bit;
+            double sum = 0, weighted = 0;
+            int count = System.Math.Min(slotProbability.Count, slotMasks.Count);
+            for (int slot = 0; slot < count; slot++)
+            {
+                float p = slotProbability[slot];
+                if (p <= 0f)
+                    continue;
+
+                sum += p;
+                int[] masks = slotMasks[slot];
+                if (masks == null || masks.Length == 0)
+                    continue;
+
+                int hit = 0;
+                for (int i = 0; i < masks.Length; i++)
+                {
+                    if ((masks[i] & mask) != 0)
+                        hit++;
+                }
+
+                weighted += p * (double)hit / masks.Length;
+            }
+
+            return sum > 0 ? (float)(weighted / sum) : 0f;
+        }
+
+        /// <summary>칸 하나에 공이 떨어질 확률. 칸 확률을 합으로 나눈 값.</summary>
+        public static float SlotChance(IReadOnlyList<float> slotProbability, int slot)
+        {
+            if (slotProbability == null || slot < 0 || slot >= slotProbability.Count)
+                return 0f;
+
+            double sum = 0;
+            for (int i = 0; i < slotProbability.Count; i++)
+                sum += System.Math.Max(0f, slotProbability[i]);
+
+            return sum > 0 ? (float)(System.Math.Max(0f, slotProbability[slot]) / sum) : 0f;
+        }
+
+        /// <summary>
         /// 누적 가중치로 착지할 슬롯을 뽑는다.
         /// <paramref name="weights"/> 에는 <c>PinballBoard.declaredProbability</c> 를 그대로 넘긴다.
         ///

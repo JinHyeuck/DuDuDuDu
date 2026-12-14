@@ -265,6 +265,11 @@ namespace OJ.Synergy
             if (ammo.Count == 0 || bulletTimer > 0f)
                 return false;
 
+            // 맞출 몬스터가 없으면 총알을 빼지 않는다. 먼저 빼고 타겟을 찾으면 웨이브 사이나
+            // 다이스가 마지막 적을 잡은 직후에 총알이 허공으로 사라진다(5발 중 1~2발만 나가던 원인).
+            if (FrontMonster() == null)
+                return false;
+
             // 앞에서부터 쏠 수 있는 첫 총알을 쏜다 — 처치 총알은 맞는 적이 없으면 뒤에 선 총알을 막지 않고 기다린다.
             for (int i = 0; i < ammo.Count; i++)
             {

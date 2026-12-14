@@ -82,7 +82,13 @@ namespace Pinball.EditorTools
             var pools = new SlotPool[slotCount];
             for (int s = 0; s < slotCount; s++)
             {
-                buckets[s].Sort((a, b) => b.fun.CompareTo(a.fun));   // fun 내림차순
+                // fun 내림차순. 동점이 매우 흔하고(점수가 정수 몇 단계다) List.Sort 는 불안정하므로
+                // 시드 오름차순으로 못 박는다 — 어느 PC 에서 구워도 같은 시드가 남는다.
+                buckets[s].Sort((a, b) =>
+                {
+                    int c = b.fun.CompareTo(a.fun);
+                    return c != 0 ? c : a.seed.CompareTo(b.seed);
+                });
                 int keep = keepPerSlot <= 0 ? buckets[s].Count : Mathf.Min(keepPerSlot, buckets[s].Count);
 
                 var pool = new SlotPool
@@ -151,11 +157,24 @@ namespace Pinball.EditorTools
                 for (int k = 0; k < pool.Count && k < n * stride; k += stride)
                 {
                     var r = sim.Run(pool.seeds[k]);
+
+                    // 칸만이 아니라 적중 마스크·횟수·연출 점수까지 본다. 재생은 궤적 전체를 쓰고,
+                    // 특수 핀 지급은 마스크와 횟수를 믿는다 — 칸만 맞고 나머지가 어긋나도 지급은 틀어진다.
+                    string why = null;
                     if (r.slot != s)
+                        why = $"slot -> {r.slot}";
+                    else if (r.specialMask != pool.MaskAt(k))
+                        why = $"mask {pool.MaskAt(k)} -> {r.specialMask}";
+                    else if (k < pool.specialHits.Length && Mathf.Min(255, r.specialHits) != pool.specialHits[k])
+                        why = $"specialHits {pool.specialHits[k]} -> {Mathf.Min(255, r.specialHits)}";
+                    else if (k < pool.fun.Length && Mathf.Abs(r.fun - pool.fun[k]) > 1e-6f)
+                        why = $"fun {pool.fun[k]} -> {r.fun}";
+
+                    if (why != null)
                     {
                         mismatch++;
                         if (mismatch <= 10)
-                            log.AppendLine($"slot {s}: seed {pool.seeds[k]} -> {r.slot}");
+                            log.AppendLine($"slot {s}: seed {pool.seeds[k]} {why}");
                     }
                 }
             }

@@ -157,7 +157,11 @@ namespace OJ.Dice
         /// <b>웨이브 중에는 막는다.</b> 머지와 같은 규약이다 — 발사 중에 슬롯의 타입이
         /// 바뀌면 <c>PlayerController</c> 가 들고 있는 쿨타임 상태와 화면이 어긋난다.
         /// </summary>
-        public bool TryEvolve(UIDice dice)
+        /// <summary>
+        /// 3성 기본 다이스를 고른 갈래(<paramref name="target"/> — 같은 계열의 레어 또는 킹)로 진화시킨다.
+        /// 어느 쪽이든 비용(<see cref="DiceEvolution.EvolveCost"/>)과 연출이 같다 — 레어와 킹은 같은 위상이다.
+        /// </summary>
+        public bool TryEvolve(UIDice dice, DiceType target)
         {
             // 탑에서는 진화·교환도 없다. 위 TryMerge 와 같은 이유이고, 셋을 함께 막아야
             // "편성 = 최종 전투력"(기획서 3.2)이 성립한다.
@@ -167,11 +171,8 @@ namespace OJ.Dice
             if (dice == null || battle.Game.IsBoardLockedByWave)
                 return false;
 
-            // 보는 것은 <b>대상</b>의 보유다 — Normal 을 3성까지 올려도 Tornado 가 없으면 못 간다.
-            if (!DiceEvolution.CanEvolve(dice.Type, dice.Star, ownership.IsOwned))
-                return false;
-
-            if (!DiceEvolution.TryGetEvolveTarget(dice.Type, out DiceType target))
+            // 보는 것은 <b>고른 대상</b>의 보유다 — Normal 을 3성까지 올려도 Tornado 가 없으면 Tornado 로는 못 간다.
+            if (!DiceEvolution.CanEvolveTo(dice.Type, dice.Star, target, ownership.IsOwned))
                 return false;
 
             int cost = DiceEvolution.GetEvolveCost(dice.Type);
@@ -186,11 +187,11 @@ namespace OJ.Dice
             ReplaceInPlace(dice, target, evolvedStar);
             battle.Game?.Synergy?.NotifyEvolve();
 
-            if (DiceEvolution.GetTier(target) == DiceTier.King)
+            // 레어든 킹이든 같은 대우다(2026-11-30) — 전체 화면 소환 연출과 첫 진화 유물(KingBlueprint).
             {
                 RelicManager.Instance?.OnMythicCrafted(target);
 
-                // 킹이 나왔다 — 전체 화면 소환 연출. 연출이 끝나는 자리에서 다이스를 드러내고
+                // 진화했다 — 전체 화면 소환 연출. 연출이 끝나는 자리에서 다이스를 드러내고
                 // 번개·팝을 터뜨린다(RevealMythic). 연출 창을 못 얻으면 그냥 바로 드러낸다.
                 UIMythicSummonCinematic cinematic = GameContainer.UI?.Get<UIMythicSummonCinematic>();
                 if (cinematic != null)
@@ -202,12 +203,6 @@ namespace OJ.Dice
                 {
                     RevealMythic(dice);
                 }
-            }
-            else
-            {
-                // 진화한 자리에 속성 색 번개가 내리친다. ReplaceInPlace 는 같은 오브젝트를
-                // 그대로 두므로(새로 찍지 않는다) 연출 대상이 도중에 사라지지 않는다.
-                DiceFx.PlayEvolve(dice.transform as RectTransform, DiceMetaDataProvider.GetColor(target));
             }
 
             RunHistoryManager.Instance?.RecordCraft(target, battle.Game.CurrentWaveIndex);

@@ -119,16 +119,18 @@ namespace OJ.Game.Tests
             Assert.That(DiceEvolution.SpecialTypes.Count, Is.EqualTo(5));
             Assert.That(DiceEvolution.KingTypes.Count, Is.EqualTo(5));
 
+            // 진화는 두 갈래다(2026-11-30): 기본 → 레어 | 킹. 레어·킹에서는 더 진화하지 않는다.
             for (int i = 0; i < DiceEvolution.BaseTypes.Count; i++)
             {
                 DiceType baseType = DiceEvolution.BaseTypes[i];
-                Assert.That(DiceEvolution.TryGetEvolveTarget(baseType, out DiceType special), Is.True, baseType.ToString());
-                Assert.That(DiceEvolution.GetTier(special), Is.EqualTo(DiceTier.Special));
-
-                Assert.That(DiceEvolution.TryGetEvolveTarget(special, out DiceType king), Is.True, special.ToString());
+                Assert.That(DiceEvolution.TryGetEvolveTargets(baseType, out DiceType rare, out DiceType king), Is.True, baseType.ToString());
+                Assert.That(DiceEvolution.GetTier(rare), Is.EqualTo(DiceTier.Special));
                 Assert.That(DiceEvolution.GetTier(king), Is.EqualTo(DiceTier.King));
 
-                Assert.That(DiceEvolution.TryGetEvolveTarget(king, out _), Is.False, king.ToString());
+                Assert.That(DiceEvolution.TryGetEvolveTargets(rare, out _, out _), Is.False, rare.ToString());
+                Assert.That(DiceEvolution.TryGetEvolveTargets(king, out _, out _), Is.False, king.ToString());
+                Assert.That(DiceEvolution.GetEvolveCost(baseType), Is.EqualTo(DiceEvolution.EvolveCost));
+                Assert.That(DiceEvolution.GetEvolveCost(rare), Is.EqualTo(0));
             }
 
             var buffer = new List<DiceType>();

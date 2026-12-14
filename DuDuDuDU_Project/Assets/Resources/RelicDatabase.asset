@@ -301,9 +301,9 @@ MonoBehaviour:
     index: 19
     rarity: 4
     displayName: "\uC655\uC758 \uC124\uACC4\uB3C4"
-    description: "\uC804\uD22C \uC911 \uCCAB \uC2E0\uD654 \uC8FC\uC0AC\uC704 \uC81C\uC791
-      \uC2DC SP +{0} \uD68D\uB4DD"
-    example: "\uCCAB King Fire \uC81C\uC791\uC5D0 \uC131\uACF5\uD558\uBA74 SP \uD68D\uB4DD"
+    description: "\uC804\uD22C \uC911 \uCCAB \uC9C4\uD654 \uC2DC SP +{0} \uD68D\uB4DD"
+    example: "\uCC98\uC74C\uC73C\uB85C \uB2E4\uC774\uC2A4\uB97C \uC9C4\uD654\uC2DC\uD0A4\uBA74
+      SP \uD68D\uB4DD"
     icon: {fileID: 21300000, guid: b42eb67b0c46e3b4d983d46eb08616ec, type: 3}
     baseValue: 30
     levelUpValue: 3
@@ -361,11 +361,11 @@ MonoBehaviour:
     index: 23
     rarity: 5
     displayName: "\uC655\uAD00 \uACF5\uBA85"
-    description: "King \uACC4\uC5F4 \uC2E0\uD654 \uC8FC\uC0AC\uC704\uAC00 \uC788\uC73C\uBA74
-      \uAC19\uC740 \uC18D\uC131 \uAE30\uBCF8 \uC8FC\uC0AC\uC704 \uCD5C\uC885 \uD53C\uD574
+    description: "\uAC19\uC740 \uACC4\uC5F4\uC758 \uB808\uC5B4\uB098 \uD0B9 \uC8FC\uC0AC\uC704\uAC00
+      \uC788\uC73C\uBA74 \uAE30\uBCF8 \uC8FC\uC0AC\uC704 \uCD5C\uC885 \uD53C\uD574
       +{0}%"
-    example: "King Fire\uAC00 \uC788\uC73C\uBA74 Fire \uC8FC\uC0AC\uC704 \uD53C\uD574
-      \uC99D\uAC00"
+    example: "\uD0B9 \uD30C\uC774\uC5B4\uB098 \uC544\uBA38\uBE0C\uB808\uC774\uD06C\uAC00
+      \uC788\uC73C\uBA74 \uD30C\uC774\uC5B4 \uC8FC\uC0AC\uC704 \uD53C\uD574 \uC99D\uAC00"
     icon: {fileID: 21300000, guid: ed4142a65fd3d22418d7c3c52b0e4ed4, type: 3}
     baseValue: 20
     levelUpValue: 1

@@ -88,11 +88,72 @@ namespace OJ.Point
 
         public static Sprite GetPointIcon(PointType pointType)
         {
+            // 다이스 카피는 다이스 그림 그대로 보인다(2026-12-01 사용자 요청). 에셋에는 옛 진화석 그림이 박혀 있다 —
+            // 카피가 무슨 다이스 것인지는 다이스 그림이 가장 빨리 말한다.
+            if (TryGetCopyDice(pointType, out DiceType copyDice))
+                return OJ.Dice.DiceMetaDataProvider.GetIcon(copyDice);
+
+            // 랜덤 카피 표지는 후보 다이스 중 하나. 핀볼처럼 오래 보이는 자리는 RandomDiceIconCycle 이 0.7초마다 바꿔 끼운다.
+            if (DiceCopyRewards.IsRandom(pointType))
+            {
+                IReadOnlyList<PointType> candidates = DiceCopyRewards.Candidates(pointType);
+                return candidates.Count > 0 && TryGetCopyDice(candidates[0], out DiceType first)
+                    ? OJ.Dice.DiceMetaDataProvider.GetIcon(first)
+                    : null;
+            }
+
+            // 아직 그림이 없는 재화는 임시 그림(진화석) 대신 그림 없이 둔다 — 시너지 티켓처럼 이름이 보이거나 빈칸이 된다.
+            if (HasNoArtYet(pointType))
+                return null;
+
             if (!StaticResource.isAlive || StaticResource.Instance == null || StaticResource.Instance.PointMetadataDatabase == null)
                 return null;
 
             PointMetadataDatabase.PointMetadata metadata = StaticResource.Instance.PointMetadataDatabase.Get(pointType);
             return metadata != null ? metadata.icon : null;
+        }
+
+        private static Dictionary<PointType, DiceType> copyToDice;
+
+        /// <summary>그 재화가 어느 다이스의 카피인가(기본 5종 스크롤 포함). <see cref="PointManager.ToScrollType"/> 의 역.</summary>
+        public static bool TryGetCopyDice(PointType pointType, out DiceType diceType)
+        {
+            if (copyToDice == null)
+            {
+                var map = new Dictionary<PointType, DiceType>();
+                foreach (DiceType dice in System.Enum.GetValues(typeof(DiceType)))
+                {
+                    if (dice == DiceType.Max)
+                        continue;
+
+                    try { map[PointManager.ToScrollType(dice)] = dice; }
+                    catch (System.ArgumentOutOfRangeException) { }
+                }
+
+                copyToDice = map;
+            }
+
+            return copyToDice.TryGetValue(pointType, out diceType);
+        }
+
+        /// <summary>
+        /// 아트가 아직 없어 에셋에 임시 그림(옛 진화석)이 박힌 재화. 아트가 들어오면 여기서 빼고 에셋에 넣는다.
+        /// </summary>
+        private static bool HasNoArtYet(PointType pointType)
+        {
+            switch (pointType)
+            {
+                case PointType.SelectTicket:
+                case PointType.OpenEventCurrency:
+                case PointType.EventCurrency1:
+                case PointType.EventCurrency2:
+                case PointType.EventCurrency3:
+                case PointType.MythicStone:
+                case PointType.RareStone:
+                    return true;
+                default:
+                    return false;
+            }
         }
 
         /// <summary>재화 설명 한 줄. 에셋에 적힌 것이 전부이고, 비었거나 enum 이름 그대로면 빈 문자열.</summary>
@@ -126,6 +187,14 @@ namespace OJ.Point
         /// </summary>
         public static string GetPointName(PointType pointType)
         {
+            // 특정 다이스의 카피는 그 다이스 이름으로 부른다 — 화면에 "카피"라는 말을 쓰지 않는다(2026-12-01 사용자 결정).
+            if (TryGetCopyDice(pointType, out DiceType copyDice))
+            {
+                var meta = OJ.Dice.DiceMetaDataProvider.GetMeta(copyDice);
+                if (meta != null && !string.IsNullOrEmpty(meta.displayName))
+                    return meta.displayName;
+            }
+
             if (StaticResource.isAlive && StaticResource.Instance != null &&
                 StaticResource.Instance.PointMetadataDatabase != null)
             {
@@ -155,26 +224,26 @@ namespace OJ.Point
                 case PointType.SynergyTicket: return "시너지 티켓";
                 // 다이스 카피. 기본 5종은 예전 속성 스크롤(소환권)을 카피로 쓴다. 이름은 인게임
                 // 다이스 이름(영문)과 맞춘다 — 카피가 어느 다이스 것인지 이름만으로 읽혀야 한다.
-                case PointType.NormalScroll: return "Normal 카피";
-                case PointType.FireScroll: return "Fire 카피";
-                case PointType.IceScroll: return "Ice 카피";
-                case PointType.PoisonScroll: return "Poison 카피";
-                case PointType.ThunderScroll: return "Thunder 카피";
-                case PointType.TornadoCopy: return "Tornado 카피";
-                case PointType.StunCopy: return "Stun 카피";
-                case PointType.ArmorBreakCopy: return "ArmorBreak 카피";
-                case PointType.WindCopy: return "Wind 카피";
-                case PointType.TimeCopy: return "Time 카피";
-                case PointType.KingNormalCopy: return "King Normal 카피";
-                case PointType.KingFireCopy: return "King Fire 카피";
-                case PointType.KingIceCopy: return "King Ice 카피";
-                case PointType.KingPoisonCopy: return "King Poison 카피";
-                case PointType.KingThunderCopy: return "King Thunder 카피";
-                case PointType.SelectTicket: return "선택권";
-                case PointType.RandomBasicCopy: return "랜덤 기본 카피";
-                case PointType.RandomRareCopy: return "랜덤 레어 카피";
-                case PointType.RandomKingCopy: return "랜덤 킹 카피";
-                case PointType.RandomRareKingCopy: return "랜덤 레어·킹 카피";
+                case PointType.NormalScroll: return "Normal";
+                case PointType.FireScroll: return "Fire";
+                case PointType.IceScroll: return "Ice";
+                case PointType.PoisonScroll: return "Poison";
+                case PointType.ThunderScroll: return "Thunder";
+                case PointType.TornadoCopy: return "Tornado";
+                case PointType.StunCopy: return "Stun";
+                case PointType.ArmorBreakCopy: return "ArmorBreak";
+                case PointType.WindCopy: return "Wind";
+                case PointType.TimeCopy: return "Time";
+                case PointType.KingNormalCopy: return "King Normal";
+                case PointType.KingFireCopy: return "King Fire";
+                case PointType.KingIceCopy: return "King Ice";
+                case PointType.KingPoisonCopy: return "King Poison";
+                case PointType.KingThunderCopy: return "King Thunder";
+                case PointType.SelectTicket: return "다이스 선택권";
+                case PointType.RandomBasicCopy: return "무작위 일반 다이스";
+                case PointType.RandomRareCopy: return "무작위 레어 다이스";
+                case PointType.RandomKingCopy: return "무작위 레어 다이스";
+                case PointType.RandomRareKingCopy: return "무작위 레어 다이스";
                 case PointType.OpenEventCurrency: return "이벤트 재화";
                 case PointType.EventCurrency1: return "이벤트 재화 1";
                 case PointType.EventCurrency2: return "이벤트 재화 2";

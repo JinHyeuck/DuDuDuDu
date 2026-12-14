@@ -273,6 +273,15 @@ Unity 설치본의 Roslyn·BCL·엔진 DLL을 쓰고 `Library/ScriptAssemblies`�
 `StageGrowthFormulaTests.MonsterHpMatchesMonoFloatBehaviour`가 이 경계를 지키는 카나리아다 —
 5가 나오면 CoreCLR 의미론으로 돌고 있다는 뜻이다.
 
+**핀볼 시뮬은 float 를 쓰지 않는다 (2026-12).** 시드 표를 에디터(PC·Mono·x64)에서 굽고 기기(IL2CPP·ARM)에서
+재생하던 때, 같은 float 식이 기기에서 다른 비트를 내 카오스 시뮬이 다른 칸에 떨어졌다
+(`[Pinball] 재현 불일치! seed=… expected=2 actual=4`, 지급은 끝났는데 공이 안 나간다). 그래서
+`Assets/Pinball` 의 시뮬은 Q8.24 정수(`Fx`)로만 돈다 — 규칙은 셋이다.
+
+1. `// <deterministic>` … `// </deterministic>` 구간에는 float/double/Mathf/Math/Random 을 쓰지 않는다 (테스트가 소스를 훑어 막는다).
+2. 시뮬 규칙을 바꾸면 `PinballSimulator.Version` 을 올린다 — `LayoutHash()` 에 섞여 옛 시드 표가 stale 이 되고, Sim Lab 에서 재베이크한다.
+3. 테스트 판 좌표를 float 식(`a * b + c`)으로 만들지 않는다. `정수 / 100f` 한 번의 나눗셈만 쓴다 — 위 Mono/CoreCLR 차이가 골든 다이제스트를 갈랐다.
+
 이 종류는 **컴파일도 콘솔도 조용해서 눌러 보기 전에는 드러나지 않는다.**
 프리팹을 만지는 단계(추출·10단계·12단계)에서는 커밋 전에 돌린다.
 `verify_missing_scripts.py`는 `Library/PackageCache`가 있어야 한다(없으면 오탐 방지를 위해 중단).

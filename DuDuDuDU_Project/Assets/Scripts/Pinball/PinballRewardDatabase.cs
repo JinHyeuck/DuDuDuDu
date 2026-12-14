@@ -171,7 +171,7 @@ namespace OJ.Pinball
         /// 다섯 칸이 모두 20% 라서 발당 기댓값 = 0.2 × (10 + 15 + 15 + 15 + 10) = 13.0(5,000발에 6.5만 골드, 0.1원/골드 → 약 6,500원).
         /// 예전 5·10·500·10·5 는 발당 12.4 였다 — 칸 확률을 고르게 하면서 장부(약 6.2만)보다 약 4% 후해졌다.
         /// </summary>
-        public static readonly int[] GoldPerSlot = { 10, 15, 15, 15, 10 };
+        public static readonly int[] GoldPerSlot = { 0, 15, 0, 25, 0 }; // 2026-12-01: 칸마다 재화 1종, 칸 확률 차등 — 2번 칸 38% × 15 + 4번 칸 30% × 25 = 발당 13.2.
 
         /// <summary>
         /// 칸별 시너지 티켓. 칸 확률이 20% 라 정수 한 장이 두 칸에 <b>확정</b>으로 걸리면
@@ -179,8 +179,8 @@ namespace OJ.Pinball
         /// 0.2 × 2 × 0.30 = 0.12 (5,000발에 600장, 하루 2,016발이면 약 242장).
         /// 0 은 그 칸이 주지 않는다는 뜻이다.
         /// </summary>
-        public static readonly int[] SynergyTicketsPerSlot = { 0, 1, 0, 1, 0 };
-        public const int SynergyTicketChancePercent = 30;
+        public static readonly int[] SynergyTicketsPerSlot = { 1, 0, 0, 0, 0 }; // 1번 칸(12%)에 1장 확정 → 발당 0.12(장부 그대로). 칸 확률 위에 지급 확률을 또 걸지 않는다(2026-12-01 사용자).
+        public const int SynergyTicketChancePercent = 0; // 0 = 확정
 
         /// <summary>
         /// 칸별 고기. <b>장부 밖 값이다</b> — 고기는 가치 장부에 없고 고기 루프(정책 4장 r)가 따로 잡는다.
@@ -193,15 +193,15 @@ namespace OJ.Pinball
         /// 칸 확률의 합이 1 이니 발당 기댓값은 어느 칸에 얼마를 걸든 0.11 이다(예전엔 가운데 1% 칸이 11개를 몰아 줘서 같은 0.11 을 냈다).
         /// 고기 "잭팟"은 없다 — 한 번에 받는 고기는 늘 1개이고, 하루 변동은 2,016발에 걸친 이항 분포라 작다.
         /// </summary>
-        public static readonly int[] StaminaPerSlot = { 1, 1, 1, 1, 1 };
-        public const int StaminaChancePercent = 11;
+        public static readonly int[] StaminaPerSlot = { 0, 0, 1, 0, 0 }; // 3번 칸(11%)에 1개 확정 → 발당 0.11(r 0.31 그대로).
+        public const int StaminaChancePercent = 0; // 0 = 확정
 
         /// <summary>
         /// 칸별 열린 이벤트 재화. 장부 값 발당 0.09(5,000발에 450개, 20원 → 0.9만 원). 가장자리 1·5번 칸에 1개씩
         /// <b>22% 확률</b>로 준다 — 0.2 × 2 × 0.22 = 0.088. 지급 순간 그날 열린 이벤트의 재화로 풀린다(<c>EventCurrencyRules</c>).
         /// </summary>
-        public static readonly int[] EventCurrencyPerSlot = { 1, 0, 0, 0, 1 };
-        public const int EventCurrencyChancePercent = 22;
+        public static readonly int[] EventCurrencyPerSlot = { 0, 0, 0, 0, 1 }; // 5번 칸(9%)에 1개 확정 → 발당 0.09(장부 그대로).
+        public const int EventCurrencyChancePercent = 0; // 0 = 확정
 
         /// <summary>
         /// 중간 핀의 "몇 번 맞으면 보상이 나가는가". 공 1발당 적중 횟수를 시뮬로 쟀다
@@ -227,17 +227,20 @@ namespace OJ.Pinball
         public const int CopyPinRareKingPercent = 17;
         public const int CopyPinBasicPercent = 83;
         public const int GemTicketPinRequiredHits = 151;
-        public const int BonusPinRequiredHits = 309;
+        public const int BonusPinRequiredHits = 245; // 2026-12-01: 칸 확률 차등으로 상자 아래 칸(1·5번)이 드물어져 적중이 약 21% 줄었다 → 309 × 0.79
 
         /// <summary>
         /// 칸별 경품 — <b>가치 장부(2026-11)의 5,000발 값에서 거꾸로 잡았다.</b> 에셋과 폴백이 같은 표를 쓰도록 static 으로 뺐다.
         /// 판의 declaredProbability 는 다섯 칸 모두 0.2 다(2026-11 사용자 결정: 가운데 칸도 20%).
         ///
         /// 발당 기댓값 = 칸 확률 가중 평균:
-        ///   골드        13.0   (5,000발에 6.5만)      = 10·15·15·15·10 (보기 좋은 수 — 장부 6.2만보다 약 4% 후하다)
-        ///   시너지 티켓 0.12   (5,000발에 600)        = 2·4번 칸 1장 × 30% 확률
-        ///   고기        0.11   (고기 루프의 몫 — 위 StaminaPerSlot 주석)  = 모든 칸 1개 × 11% 확률
-        ///   이벤트 재화 0.088  (5,000발에 440)        = 1·5번 칸 1개 × 22% 확률 (지급 순간 열린 이벤트의 재화로 풀린다)
+        ///   칸 확률(판의 declaredProbability, 2026-12-01 차등): 12% / 38% / 11% / 30% / 9%
+        ///   골드        13.2   (5,000발에 6.6만)      = 2번 칸 15 × 38% + 4번 칸 25 × 30%
+        ///   시너지 티켓 0.12   (5,000발에 600)        = 1번 칸 1장 × 12%
+        ///   고기        0.11   (고기 루프의 몫 — 위 StaminaPerSlot 주석)  = 3번 칸 1개 × 11%
+        ///   이벤트 재화 0.09   (5,000발에 450)        = 5번 칸 1개 × 9% (지급 순간 열린 이벤트의 재화로 풀린다)
+        /// 칸마다 재화 한 종류, 칸 안의 보상은 확정이다 — "2중 확률"을 쓰지 않고 칸 확률을 차등으로 둬서 장부를 맞춘다(2026-12-01 사용자 결정).
+        /// 2026-12-01 사용자 결정으로 칸마다 재화 한 종류만 준다(예전엔 한 칸에 골드+고기+티켓이 섞였다).
         ///
         /// 확률 지급(<c>chancePercent</c>)을 쓰는 이유: 정수 1 을 확정으로 걸면 20% 칸에서 발당 0.2 라 장부의 2~4배가 된다.
         /// </summary>
@@ -246,20 +249,20 @@ namespace OJ.Pinball
             var result = new List<PinballSlotReward>(GoldPerSlot.Length);
             for (int i = 0; i < GoldPerSlot.Length; i++)
             {
-                var slot = new PinballSlotReward
-                {
-                    label = GoldPerSlot[i].ToString("N0") + " 골드" +
-                            (StaminaPerSlot[i] > 0 ? " + 고기 " + StaminaPerSlot[i] + " (" + StaminaChancePercent + "%)" : string.Empty) +
-                            (SynergyTicketsPerSlot[i] > 0 ? " + 시너지 티켓 " + SynergyTicketsPerSlot[i] + " (" + SynergyTicketChancePercent + "%)" : string.Empty) +
-                            (EventCurrencyPerSlot[i] > 0 ? " + 이벤트 재화 " + EventCurrencyPerSlot[i] + " (" + EventCurrencyChancePercent + "%)" : string.Empty),
-                };
-                slot.rewards.Add(new PinballReward(PointType.Gold, GoldPerSlot[i]));
+                // 2026-12-01 사용자 결정: 칸마다 재화 <b>한 종류</b>만. 기댓값은 예전 표와 같게 수량·확률을 옮겼다.
+                var slot = new PinballSlotReward();
+                if (GoldPerSlot[i] > 0)
+                    slot.rewards.Add(new PinballReward(PointType.Gold, GoldPerSlot[i]));
                 if (StaminaPerSlot[i] > 0)
                     slot.rewards.Add(new PinballReward(PointType.Stamina, StaminaPerSlot[i], StaminaChancePercent));
                 if (SynergyTicketsPerSlot[i] > 0)
                     slot.rewards.Add(new PinballReward(PointType.SynergyTicket, SynergyTicketsPerSlot[i], SynergyTicketChancePercent));
                 if (EventCurrencyPerSlot[i] > 0)
                     slot.rewards.Add(new PinballReward(PointType.OpenEventCurrency, EventCurrencyPerSlot[i], EventCurrencyChancePercent));
+                slot.label = GoldPerSlot[i] > 0 ? GoldPerSlot[i].ToString("N0") + " 골드"
+                    : StaminaPerSlot[i] > 0 ? "고기 " + StaminaPerSlot[i]
+                    : SynergyTicketsPerSlot[i] > 0 ? "시너지 티켓 " + SynergyTicketsPerSlot[i]
+                    : "이벤트 재화 " + EventCurrencyPerSlot[i];
                 result.Add(slot);
             }
 
@@ -281,7 +284,7 @@ namespace OJ.Pinball
             //   5,000발에 170번 완주 → 레어·킹 29.0장(3,500원) + 기본 141.5장(700원) ≈ 20.1만 원.
             var copyPin = new PinballSpecialReward
             {
-                tag = 1, label = "카피핀", requiredHits = CopyPinRequiredHits, pickOneAtRandom = true,
+                tag = 1, label = "다이스 핀", requiredHits = CopyPinRequiredHits, pickOneAtRandom = true,
             };
             copyPin.rewards.Add(new PinballReward(PointType.RandomRareKingCopy, 1, CopyPinRareKingPercent));
             copyPin.rewards.Add(new PinballReward(PointType.RandomBasicCopy, 1, CopyPinBasicPercent));

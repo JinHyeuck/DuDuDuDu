@@ -44,7 +44,7 @@ namespace OJ.UI
         /// </summary>
         public static void Fly(Vector2 fromScreen, Sprite icon, RectTransform target, int amount,
             string label = null, TMP_Text fontSource = null, Color? labelColor = null, Action<int> onArrive = null,
-            float iconScale = 1f)
+            float iconScale = 1f, float delay = 0f)
         {
             if (target == null || amount <= 0)
             {
@@ -54,8 +54,17 @@ namespace OJ.UI
             }
 
             EnsureLayer().Launch(fromScreen, icon, target, amount, CountFor(amount), label, fontSource,
-                labelColor ?? Color.white, onArrive, iconScale);
+                labelColor ?? Color.white, onArrive, iconScale, Mathf.Max(0f, delay));
         }
+
+        /// <summary>
+        /// 연출이 그려지는 Overlay 캔버스의 루트. 목적지가 가려졌을 때 대신 세우는 입구(<c>RewardHomeFly</c>)가 여기 붙는다 —
+        /// 날아가는 아이콘과 같은 캔버스라 그 위·아래가 어긋나지 않는다.
+        /// </summary>
+        public static RectTransform OverlayRoot => EnsureLayer().transform as RectTransform;
+
+        /// <summary>Overlay 캔버스의 배율(캔버스 단위 1 = 화면 픽셀 몇 개).</summary>
+        public static float OverlayScale => EnsureLayer().Scale;
 
         /// <summary>한 번 튕긴다(크기가 잠깐 커졌다 돌아온다). 아이콘이 닿을 때마다 목표에 건다.</summary>
         public static void Punch(RectTransform target)
@@ -180,8 +189,10 @@ namespace OJ.UI
             canvas = owner;
         }
 
+        public float Scale => canvas != null ? canvas.scaleFactor : 1f;
+
         public void Launch(Vector2 from, Sprite icon, RectTransform target, int amount, int count, string label,
-            TMP_Text fontSource, Color labelColor, Action<int> onArrive, float iconScale)
+            TMP_Text fontSource, Color labelColor, Action<int> onArrive, float iconScale, float delay)
         {
             var batch = new Batch
             {
@@ -213,7 +224,7 @@ namespace OJ.UI
                     Batch = batch,
                     Start = from,
                     Burst = from + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius,
-                    Delay = i * StaggerStep,
+                    Delay = delay + i * StaggerStep,
                     FlyTime = UnityEngine.Random.Range(0.45f, 0.65f),
                     Arc = UnityEngine.Random.Range(-90f, 90f) * scale,
                 });

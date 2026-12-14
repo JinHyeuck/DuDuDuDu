@@ -13,6 +13,31 @@ MonoBehaviour:
   m_Name: DiceUnlockDatabase
   m_EditorClassIdentifier: OJ.Game::OJ.Dice.DiceUnlockDatabase
   definitions:
+  - diceType: 100
+    price: 1
+    starRequirement: 0
+    stageRequirement: 0
+    towerFloor: 0
+  - diceType: 101
+    price: 1
+    starRequirement: 0
+    stageRequirement: 0
+    towerFloor: 0
+  - diceType: 102
+    price: 1
+    starRequirement: 0
+    stageRequirement: 0
+    towerFloor: 0
+  - diceType: 103
+    price: 1
+    starRequirement: 0
+    stageRequirement: 0
+    towerFloor: 0
+  - diceType: 104
+    price: 1
+    starRequirement: 0
+    stageRequirement: 0
+    towerFloor: 0
   - diceType: 201
     price: 1
     starRequirement: 0

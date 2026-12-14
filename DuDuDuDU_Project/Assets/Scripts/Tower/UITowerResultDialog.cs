@@ -256,7 +256,7 @@ namespace OJ.Tower
             if (bestType == DiceType.Max || best < 0.3f)
                 return normal;
 
-            return "킹 다이스가 전체 피해의 " + Mathf.RoundToInt(best * 100f) + "% 를 담당했어요!";
+            return "레어 다이스가 전체 피해의 " + Mathf.RoundToInt(best * 100f) + "% 를 담당했어요!";
         }
 
         private void RefreshContribution()
@@ -562,7 +562,7 @@ namespace OJ.Tower
             if (TowerFormula.IsBandLastFloor(nextFloor))
             {
                 sb.Append(" · 다이아 ").Append(TowerFormula.BandRewardDia(nextFloor));
-                sb.Append(" · 킹 카피 ").Append(TowerFormula.BandRewardMaterial(nextFloor));
+                sb.Append(" · 레어 다이스 ").Append(TowerFormula.BandRewardMaterial(nextFloor));
             }
 
             DiceType unlock = DiceUnlockDatabaseProvider.Database.GetUnlockAtFloor(nextFloor);
@@ -583,12 +583,12 @@ namespace OJ.Tower
                 case PointType.RareStone: return "레어석";
                 case PointType.NormalGemTicket: return "일반 보석 상자 열쇠";
                 case PointType.PremiumGemTicket: return "최고급 보석 상자 열쇠";
-                case PointType.KingNormalCopy: return "King Normal 카피";
-                case PointType.KingFireCopy: return "King Fire 카피";
-                case PointType.KingIceCopy: return "King Ice 카피";
-                case PointType.KingPoisonCopy: return "King Poison 카피";
-                case PointType.KingThunderCopy: return "King Thunder 카피";
-                case PointType.RandomKingCopy: return "랜덤 킹 카피";
+                case PointType.KingNormalCopy: return "King Normal";
+                case PointType.KingFireCopy: return "King Fire";
+                case PointType.KingIceCopy: return "King Ice";
+                case PointType.KingPoisonCopy: return "King Poison";
+                case PointType.KingThunderCopy: return "King Thunder";
+                case PointType.RandomKingCopy: return "무작위 레어 다이스";
 
                 // 강화석 줄이 여기 있었다. 그 재화는 PointType 이 아니라
                 // BattlePointType 으로 갔다 — 결과창은 영구 재화만 그리므로

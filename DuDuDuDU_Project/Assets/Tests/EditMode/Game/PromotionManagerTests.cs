@@ -182,6 +182,20 @@ namespace OJ.Game.Tests
         }
 
         [Test]
+        public void 승급_완료는_로비_알림용으로_한_번만_꺼내진다()
+        {
+            Assert.IsFalse(manager.HasPendingPromotion);
+
+            PromoteToTierOne(DiceType.Tornado);
+
+            Assert.IsTrue(manager.HasPendingPromotion);
+            Assert.IsTrue(manager.TakePendingPromotion(out DiceType dice, out int tier));
+            Assert.AreEqual(DiceType.Tornado, dice);
+            Assert.AreEqual(1, tier);
+            Assert.IsFalse(manager.TakePendingPromotion(out _, out _));
+        }
+
+        [Test]
         public void 배정되지_않은_미션만_채우면_승급하지_않는다()
         {
             levels.SetLevel(DiceType.Tornado, 5, false);

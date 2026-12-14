@@ -27,42 +27,32 @@ namespace OJ.Dice
     /// 원하는 상위 다이스 하나를 얻으려고 서로 다른 두 계통을 동시에 키워야 했고,
     /// 그것이 게임을 시작하기 전에 넘어야 하는 허들이 됐다.
     ///
-    /// 이제는 <b>한 줄기다.</b> 기본 다이스를 3성까지 머지하면 그 다이스 하나만으로
-    /// 재화를 내고 다음 단계로 올라간다. 재료 조합이 없으므로 배선도 1:1 이다.
+    /// <b>두 갈래다(2026-11-30, 레어·킹 동일 위상).</b> 기본 다이스를 3성까지 머지하면 마석을 내고
+    /// 같은 계열의 <b>레어와 킹 중 하나를 골라</b> 진화한다. 레어가 킹의 재료이던 3단 사슬은 없앴다 —
+    /// 레어와 킹은 한 기본 다이스에서 갈라지는 같은 급의 두 선택지다.
     ///
     /// <code>
-    ///   Normal  → Tornado    → KingNormal
-    ///   Fire    → ArmorBreak → KingFire
-    ///   Ice     → Wind       → KingIce
-    ///   Thunder → Time       → KingThunder
-    ///   Poison  → Stun       → KingPoison
+    ///   Normal  → Tornado    | KingNormal
+    ///   Fire    → ArmorBreak | KingFire
+    ///   Ice     → Wind       | KingIce
+    ///   Thunder → Time       | KingThunder
+    ///   Poison  → Stun       | KingPoison
     /// </code>
     ///
-    /// <b>이 배선은 새로 지어낸 것이 아니다.</b> 킹 5종의 옛 조합식이 이미
-    /// "기본 4성 + 대응 특수 1개" 였고, 그 짝이 곧 위 표다. 즉 킹으로 가는 길은
-    /// 한 글자도 바뀌지 않았고, 사라진 것은 특수 다이스를 <b>만드는</b> 쪽의
-    /// 2종 조합뿐이다. 덕분에 원소도 계통마다 하나로 떨어진다 —
+    /// 계열 짝은 옛 사슬 그대로라 원소도 계통마다 하나로 떨어진다 —
     /// <see cref="DiceMetaDataProvider.GetBaseElementType"/> 참조.
     /// </summary>
     public static class DiceEvolution
     {
         /// <summary>
-        /// 진화(상위 단계로) 비용. 재화는 <see cref="BattlePointType.EnhanceStone"/> 하나다.
-        ///
-        /// <b>비용 네 개는 전부 여기 있다.</b> 흩뿌려 두면 수급이 바뀔 때 한쪽만 고치게 된다.
-        /// 지금 수급은 웨이브 클리어당 +1(<c>GameManager.HandleWaveCompleted</c>)이고
-        /// 스테이지가 15웨이브라 한 판 예산이 15 안팎이다. 같은 재화를 속성강화
-        /// (<c>ElementUpgradeRules</c>, 25 에서 시작해 한 번에 5 씩 오른다)가 함께 쓴다.
-        /// 즉 <b>지금 값은 수급 대비 비싸다</b> — 현상금 시스템이 들어와 수급이 늘면
-        /// 이 네 상수만 만지면 된다.
+        /// 진화 비용(마석, <see cref="BattlePointType.EnhanceStone"/>). <b>레어든 킹이든 같다</b> — 같은 위상이다
+        /// (사용자 지시 2026-11-30, 30개). 레어 20 / 레어→킹 40 으로 차등하던 옛 값은 폐기.
+        /// 같은 재화를 속성강화(<c>ElementUpgradeRules</c>)가 함께 쓴다. 비용 상수는 전부 여기 있다.
         /// </summary>
-        public const int BaseEvolveCost = 20;
+        public const int EvolveCost = 30;
 
         /// <summary>기본 다이스를 같은 성급의 다른 기본 다이스로 바꾼다.</summary>
         public const int BaseExchangeCost = 5;
-
-        /// <summary>특수 다이스를 대응하는 킹으로 올린다.</summary>
-        public const int SpecialEvolveCost = 40;
 
         /// <summary>특수 다이스를 다른 특수 다이스로 바꾼다.</summary>
         public const int SpecialExchangeCost = 10;
@@ -105,48 +95,34 @@ namespace OJ.Dice
         };
 
         /// <summary>
-        /// 진화 배선. 위 세 배열과 <b>순서로 짝지어져 있다</b> — 배열 하나만 고치면 어긋난다.
-        /// 그래서 순서에 기대지 않고 표를 따로 적는다.
+        /// 진화 배선: 기본 → (레어, 킹). 위 배열과 <b>순서로 짝짓지 않고</b> 표를 따로 적는다 — 배열 하나만 고치면 어긋난다.
         /// </summary>
-        private static readonly Dictionary<DiceType, DiceType> evolveMap = new Dictionary<DiceType, DiceType>
-        {
-            { DiceType.Normal, DiceType.Tornado },
-            { DiceType.Fire, DiceType.ArmorBreak },
-            { DiceType.Ice, DiceType.Wind },
-            { DiceType.Thunder, DiceType.Time },
-            { DiceType.Poison, DiceType.Stun },
-
-            { DiceType.Tornado, DiceType.KingNormal },
-            { DiceType.ArmorBreak, DiceType.KingFire },
-            { DiceType.Wind, DiceType.KingIce },
-            { DiceType.Time, DiceType.KingThunder },
-            { DiceType.Stun, DiceType.KingPoison },
-        };
+        private static readonly Dictionary<DiceType, (DiceType rare, DiceType king)> evolveMap =
+            new Dictionary<DiceType, (DiceType rare, DiceType king)>
+            {
+                { DiceType.Normal, (DiceType.Tornado, DiceType.KingNormal) },
+                { DiceType.Fire, (DiceType.ArmorBreak, DiceType.KingFire) },
+                { DiceType.Ice, (DiceType.Wind, DiceType.KingIce) },
+                { DiceType.Thunder, (DiceType.Time, DiceType.KingThunder) },
+                { DiceType.Poison, (DiceType.Stun, DiceType.KingPoison) },
+            };
 
         public static IReadOnlyList<DiceType> BaseTypes => baseTypes;
         public static IReadOnlyList<DiceType> SpecialTypes => specialTypes;
         public static IReadOnlyList<DiceType> KingTypes => kingTypes;
 
         /// <summary>
-        /// 이 다이스를 <b>처음부터 보유</b>하는가. 기본 5종과 특수(레어) 5종이 그렇고,
-        /// 킹 5종만 해금 대상이다.
-        ///
-        /// <b>특수 5종을 처음부터 주는 이유(2026-10-14).</b> 레어는 <b>판 안에서</b> 만드는
-        /// 것이다 — 기본 다이스를 4성까지 머지하고 강화석 10개를 내면 짝이 되는 레어로
-        /// 진화한다. 그런데 진화는 <c>대상의 보유</c>를 보므로(<see cref="CanEvolve"/>),
-        /// 보유가 잠겨 있으면 <b>그 판에서 고를 수 있는 레어가 한 종류뿐</b>이 된다
-        /// (튜토리얼이 주는 타임). 그러면 "이 스테이지는 물량이니 방깎 대신 불을 남기자"
-        /// 같은 판단이 성립하지 않는다 — 고를 것이 없으면 전략이 아니라 대본이다.
-        ///
-        /// 그래서 레어는 <b>전술</b>(판마다 다시 고른다), 킹은 <b>성장</b>(계정에 쌓인다)으로
-        /// 역할을 갈랐다. 이 판단 때문에 <c>DiceUnlockDatabase</c> 에서 특수 5종이 빠졌다.
+        /// 이 다이스를 <b>처음부터 보유</b>하는가. <b>기본 5종뿐이다</b>(2026-11-30).
+        /// 레어 5종과 킹 5종은 같은 위상이라 둘 다 해금 대상이다 — 자기 카피 1장으로 사거나
+        /// 컨텐츠 보상으로 연다(<c>DiceUnlockDatabase</c>). 타임은 튜토리얼이 준다.
+        /// 옛 판단("레어는 판마다 고르는 전술이라 처음부터 준다, 킹은 성장")은 폐기됐다.
         ///
         /// <b>규칙이지 세이브가 아니다.</b> 보유 목록에 적지 않는다 — 적으면 정본이 둘이
         /// 되고, 옛 세이브와 새 세이브가 다른 답을 낸다.
         /// </summary>
         public static bool IsOwnedFromStart(DiceType diceType)
         {
-            return diceType != DiceType.Max && GetTier(diceType) != DiceTier.King;
+            return diceType != DiceType.Max && GetTier(diceType) == DiceTier.Base;
         }
 
         public static DiceTier GetTier(DiceType diceType)
@@ -163,59 +139,73 @@ namespace OJ.Dice
         }
 
         /// <summary>
-        /// 이 다이스가 지금 진화할 수 있는가. 성급 조건까지 본다.
-        /// 킹은 최종 단계라 언제나 false 다.
+        /// 이 다이스가 진화할 수 있는가 — 기본 다이스이고, 3성이고, 갈 수 있는 쪽(레어·킹)이 <b>하나라도</b> 보유돼 있다.
+        /// <paramref name="isOwned"/> 가 null 이면 보유는 보지 않는다.
         /// </summary>
-        public static bool CanEvolve(DiceType diceType, int star)
+        public static bool CanEvolve(DiceType diceType, int star, Func<DiceType, bool> isOwned = null)
         {
-            return CanEvolve(diceType, star, null);
+            if (!evolveMap.TryGetValue(diceType, out var targets) || star < EvolveRequiredStar)
+                return false;
+
+            return isOwned == null || isOwned(targets.rare) || isOwned(targets.king);
+        }
+
+        /// <summary>그 대상으로 진화할 수 있는가 — <see cref="CanEvolve"/> 에 더해, 대상이 이 다이스의 갈래이고 보유돼 있다.</summary>
+        public static bool CanEvolveTo(DiceType diceType, int star, DiceType target, Func<DiceType, bool> isOwned = null)
+        {
+            if (!evolveMap.TryGetValue(diceType, out var targets) || star < EvolveRequiredStar)
+                return false;
+
+            if (target != targets.rare && target != targets.king)
+                return false;
+
+            return isOwned == null || isOwned(target);
+        }
+
+        /// <summary>이 기본 다이스가 갈 수 있는 두 갈래. 기본 다이스가 아니면 false.</summary>
+        public static bool TryGetEvolveTargets(DiceType diceType, out DiceType rare, out DiceType king)
+        {
+            if (evolveMap.TryGetValue(diceType, out var targets))
+            {
+                rare = targets.rare;
+                king = targets.king;
+                return true;
+            }
+
+            rare = DiceType.Max;
+            king = DiceType.Max;
+            return false;
+        }
+
+        /// <summary>이 다이스에 진화 갈래가 있는가(기본 다이스인가).</summary>
+        public static bool HasEvolvePath(DiceType diceType)
+        {
+            return evolveMap.ContainsKey(diceType);
         }
 
         /// <summary>
-        /// 보유 판정까지 보는 형태. <b>보는 것은 <i>대상</i>의 보유다</b> —
-        /// <c>Normal → Tornado</c> 는 Tornado 를 갖고 있어야 열린다. 자기 자신이 아니다.
-        ///
-        /// <b>판정을 인자로 받는 이유.</b> 이 클래스는 <c>UnityEngine.Random</c> 조차
-        /// 호출부에서 받는다(<see cref="TryGetExchangeCandidates"/> 주석) — 엔진과 싱글톤에
-        /// 묶이면 테스트에서 두드릴 수 없기 때문이다. 보유 판정도 정확히 같은 성질이라
-        /// 여기서 <c>DiceOwnershipManager.Instance</c> 를 부르지 않는다.
-        ///
-        /// <paramref name="isOwned"/> 가 null 이면 보유를 보지 않는다. 로비의 진화 경로 표시는
-        /// 보유와 무관하게 "무엇이 되는지" 를 그려야 해서 그 형태가 계속 필요하다.
+        /// 레어·킹이 어느 기본 다이스에서 갈라져 나왔는가. 기본 다이스면 자기 자신, 그 밖이면 false.
+        /// 튜토리얼·안내 문구가 "어디서 진화하는가" 를 말할 때 쓴다.
         /// </summary>
-        public static bool CanEvolve(DiceType diceType, int star, Func<DiceType, bool> isOwned)
+        public static bool TryGetEvolveSource(DiceType diceType, out DiceType source)
         {
-            if (!evolveMap.TryGetValue(diceType, out DiceType target))
-                return false;
+            foreach (var pair in evolveMap)
+            {
+                if (pair.Key == diceType || pair.Value.rare == diceType || pair.Value.king == diceType)
+                {
+                    source = pair.Key;
+                    return true;
+                }
+            }
 
-            if (GetTier(diceType) == DiceTier.Base && star < EvolveRequiredStar)
-                return false;
-
-            if (isOwned != null && !isOwned(target))
-                return false;
-
-            return true;
+            source = DiceType.Max;
+            return false;
         }
 
-        public static bool TryGetEvolveTarget(DiceType diceType, out DiceType target)
-        {
-            return evolveMap.TryGetValue(diceType, out target);
-        }
-
-        /// <summary>
-        /// 진화 비용. 진화할 수 없는 다이스면 0 — 호출부는 <see cref="CanEvolve"/> 로 먼저 거른다.
-        /// </summary>
+        /// <summary>진화 비용. 기본 다이스면 <see cref="EvolveCost"/>(레어·킹 같은 값), 아니면 0(진화가 없다).</summary>
         public static int GetEvolveCost(DiceType diceType)
         {
-            switch (GetTier(diceType))
-            {
-                case DiceTier.Base:
-                    return BaseEvolveCost;
-                case DiceTier.Special:
-                    return SpecialEvolveCost;
-                default:
-                    return 0;
-            }
+            return evolveMap.ContainsKey(diceType) ? EvolveCost : 0;
         }
 
         /// <summary>

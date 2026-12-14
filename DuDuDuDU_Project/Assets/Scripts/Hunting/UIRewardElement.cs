@@ -61,6 +61,9 @@ namespace OJ.Hunting
         private int pendingAmount;
         private string pendingFormat;
 
+        /// <summary>아이콘 자리. 창이 닫힐 때 받은 것이 여기서 출발해 쓰는 곳으로 날아간다(<c>RewardHomeFly</c>).</summary>
+        public RectTransform IconRect => iconImage != null ? iconImage.rectTransform : transform as RectTransform;
+
         public void Construct(Image icon, TMP_Text amount)
         {
             iconImage = icon;

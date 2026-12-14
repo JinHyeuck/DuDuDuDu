@@ -18,11 +18,15 @@ namespace OJ.Core
         /// <summary>새 밸런스가 켜졌는가. <c>GameManager.InitializeStage</c> 가 판마다 정한다.</summary>
         public static bool Active { get; set; }
 
-        /// <summary>레어 다이스 데미지 배수(켜졌을 때).</summary>
-        public const float RareMultiplier = 3f;
+        /// <summary>
+        /// 레어·킹 다이스 데미지 배수(켜졌을 때). <b>둘이 같다</b>(2026-11-30, 같은 위상).
+        /// 옛 값 레어 3 · 킹 2.55(×킹 배수 1.6)의 실효 평균을 새 기본 공격력(레어 옛 값 ×1.7)으로 나눈 값이다:
+        /// (3 + 2.55×1.6×1.5) / 2 / 1.7 ≈ 2.68.
+        /// </summary>
+        public const float RareMultiplier = 2.68f;
 
-        /// <summary>킹 다이스 데미지 배수(켜졌을 때). 킹의 기존 <see cref="DamageFormula.KingDiceDamageMultiplier"/> 에 더해 곱해진다.</summary>
-        public const float KingMultiplier = 2.55f;
+        /// <summary>킹 다이스 데미지 배수(켜졌을 때). 레어와 같다 — <see cref="RareMultiplier"/>.</summary>
+        public const float KingMultiplier = RareMultiplier;
 
         /// <summary>
         /// 다이스 쿨타임 배수(켜졌을 때). 웨이브당 소환이 2회뿐인 경제에서 1웨이브에 다이스 둘로도 버겁지 않게 쏘는 속도를 올린다

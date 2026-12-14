@@ -663,13 +663,14 @@ namespace OJ.Pinball
                 Sprite icon = PointRewardUtility.GetPointIcon(pinRewards[0].pointType);
                 if (icon != null)
                 {
-                    float iconSize = Mathf.Clamp(radius * 1.1f, 40f, 72f);
+                    float iconSize = Mathf.Clamp(radius * 1.8f, 64f, 116f); // 2026-12-01 사용자: 보상 아이콘이 너무 작다 — 핀보다 크게.
                     RectTransform iconRect = NewChild("Icon", holder);
                     var image = iconRect.gameObject.AddComponent<Image>();
                     image.sprite = icon;
+                    RandomDiceIconCycle.Attach(image, pinRewards[0].pointType); // 랜덤 카피는 후보 다이스를 0.7초마다 바꿔 보인다.
                     image.raycastTarget = false;
                     image.preserveAspect = true;
-                    iconRect.sizeDelta = new Vector2(iconSize, iconSize);
+                    iconRect.sizeDelta = new Vector2(iconSize, iconSize) * OJ.UI.SpriteVisibleScale.Of(image.sprite); // 투명 여백이 큰 그림도 같은 크기로 보이게.
                     iconRect.anchoredPosition = Vector2.zero;
                 }
                 else
@@ -707,6 +708,18 @@ namespace OJ.Pinball
 
             labels.Add(gauge);
 
+            // 핀을 누르면 무엇을 몇 번에 주는지, 공 1발이 맞을 확률을 창으로 보여 준다(2026-12-01 사용자 요청 — 본판과 같게).
+            RectTransform tap = NewChild("Tap", holder);
+            tap.sizeDelta = new Vector2(radius * 2.6f, radius * 2.6f);
+            tap.anchoredPosition = Vector2.zero;
+            var tapImage = tap.gameObject.AddComponent<Image>();
+            tapImage.color = new Color(1f, 1f, 1f, 0f);
+            tapImage.raycastTarget = true;
+            var tapButton = tap.gameObject.AddComponent<Button>();
+            tapButton.transition = Selectable.Transition.None;
+            int tapTag = tag;
+            tapButton.onClick.AddListener(() => ShowPinInfo(tapTag));
+
             Transform fillTransform = pegRect != null ? pegRect.Find("Fill") : null;
             var fill = fillTransform != null ? fillTransform.GetComponent<Image>() : null;
             if (fill != null)
@@ -720,6 +733,56 @@ namespace OJ.Pinball
 
                 fills.Add(fill);
             }
+        }
+
+        /// <summary>보상 핀 안내 창. 보상(이번 라운드에 뽑힌 것, 배율 반영) · 필요 적중 · 공 1발이 맞을 확률.</summary>
+        private void ShowPinInfo(int tag)
+        {
+            BonusDiceManager manager = Manager;
+            BonusPinReward pin = manager != null ? FindPin(manager, tag) : null;
+            UIPinballInfoPopup popup = OJ.DI.GameContainer.UI?.Get<UIPinballInfoPopup>();
+            if (pin == null || popup == null)
+                return;
+
+            string header = "공 1발이 이 핀에 맞을 확률 <color=#FFE27A>" + FormatPercent(PinHitChance(tag)) + "</color>\n"
+                + pin.requiredHits + "번 맞히면 보상  (지금 " + Mathf.Min(Shown(tag), pin.requiredHits) + " / " + pin.requiredHits + ")";
+
+            var rows = new List<UIPinballInfoPopup.Row>();
+            IReadOnlyList<PinballReward> rewards = manager.GetPinRewards(tag);
+            int multiplier = Mathf.Max(1, manager.RewardMultiplier);
+            for (int i = 0; rewards != null && i < rewards.Count && rows.Count < UIPinballInfoPopup.MaxRows; i++)
+            {
+                PinballReward reward = rewards[i];
+                rows.Add(new UIPinballInfoPopup.Row(new[] { reward.pointType },
+                    PointRewardUtility.GetPointName(reward.pointType) + "  x" + (reward.amount * multiplier).ToString("N0"),
+                    reward.IsGuaranteed ? "확정" : reward.chancePercent + "%"));
+            }
+
+            popup.Open("보상 핀", header, rows);
+        }
+
+        /// <summary>공 1발이 그 핀을 한 번이라도 맞힐 확률. 보상판 궤적 표에서 계산한다.</summary>
+        private float PinHitChance(int tag)
+        {
+            PinballBoard board = boardView != null ? boardView.board : null;
+            if (seedTable == null || board == null || seedTable.pools == null)
+                return 0f;
+
+            int bit = board.SpecialTags().IndexOf(tag);
+            if (bit < 0)
+                return 0f;
+
+            var masks = new List<int[]>(seedTable.pools.Length);
+            for (int i = 0; i < seedTable.pools.Length; i++)
+                masks.Add(seedTable.pools[i] != null ? seedTable.pools[i].hitMask : null);
+
+            return PinballRules.AnyHitChance(board.declaredProbability, masks, bit);
+        }
+
+        private static string FormatPercent(float chance01)
+        {
+            float percent = chance01 * 100f;
+            return percent > 0f && percent < 1f ? percent.ToString("0.0") + "%" : Mathf.RoundToInt(percent) + "%";
         }
 
         private void RefreshPinLabels()

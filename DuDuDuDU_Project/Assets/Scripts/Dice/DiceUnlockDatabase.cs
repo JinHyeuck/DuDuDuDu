@@ -248,9 +248,9 @@ namespace OJ.Dice
                 }
             }
 
-            // 킹 5종이 빠짐없이 있어야 한다. 빠진 다이스는 영영 못 얻는다 —
+            // 레어 5종과 킹 5종이 빠짐없이 있어야 한다(같은 위상, 둘 다 해금 대상). 빠진 다이스는 영영 못 얻는다 —
             // 가격도 보상처도 없는 상태가 되기 때문이다.
-            // (특수 5종은 처음부터 보유라 여기서 요구하지 않는다.)
+            AppendMissing(problems, seenDice, DiceEvolution.SpecialTypes);
             AppendMissing(problems, seenDice, DiceEvolution.KingTypes);
 
             return problems;
@@ -270,11 +270,9 @@ namespace OJ.Dice
         /// <summary>
         /// 코드가 아는 기본 표. 에셋이 비었을 때 한 번 찍히고, 그 뒤로는 에셋이 정본이다.
         ///
-        /// <b>킹 5종만 있다(2026-10-14).</b> 특수(레어) 5종이 여기 있었는데, 그것들은
-        /// <b>판 안에서 만드는 전술 선택</b>이 되었으므로 처음부터 보유로 바꿨다 —
-        /// 근거는 <c>DiceEvolution.IsOwnedFromStart</c> 에 적어 두었다. 그래서 별 15/36,
-        /// 스테이지 8/22, 튜토리얼에 걸려 있던 네 자리가 비었고, <b>그 자리를 다시 채우지
-        /// 않았다</b>. 거기 킹을 옮겨 붙이면 탑의 해금 사다리와 정본이 겹친다.
+        /// <b>레어 5종과 킹 5종이 있다(2026-11-30, 같은 위상).</b> 한때 레어는 "판 안에서 고르는 전술"이라
+        /// 처음부터 보유였는데 폐기됐다. 레어는 <b>자기 카피 1장</b>으로만 연다(컨텐츠 보상처 없음 —
+        /// 핀볼의 랜덤 레어·킹 카피로 자연히 열린다). 타임만 튜토리얼이 준다(<c>TutorialDirector.GrantEvolveGift</c>).
         ///
         /// <b>가격은 전부 1장이다(2026-11, 카피 개편).</b> 가격의 재화는 그 킹의 <b>자기 카피</b>
         /// (<c>PointManager.ToScrollType</c>)라, 카피 1장으로 해금하고 이미 가진 것을 컨텐츠가 다시 주면
@@ -288,13 +286,19 @@ namespace OJ.Dice
         /// <b>요구 별은 3의 배수여야 한다.</b> 별 보상이 3별 간격으로만 존재하기 때문이고,
         /// 어긋나면 그 다이스는 그 경로로 영영 안 열린다. <see cref="Validate"/> 가 잡는다.
         ///
-        /// <b>스테이지 3 은 KingThunder 다</b>(2026-10-20 개정, 전엔 14). 진화 재료가 Time 인데 그 Time 은 이제
-        /// 처음부터 보유라, "3성 썬더 → 타임 → 킹썬더" 가 첫 판부터 열려 있는 길이 된다.
+        /// <b>스테이지 3 은 KingThunder 다</b>(2026-10-20 개정, 전엔 14). 3성 썬더에서 바로 킹썬더로 진화할 수 있어
+        /// 4스테이지 유도(<c>KingThunderGuide</c>)가 그 길을 밟게 한다.
         /// </summary>
         public static List<DiceUnlockDefinition> BuildDefaults()
         {
             return new List<DiceUnlockDefinition>
             {
+                Make(DiceType.Tornado, price: 1),
+                Make(DiceType.Stun, price: 1),
+                Make(DiceType.ArmorBreak, price: 1),
+                Make(DiceType.Wind, price: 1),
+                Make(DiceType.Time, price: 1),
+
                 Make(DiceType.KingFire, price: 1, floor: 30),
                 Make(DiceType.KingIce, price: 1, floor: 100),
                 Make(DiceType.KingThunder, price: 1, stage: 3),

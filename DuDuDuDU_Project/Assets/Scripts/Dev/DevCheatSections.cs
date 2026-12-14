@@ -653,6 +653,32 @@ namespace OJ.Dev
                 SceneFlowManager.LoadLobby();
             });
 
+            DevCheatUI.CreateSectionTitle(root, "프레임 표시");
+            DevCheatUI.CreateHelpText(root,
+                "FPS · 프레임 시간 · 느린 프레임 수 · GC. 100ms 넘는 프레임은 logcat 에 [Dev][Frame] 으로 남는다. " +
+                "표시 상자를 누르면 위/아래로 옮겨 간다. 에디터는 F12.");
+            RectTransform fpsRow = DevCheatUI.CreateRow(root);
+            DevCheatUI.CreateToggleButton(
+                "Fps", fpsRow,
+                DevFpsOverlay.Visible ? "FPS 표시 : 켬" : "FPS 표시 : 끔",
+                DevFpsOverlay.Visible,
+                () =>
+                {
+                    DevFpsOverlay.Visible = !DevFpsOverlay.Visible;
+                    panel.Rebuild();
+                });
+            DevCheatUI.CreateButton("FpsReset", fpsRow, "통계 비우기", DevCheatUI.ButtonColor,
+                DevFpsOverlay.ResetStats);
+
+            DevCheatUI.CreateSectionTitle(root, "프레임 제한");
+            DevCheatUI.CreateHelpText(root,
+                "현재 target " + Application.targetFrameRate + " / vsync " + QualitySettings.vSyncCount +
+                ". 고르면 vsync 를 끄고 target 을 건다. 저장하지 않아서 앱을 다시 켜면 원래대로다.");
+            RectTransform capRow = DevCheatUI.CreateRow(root);
+            BuildFrameCapButton(panel, capRow, "30", 30);
+            BuildFrameCapButton(panel, capRow, "60", 60);
+            BuildFrameCapButton(panel, capRow, "제한 안함", DevFpsOverlay.UnlimitedTarget);
+
             DevCheatUI.CreateSectionTitle(root, "세이브");
             DevCheatUI.CreateButton("Save", root, "즉시 저장", DevCheatUI.ButtonColor,
                 () => GameContainer.SaveService?.SaveAll());
@@ -662,6 +688,17 @@ namespace OJ.Dev
                 "(에디터: 타이틀부터 다시 플레이, 기기: 앱 종료 후 다시 켤 것).");
             DevCheatUI.CreateButton("WipeSave", root, "세이브 전부 지우기", DevCheatUI.DangerColor,
                 () => SaveResetCheat.WipeAll());
+        }
+
+        private static void BuildFrameCapButton(DevCheatPanel panel, Transform row, string label, int target)
+        {
+            DevCheatUI.CreateToggleButton(
+                "Cap" + target, row, label, Application.targetFrameRate == target,
+                () =>
+                {
+                    DevFpsOverlay.SetFrameCap(target);
+                    panel.Rebuild();
+                });
         }
 
         // ── 공통 ───────────────────────────────────────────────────────

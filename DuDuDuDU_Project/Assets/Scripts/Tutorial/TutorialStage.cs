@@ -75,9 +75,9 @@ namespace OJ.Tutorial
         public const int GiftStar = OJ.Dice.DiceEvolution.EvolveRequiredStar;
 
         /// <summary>
-        /// 진화로 만들어 보이는 다이스. <b>처음부터 보유하는 특수 5종 중 하나여야 한다</b>
-        /// (<c>DiceEvolution.IsOwnedFromStart</c>) — <c>MergeSystem.TryEvolve</c> 가 대상
-        /// 보유를 보고, 거짓이면 진화 버튼이 조용히 아무 일도 하지 않는다. 테스트가 지킨다.
+        /// 진화로 만들어 보이는 다이스이자 튜토리얼 보상. <see cref="GiftDice"/> 의 <b>레어 갈래</b>여야 한다.
+        /// 레어는 처음부터 보유가 아니므로 튜토리얼이 진화 직전에 보유를 준다(<c>TutorialDirector.GrantEvolveGift</c>) —
+        /// <c>MergeSystem.TryEvolve</c> 가 대상 보유를 보기 때문이다. 테스트가 지킨다.
         /// </summary>
         public const DiceType EvolveTarget = DiceType.Time;
 

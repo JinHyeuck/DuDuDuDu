@@ -475,5 +475,29 @@ namespace OJ.Game.Tests
 
             Assert.AreEqual(Count, seen.Count);
         }
+
+        [Test]
+        public void AnyHitChanceWeightsEachSlotPoolBySlotProbability()
+        {
+            var probs = new[] { 0.5f, 0.5f };
+            var masks = new List<int[]>
+            {
+                new[] { 0b01, 0b00, 0b11, 0b00 }, // 비트0: 2/4
+                new[] { 0b00, 0b10 },             // 비트0: 0/2, 비트1: 1/2
+            };
+
+            Assert.AreEqual(0.25f, PinballRules.AnyHitChance(probs, masks, 0), 1e-5f);
+            Assert.AreEqual(0.5f * 0.25f + 0.5f * 0.5f, PinballRules.AnyHitChance(probs, masks, 1), 1e-5f);
+            Assert.AreEqual(0f, PinballRules.AnyHitChance(probs, masks, 5), 1e-5f);
+        }
+
+        [Test]
+        public void SlotChanceNormalizesByTotal()
+        {
+            var probs = new[] { 0.2f, 0.2f, 0.2f, 0.2f, 0.2f };
+            Assert.AreEqual(0.2f, PinballRules.SlotChance(probs, 2), 1e-5f);
+            Assert.AreEqual(0.5f, PinballRules.SlotChance(new[] { 1f, 1f }, 0), 1e-5f);
+            Assert.AreEqual(0f, PinballRules.SlotChance(probs, 9), 1e-5f);
+        }
     }
 }

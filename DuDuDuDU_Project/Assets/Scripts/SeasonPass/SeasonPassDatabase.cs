@@ -240,7 +240,7 @@ namespace OJ.SeasonPass
                 var data = new SeasonPassLevel();
 
                 // 무료 트랙 — 매 레벨 골드, 5레벨마다 소환권.
-                data.freeRewards.Add(new SeasonPassReward(PointType.Gold, 10000 * level));
+                data.freeRewards.Add(new SeasonPassReward(PointType.Gold, 1000 * level));
                 if (level % 5 == 0)
                     data.freeRewards.Add(new SeasonPassReward(PointType.NormalScroll, 1));
 

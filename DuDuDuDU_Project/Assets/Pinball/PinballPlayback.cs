@@ -19,6 +19,9 @@ namespace Pinball
         [Header("필수")]
         [SerializeField] private SeedTable seedTable;
 
+        /// <summary>이 판의 궤적 표. 화면이 핀·칸마다 "맞을 확률"을 계산해 보여 줄 때 읽는다(읽기 전용).</summary>
+        public SeedTable Table => seedTable;
+
         [Header("UI 모드 — 구워진 프리팹의 루트를 넣으면 된다")]
         [SerializeField] private PinballBoardView boardView;
 
@@ -187,6 +190,44 @@ namespace Pinball
                     "[Pinball] SeedTable 이 현재 보드와 불일치합니다. Sim Lab 에서 다시 베이크하세요.\n" +
                     "이 상태로는 표기 확률과 실제 궤적이 어긋납니다.", seedTable);
             }
+            else if (s_selfChecked.Add(seedTable.name))
+            {
+                SelfCheck();
+            }
+        }
+
+        /// <summary>표마다 앱 실행당 한 번만 점검한다.</summary>
+        private static readonly HashSet<string> s_selfChecked = new HashSet<string>();
+
+        /// <summary>
+        /// 칸마다 시드 몇 개를 다시 돌려 구운 표와 이 기기의 시뮬이 같은 답을 내는지 본다.
+        /// 어긋나면 <c>Launch</c> 가 발사를 거부해 지급만 되고 공이 안 나가는데, 그 사고가
+        /// 튜토리얼 한가운데서야 드러나지 않도록 화면이 열릴 때 로그 한 줄로 먼저 알린다.
+        /// 시뮬이 정수 연산이라 정상이라면 절대 걸리지 않는다 — 걸리면 기기가 아니라 코드/표를 의심할 것.
+        /// </summary>
+        private void SelfCheck()
+        {
+            int bad = 0, checkedCount = 0;
+            for (int s = 0; s < seedTable.SlotCount; s++)
+            {
+                SlotPool pool = seedTable.pools[s];
+                if (pool.Count == 0) continue;
+
+                // 앞쪽(재미 점수가 높아 튜토리얼이 고르는 시드)과 가운데
+                int[] picks = { 0, pool.Count / 2 };
+                for (int p = 0; p < picks.Length; p++)
+                {
+                    checkedCount++;
+                    if (_sim.Run(pool.seeds[picks[p]]).slot != s) bad++;
+                }
+            }
+
+            if (bad > 0)
+            {
+                Debug.LogError(
+                    $"[Pinball] 시뮬 재현 점검 실패: {checkedCount}개 중 {bad}개가 구운 표와 다른 칸으로 갑니다 " +
+                    $"(table={seedTable.name}, sim v{PinballSimulator.Version}). 이 상태로는 공이 발사되지 않습니다.", seedTable);
+            }
         }
 
         // ──────────────────────────────────────────────── 발사
@@ -246,6 +287,45 @@ namespace Pinball
         public int PlayForSeed(int slot, uint seed)
         {
             return _sim == null ? -1 : Launch(slot, seed);
+        }
+
+        /// <summary>
+        /// 그 특수 핀(<paramref name="tag"/>)을 맞히는 궤적 하나를 고른다 — 칸은 가리지 않고, 고른 궤적이 가는 칸을 돌려준다.
+        /// 핀볼 첫 가이드가 "센터핀을 맞혀 보상 라운드까지" 를 보여 주려고 쓴다. 같은 조건이면 재미 점수(fun)가 높은 것.
+        /// </summary>
+        /// <returns>그런 궤적이 표에 없으면 false.</returns>
+        public bool TryFindSeedHittingTag(int tag, out int slot, out uint seed)
+        {
+            slot = -1;
+            seed = 0u;
+            if (_board == null || seedTable == null)
+                return false;
+
+            int bit = _board.SpecialTags().IndexOf(tag);
+            if (bit < 0)
+                return false;
+
+            int want = 1 << bit;
+            float bestFun = float.MinValue;
+            for (int s = 0; s < seedTable.SlotCount; s++)
+            {
+                SlotPool pool = seedTable.pools[s];
+                for (int i = 0; i < pool.Count; i++)
+                {
+                    if ((pool.MaskAt(i) & want) == 0)
+                        continue;
+
+                    float fun = pool.fun != null && i < pool.fun.Length ? pool.fun[i] : 0f;
+                    if (fun <= bestFun)
+                        continue;
+
+                    bestFun = fun;
+                    slot = s;
+                    seed = pool.seeds[i];
+                }
+            }
+
+            return slot >= 0;
         }
 
         private int Launch(int slot, uint seed)

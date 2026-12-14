@@ -10,6 +10,7 @@ using OJ.Equipment;
 using OJ.Hunting;
 using OJ.IdleReward;
 using OJ.Lobby;
+using OJ.Pinball;
 using OJ.Point;
 using OJ.Synergy;
 using OJ.StageReward;
@@ -73,9 +74,6 @@ namespace OJ.ContentUnlock
             ContentUnlockManager manager = ContentUnlockManager.Instance;
             if (manager == null || gate == null)
                 return;
-
-            // 시작 고기(고기 축제가 1스테이지 클리어 뒤로 빠졌다). 한 번만 준다.
-            manager.GrantStarterMeat();
 
             List<ContentUnlockDefinition> queue = manager.GetVisitQueue();
             if (queue.Count == 0)
@@ -183,6 +181,8 @@ namespace OJ.ContentUnlock
                     // 받을 보상이 있으면 그것부터 받게 한다.
                     if (IsTabGuide(d.contentId))
                         await RewardClaimGuideAsync();
+                    else
+                        await BackToHomeAsync();
 
                     await AnnounceAsync(d);
 
@@ -266,8 +266,9 @@ namespace OJ.ContentUnlock
             overlay.SetTalk(d.guideDetailText, tapToContinue: true, UITutorialOverlay.TalkPlacement.Top);
             await UniTask.WaitUntil(overlay.ConsumeTap, PlayerLoopTiming.Update, token);
 
-            if (d.contentId == ContentId.Tower && ShouldGuideTowerLoadout())
-                await TowerLoadoutGuideAsync(d);
+            // 핀볼 가이드는 설명으로 끝나지 않는다 — 한 발 쏘게 하고, 그 한 발이 센터핀을 맞혀 보상 라운드(대박)까지 간다. 거기서 킹 썬더를 준다.
+            if (d.contentId == ContentId.Pinball && ShouldGuidePinballBonus())
+                await PinballBonusGuideAsync();
 
             // 스테이지 보상 가이드는 설명으로 끝나지 않는다 — 받을 보상이 있으면 받게 하고 창을 닫는다.
             if (d.contentId == ContentId.StageReward)
@@ -276,6 +277,15 @@ namespace OJ.ContentUnlock
             // 장비 가이드도 설명으로 끝나지 않는다 — 무기를 눌러 강화 팝업에서 강화 버튼을 눌러 보게 한다(강제).
             if (d.contentId == ContentId.Equipment && ShouldGuideEquipmentUpgrade())
                 await EquipmentUpgradeGuideAsync();
+
+            // 승급 가이드도 설명으로 끝나지 않는다 — Lv5 가 된 다이스를 눌러 정보 창의 승급 칸까지 짚어 준다.
+            // 두 가이드는 "카드 → 정보 창" 순서를 짚는다. 목록에서 바로 레벨업하는 동작은 그동안 끈다.
+            if (d.contentId == ContentId.Promotion)
+            {
+                UIDiceGrowthItem.QuickLevelUpSuspended = true;
+                try { await PromotionGuideAsync(); }
+                finally { UIDiceGrowthItem.QuickLevelUpSuspended = false; }
+            }
 
             // 다이스 가이드는 설명으로 끝나지 않는다 — 노멀 다이스를 한 번 강화해 보게 한다(강제). 강화할 줄 모르면 뉴비가 약한 채로 막힌다.
             if (d.contentId == ContentId.Dice && ShouldGuideDiceUpgrade())
@@ -289,7 +299,7 @@ namespace OJ.ContentUnlock
 
         private static bool IsTabGuide(ContentId id)
         {
-            return id == ContentId.Dice || id == ContentId.Equipment;
+            return id == ContentId.Dice || id == ContentId.Equipment || id == ContentId.Promotion;
         }
 
         /// <summary>노멀 다이스가 목표 레벨 미만일 때만 — 이미 올렸으면(재시도·옛 세이브) 다시 시키지 않는다.</summary>
@@ -608,7 +618,105 @@ namespace OJ.ContentUnlock
                 return;
             }
 
-            // 1) 노멀 다이스를 눌러 상세를 연다.
+            // 1) 노멀 다이스 카드를 눌러 목표 레벨이 될 때까지 올린다. 정보 창의 강화 버튼은 없어졌고,
+            //    카드를 누르면 그 자리에서 1레벨씩 오른다(UIDiceGrowthItem.HandleClick). 한 번 누를 때마다 다음 안내로 넘어간다.
+            RectTransform card = item.transform as RectTransform;
+            while (NormalLevel() < DiceGuideTargetLevel)
+            {
+                int level = NormalLevel();
+                overlay.SetDim(card);
+                overlay.SetFinger(card);
+                overlay.SetTalk(level <= 1
+                    ? "<b>노멀 다이스</b>를 눌러서\n강화해 봐요!"
+                    : "한 번 더! 레벨이 오를수록\n새로운 효과가 열려요.");
+
+                await UniTask.WaitUntil(() => NormalLevel() > level, PlayerLoopTiming.Update, token);
+
+                overlay.SetFinger(null);
+                overlay.SetDim();
+                overlay.SetTalk(null);
+                float rest = Time.unscaledTime + SettleSeconds;
+                await UniTask.WaitUntil(() => Time.unscaledTime >= rest, PlayerLoopTiming.Update, token);
+            }
+
+            // 2) 효과 줄을 보여 줄 정보 창을 코드로 연다.
+            UIDiceGrowthDetailPanel panel = GameContainer.UI?.Get<UIDiceGrowthDetailPanel>();
+            if (panel == null)
+            {
+                Debug.LogError("[해금] 다이스 상세 창을 못 찾아 강화 가이드를 건너뛴다.");
+                return;
+            }
+
+            panel.Open(DiceType.Normal, null);
+            await UniTask.WaitUntil(() => panel.isEnter, PlayerLoopTiming.Update, token);
+
+            float settle = Time.unscaledTime + SettleSeconds;
+            await UniTask.WaitUntil(() => Time.unscaledTime >= settle, PlayerLoopTiming.Update, token);
+
+            // 4) 승급 첫 단계 줄(Lv5)을 짚어 준다(2026-12-03 사용자 지시 — 예전엔 Lv10 마일스톤을 짚었다).
+            //    튜토리얼은 3레벨까지만 올리므로 이 줄은 아직 잠긴 채로 "여기까지 키우면 승급할 수 있다" 로 보여 준다.
+            //    승급 줄이 없는 다이스면 첫 마일스톤 줄로 대신한다.
+            int promotionLevel = ContentUnlockRules.PromotionGuideDiceLevel;
+            RectTransform row = panel.GetPromotionRow(promotionLevel);
+            bool promotionRow = row != null;
+            if (!promotionRow)
+                row = panel.GetMilestoneRow(OJ.Core.DiceMilestoneLevels.First);
+
+            if (row != null)
+                overlay.SetDim(row);
+            else
+                overlay.SetDim();
+
+            overlay.SetFinger(null);
+            overlay.SetTalk(
+                promotionRow
+                    ? "<b>" + promotionLevel + "레벨</b>이 되면 <b>승급</b>할 수 있어요!\n승급하면 이런 새 효과가 열려요.\n어떤 다이스를 키울지가 <b>전략</b>이에요!"
+                    : "<b>" + OJ.Core.DiceMilestoneLevels.First + "레벨</b>이 되면 이 효과가 열려요!\n레벨마다 이런 효과가 생겨요.\n어떤 다이스를 키울지가 <b>전략</b>이에요!",
+                tapToContinue: true, UITutorialOverlay.TalkPlacement.Top);
+            await UniTask.WaitUntil(overlay.ConsumeTap, PlayerLoopTiming.Update, token);
+
+            // 상세 창은 닫아 준다 — 열린 채로 두면 아래 하단 탭이 가려져 다음 가이드가 탭을 못 짚는다.
+            GameContainer.UI?.Hide<UIDiceGrowthDetailPanel>();
+        }
+
+        // ── 승급 가이드: Lv5 다이스 → 정보 창 → 승급 미션 ─────────────────────
+
+        /// <summary>
+        /// 승급 첫 단계 레벨(<see cref="ContentUnlockRules.PromotionGuideDiceLevel"/>)에 닿은 다이스를 눌러 정보 창을 열게 하고,
+        /// 승급 칸의 "승급 미션" 버튼을 눌러 미션 창을 보게 한 뒤 한 마디 하고 둘 다 닫는다(등록은 유저가 고른다).
+        /// </summary>
+        private async UniTask PromotionGuideAsync()
+        {
+            // 목록이 그려질 때까지 기다린다. 승급할 수 있는 다이스 중 레벨이 가장 높은 것, 같으면 목록 앞쪽.
+            UIDiceGrowthItem item = null;
+            for (int i = 0; i < 120 && item == null; i++)
+            {
+                int best = ContentUnlockRules.PromotionGuideDiceLevel - 1;
+                foreach (UIDiceGrowthItem candidate in UnityEngine.Object.FindObjectsByType<UIDiceGrowthItem>(FindObjectsSortMode.None))
+                {
+                    if (!candidate.isActiveAndEnabled || candidate.Button == null || !PromotionManager.IsPromotable(candidate.DiceType))
+                        continue;
+
+                    int level = DiceLevelManager.Instance != null ? DiceLevelManager.Instance.GetLevel(candidate.DiceType) : 0;
+                    bool earlier = item != null && level == best && candidate.transform.GetSiblingIndex() < item.transform.GetSiblingIndex();
+                    if (level > best || earlier)
+                    {
+                        best = level;
+                        item = candidate;
+                    }
+                }
+
+                if (item == null)
+                    await UniTask.Yield(PlayerLoopTiming.Update, token);
+            }
+
+            if (item == null)
+            {
+                Debug.LogError("[해금] 다이스 목록에서 Lv5 다이스를 못 찾아 승급 가이드를 설명으로 끝낸다.");
+                return;
+            }
+
+            // 1) 그 다이스를 눌러 정보 창을 연다.
             bool opened = false;
             void OnItemClick() => opened = true;
             item.Button.onClick.AddListener(OnItemClick);
@@ -616,7 +724,7 @@ namespace OJ.ContentUnlock
             {
                 overlay.SetDim(item.transform as RectTransform);
                 overlay.SetFinger(item.transform as RectTransform);
-                overlay.SetTalk("<b>노멀 다이스</b>를 눌러서\n강화해 봐요!");
+                overlay.SetTalk("<b>Lv" + ContentUnlockRules.PromotionGuideDiceLevel + "</b>가 된 다이스를 눌러 봐요!");
                 await UniTask.WaitUntil(() => opened, PlayerLoopTiming.Update, token);
             }
             finally
@@ -629,57 +737,51 @@ namespace OJ.ContentUnlock
             overlay.SetDim();
             overlay.SetTalk(null);
 
-            // 2) 상세가 열리고 강화 버튼이 보일 때까지.
             UIDiceGrowthDetailPanel panel = GameContainer.UI?.Get<UIDiceGrowthDetailPanel>();
             if (panel == null)
             {
-                Debug.LogError("[해금] 다이스 상세 창을 못 찾아 강화 가이드를 건너뛴다.");
+                Debug.LogError("[해금] 다이스 정보 창을 못 찾아 승급 가이드를 건너뛴다.");
                 return;
             }
 
-            await UniTask.WaitUntil(() => panel.isEnter && panel.UpgradeButton != null && panel.UpgradeButton.isActiveAndEnabled,
+            await UniTask.WaitUntil(() => panel.isEnter && panel.PromotionButton != null && panel.PromotionButton.isActiveAndEnabled,
                 PlayerLoopTiming.Update, token);
-
             float settle = Time.unscaledTime + SettleSeconds;
             await UniTask.WaitUntil(() => Time.unscaledTime >= settle, PlayerLoopTiming.Update, token);
 
-            // 3) 강화 버튼을 눌러 목표 레벨이 될 때까지. 한 번 누를 때마다 레벨이 올랐는지 확인하고 다음 안내로 넘어간다.
-            RectTransform upgrade = panel.UpgradeButton.transform as RectTransform;
-            while (NormalLevel() < DiceGuideTargetLevel)
+            // 2) 승급 미션 버튼을 눌러 미션 창을 연다.
+            Button promotion = panel.PromotionButton;
+            var promotionRect = promotion.transform as RectTransform;
+            bool pressed = false;
+            void OnPromotionClick() => pressed = true;
+            promotion.onClick.AddListener(OnPromotionClick);
+            try
             {
-                int level = NormalLevel();
-                overlay.SetDim(upgrade);
-                overlay.SetFinger(upgrade);
-                overlay.SetTalk(level <= 1
-                    ? "<b>강화</b> 버튼을 눌러요!"
-                    : "한 번 더! 레벨이 오를수록\n새로운 효과가 열려요.");
-
-                await UniTask.WaitUntil(() => NormalLevel() > level, PlayerLoopTiming.Update, token);
-
-                // 연타로 지나치지 않게 잠깐 숨을 돌린다 — 패널이 새 레벨로 다시 그려질 시간이기도 하다.
-                overlay.SetFinger(null);
-                overlay.SetDim();
-                overlay.SetTalk(null);
-                float rest = Time.unscaledTime + SettleSeconds;
-                await UniTask.WaitUntil(() => Time.unscaledTime >= rest, PlayerLoopTiming.Update, token);
+                overlay.SetDim(promotionRect);
+                overlay.SetFinger(promotionRect);
+                overlay.SetTalk("여기서 <b>승급 미션</b>을 볼 수 있어요.\n눌러 보세요!");
+                await UniTask.WaitUntil(() => pressed, PlayerLoopTiming.Update, token);
+            }
+            finally
+            {
+                if (promotion != null)
+                    promotion.onClick.RemoveListener(OnPromotionClick);
             }
 
-            // 4) 첫 마일스톤 줄을 짚어 준다 — "레벨마다 효과가 열린다 = 어떤 다이스를 키울지가 전략" 을 보여 주는 자리다.
-            //    튜토리얼은 3레벨까지만 올리고(옛 Lv3 마일스톤은 기본 수치로 합쳐져 없다) 첫 마일스톤(Lv10)은
-            //    아직 잠긴 채로 "여기까지 키우면 열린다" 로 보여 준다.
-            RectTransform row = panel.GetMilestoneRow(OJ.Core.DiceMilestoneLevels.First);
-            if (row != null)
-                overlay.SetDim(row);
-            else
-                overlay.SetDim();
-
             overlay.SetFinger(null);
-            overlay.SetTalk(
-                "<b>" + OJ.Core.DiceMilestoneLevels.First + "레벨</b>이 되면 이 효과가 열려요!\n레벨마다 이런 효과가 생겨요.\n어떤 다이스를 키울지가 <b>전략</b>이에요!",
-                tapToContinue: true, UITutorialOverlay.TalkPlacement.Top);
+            overlay.SetDim();
+            overlay.SetTalk(null);
+            settle = Time.unscaledTime + SettleSeconds;
+            await UniTask.WaitUntil(() => Time.unscaledTime >= settle, PlayerLoopTiming.Update, token);
+
+            // 3) 미션 창 위에서 한 마디. 등록은 유저가 고를 일이라 시키지 않고, 창은 닫아 준다(하단 탭이 보여야 다음 안내가 짚는다).
+            // 승급 창이 화면 가운데에 크게 뜬다 — 위에 두면 창 제목·닫기 버튼을 가려 아래에 둔다.
+            overlay.SetTalk("미션을 등록하고 모두 채우면\n다이스가 <b>한 단계 강해져요</b>!\n키우고 싶은 다이스부터 등록해 봐요.",
+                tapToContinue: true, UITutorialOverlay.TalkPlacement.Bottom);
             await UniTask.WaitUntil(overlay.ConsumeTap, PlayerLoopTiming.Update, token);
 
-            // 상세 창은 닫아 준다 — 열린 채로 두면 아래 하단 탭이 가려져 다음 가이드가 탭을 못 짚는다.
+            GameContainer.UI?.Hide<UIPromotionPopup>();
+            GameContainer.UI?.Hide<UIConfirmDialog>();
             GameContainer.UI?.Hide<UIDiceGrowthDetailPanel>();
         }
 
@@ -698,6 +800,9 @@ namespace OJ.ContentUnlock
 
             try
             {
+                // 핀볼 가이드는 보상 라운드를 유저에게 맡기고 끝난다 — 핀볼 화면을 닫고 나온 뒤에 가리킨다.
+                await UniTask.WaitUntil(() => !IsPinballOpen(), PlayerLoopTiming.Update, token);
+
                 // 홈에서 가이드가 연 보상 창 같은 것이 아직 떠 있으면 입장 버튼이 가려 있다 — 다 닫힌 뒤에 가리킨다.
                 // 다른 탭(다이스·장비 페이지)은 페이지 자체가 열린 창으로 잡히므로 기다리지 않는다(아래에서 홈 탭을 먼저 가리킨다).
                 if (LobbyLayoutController.CurrentTab == LobbyTab.Home)
@@ -724,6 +829,10 @@ namespace OJ.ContentUnlock
                     }
                 }
 
+                // 홈으로 막 돌아온 뒤라 닫히는 창이 남아 있을 수 있다 — 다 닫힌 뒤부터 "다른 곳에 들어갔는가" 를 본다.
+                await UniTask.WaitUntil(() => AOSBackBtnManager.Instance == null || AOSBackBtnManager.Instance.OpenDialogCount == 0,
+                    PlayerLoopTiming.Update, token);
+
                 bool clicked = false;
                 void OnClick() => clicked = true;
                 enter.onClick.AddListener(OnClick);
@@ -732,7 +841,11 @@ namespace OJ.ContentUnlock
                     overlay.ClearDim();
                     overlay.SetFinger(enter.transform as RectTransform);
                     overlay.SetTalk("스테이지에 도전해 봐요!");
-                    await UniTask.WaitUntil(() => clicked || LobbyLayoutController.CurrentTab != LobbyTab.Home,
+
+                    // 입장 버튼을 누르거나, 홈을 떠나거나, <b>다른 컨텐츠 화면·창을 열면</b> 거둔다 —
+                    // 다른 곳에 들어가 있는데 위에 "스테이지에 도전해 봐요" 가 계속 떠 있으면 이상하다.
+                    await UniTask.WaitUntil(() => clicked || LobbyLayoutController.CurrentTab != LobbyTab.Home
+                            || (AOSBackBtnManager.Instance != null && AOSBackBtnManager.Instance.OpenDialogCount > 0),
                         PlayerLoopTiming.Update, token);
                 }
                 finally
@@ -752,6 +865,35 @@ namespace OJ.ContentUnlock
                     overlay.Exit();
                 }
             }
+        }
+
+        /// <summary>
+        /// 홈 화면 입구의 연출·가이드 앞에서, 탭 가이드(다이스·장비)가 다른 탭에 두고 왔으면 홈 탭을 눌러 돌아오게 한다.
+        /// 다른 탭 페이지가 홈 입구를 덮고 있어 그 자리를 누르면 엉뚱한 칸이 눌린다(튜토리얼 직후 다이스 → 고기 축제가 그렇다).
+        /// </summary>
+        private async UniTask BackToHomeAsync()
+        {
+            if (LobbyLayoutController.CurrentTab == LobbyTab.Home)
+                return;
+
+            RectTransform home = FindHomeTab();
+            if (home == null)
+                return;
+
+            overlay.SetDim(home);
+            overlay.SetFinger(home);
+            overlay.SetTalk("홈으로 돌아가 볼까요?");
+            await UniTask.WaitUntil(() => LobbyLayoutController.CurrentTab == LobbyTab.Home, PlayerLoopTiming.Update, token);
+
+            overlay.ClearAll();
+            float settle = Time.unscaledTime + SettleSeconds;
+            await UniTask.WaitUntil(() => Time.unscaledTime >= settle, PlayerLoopTiming.Update, token);
+        }
+
+        private static bool IsPinballOpen()
+        {
+            UIPinballPage page = UnityEngine.Object.FindFirstObjectByType<UIPinballPage>(FindObjectsInactive.Include);
+            return page != null && page.isEnter;
         }
 
         private static RectTransform FindHomeTab()
@@ -938,97 +1080,81 @@ namespace OJ.ContentUnlock
             }
         }
 
-        // ── 탑 1층: 킹 썬더 장착 ────────────────────────────────────────
+        // ── 핀볼 첫 가이드: 대박(보상 라운드)까지 → 킹 썬더 ──────────────────
 
-        /// <summary>킹 썬더가 있는데 탑을 한 번도 안 깼을 때만 — 장착을 눌러 보게 하는 첫 안내다.</summary>
-        private static bool ShouldGuideTowerLoadout()
+        /// <summary>핀볼 첫 가이드가 선물로 주는 킹 다이스.</summary>
+        private const DiceType PinballGuideKing = DiceType.KingThunder;
+
+        /// <summary>킹 썬더가 아직 없을 때만 — 이미 가진 세이브(옛 흐름에서 3스테이지로 받았다)는 설명으로 끝낸다.</summary>
+        private static bool ShouldGuidePinballBonus()
         {
-            TowerProgressManager tower = TowerProgressManager.Instance;
             DiceOwnershipManager ownership = DiceOwnershipManager.Instance;
-            return tower != null && ownership != null
-                && tower.HighestClearedFloor == 0 && ownership.IsOwned(DiceType.KingThunder);
+            return ownership != null && PinballManager.Instance != null && !ownership.IsOwned(PinballGuideKing);
         }
 
-        private async UniTask TowerLoadoutGuideAsync(ContentUnlockDefinition d)
+        /// <summary>
+        /// 발사 버튼을 누르게 한다. 그 한 발은 센터핀을 맞히는 궤적으로 정해지고 게이지가 한 번 남기고 채워져 있어
+        /// 공이 다 떨어지면 판이 돌아 보상 라운드가 열린다(<see cref="UIPinballPage.GuideBonusNextShot"/>).
+        /// 라운드가 열리면 킹 썬더를 주고 알린 뒤, 라운드는 유저가 스스로 한다.
+        /// </summary>
+        private async UniTask PinballBonusGuideAsync()
         {
-            UITowerFloorSelectDialog floorSelect = GameContainer.UI?.Get<UITowerFloorSelectDialog>();
-            Button challenge = floorSelect != null ? floorSelect.ChallengeButton : null;
-            if (challenge == null)
+            UIPinballPage page = GameContainer.UI?.Get<UIPinballPage>();
+            Button launch = page != null ? page.LaunchButton : null;
+            PinballManager pinball = PinballManager.Instance;
+            if (launch == null || pinball == null)
             {
-                Debug.LogError("[해금] 탑 도전 버튼을 못 찾아 편성 가이드를 건너뛴다.");
+                Debug.LogError("[해금] 핀볼 발사 버튼을 못 찾아 대박 가이드를 건너뛴다.");
                 return;
             }
 
-            bool clicked = false;
-            void OnClick() => clicked = true;
-            challenge.onClick.AddListener(OnClick);
+            // 쏠 티켓이 없으면 버튼이 안 눌려 멈춘다. 한 발치가 모자라면 얹어 둔다.
+            int lack = pinball.ShotCost(1) - pinball.TicketCount;
+            if (lack > 0)
+                PointManager.Instance?.Add(PointType.PinballTicket, lack);
+
+            // 발사는 버튼의 onClick 이 아니라 누르고 있기(UIHoldRepeat)로 나간다 — 쏜 순간 페이지가 깃발을 내리므로 그것을 기다린다.
+            var target = launch.transform as RectTransform;
+            UIPinballPage.GuideBonusNextShot = true;
+
             try
             {
-                overlay.SetFinger(challenge.transform as RectTransform);
-                overlay.SetDim(challenge.transform as RectTransform);
-                overlay.SetTalk("1층에 도전해 볼까요?");
-                await UniTask.WaitUntil(() => clicked, PlayerLoopTiming.Update, token);
+                overlay.SetDim(target);
+                overlay.SetFinger(target);
+                overlay.SetTalk("공을 쏴 봐요!");
+                await UniTask.WaitUntil(() => !UIPinballPage.GuideBonusNextShot || !page.isEnter, PlayerLoopTiming.Update, token);
+
+                // 공이 굴러가는 동안은 화면을 막고 지켜보게 한다.
+                overlay.SetFinger(null);
+                overlay.SetTalk(null);
+                overlay.SetDim();
+
+                // 공이 다 떨어지면 칸 보상 결과창이 먼저 뜬다 — 그것을 닫아야 판이 돌아 보상 라운드가 열린다. 막지 않고 닫게 둔다.
+                await UniTask.WaitUntil(() => page.ShowingBonus || IsRewardResultOpen() || !page.isEnter, PlayerLoopTiming.Update, token);
+                overlay.ClearDim();
+                await UniTask.WaitUntil(() => page.ShowingBonus || !page.isEnter, PlayerLoopTiming.Update, token);
             }
             finally
             {
-                if (challenge != null)
-                    challenge.onClick.RemoveListener(OnClick);
+                UIPinballPage.GuideBonusNextShot = false;
             }
 
-            overlay.SetFinger(null);
-            overlay.SetDim();
-            overlay.SetTalk(null);
-
-            UITowerLoadoutDialog loadout = GameContainer.UI?.Get<UITowerLoadoutDialog>();
-            if (loadout == null)
+            if (!page.ShowingBonus)
                 return;
 
-            await UniTask.WaitUntil(() => loadout.isEnter, PlayerLoopTiming.Update, token);
-
-            // 추천 편성이 킹 썬더를 끼워 놓았으면 빼서, 유저가 직접 눌러 끼우게 한다.
-            loadout.ClearForGuide(DiceType.KingThunder);
+            var refunds = new List<PointRewardEntry>();
+            DiceOwnershipManager.Instance?.GrantFromContent(PinballGuideKing, refunds);
+            if (refunds.Count > 0)
+                PointRewardUtility.GrantRewards(refunds);
 
             float settle = Time.unscaledTime + SettleSeconds;
             await UniTask.WaitUntil(() => Time.unscaledTime >= settle, PlayerLoopTiming.Update, token);
 
-            RectTransform cell = loadout.GuideCellRect(DiceType.KingThunder);
-            if (cell == null)
-            {
-                Debug.LogError("[해금] 편성 화면에서 킹 썬더 칸을 못 찾아 가이드를 건너뛴다.");
-                return;
-            }
+            overlay.SetTalk("대박! 보너스 게임이 열렸어요!\n선물로 <b>킹 썬더</b>도 드려요.", tapToContinue: true, UITutorialOverlay.TalkPlacement.Top);
+            await UniTask.WaitUntil(overlay.ConsumeTap, PlayerLoopTiming.Update, token);
 
-            overlay.SetDim(cell);
-            overlay.SetFinger(cell);
-            overlay.SetTalk("<b>킹 썬더</b>를 눌러 장착해요!\n신화 다이스는 강력해요.");
-            await UniTask.WaitUntil(() => loadout.IsEquipped(DiceType.KingThunder) || !loadout.isEnter,
-                PlayerLoopTiming.Update, token);
-
-            // 장착까지 봤으면 여기서 기록한다 — 이어지는 출발은 씬이 바뀌어 이 코드가 끝까지 못 간다.
-            ContentUnlockManager.Instance?.MarkAnnounced(d.contentId);
-
-            if (!loadout.isEnter)
-                return;
-
-            Button start = loadout.StartButton;
-            if (start == null)
-                return;
-
-            bool started = false;
-            void OnStart() => started = true;
-            start.onClick.AddListener(OnStart);
-            try
-            {
-                overlay.SetDim(start.transform as RectTransform);
-                overlay.SetFinger(start.transform as RectTransform);
-                overlay.SetTalk("좋아요! 전투를 시작해요.");
-                await UniTask.WaitUntil(() => started || !loadout.isEnter, PlayerLoopTiming.Update, token);
-            }
-            finally
-            {
-                if (start != null)
-                    start.onClick.RemoveListener(OnStart);
-            }
+            overlay.SetTalk("주사위를 굴려 족보가 좋을수록\n공이 많이 나가요. 직접 해 봐요!", tapToContinue: true, UITutorialOverlay.TalkPlacement.Top);
+            await UniTask.WaitUntil(overlay.ConsumeTap, PlayerLoopTiming.Update, token);
         }
 
         // ── 탑 1층 클리어 뒤: 킹 다이스 강화 ────────────────────────────
@@ -1060,7 +1186,7 @@ namespace OJ.ContentUnlock
                 overlay.Enter();
                 overlay.SetFinger(target);
                 overlay.SetDim(target);
-                overlay.SetTalk("탑 보상으로 <b>킹 썬더 카피</b>를 받았어요!\n다이스에서 킹 썬더를 강화해 봐요.");
+                overlay.SetTalk("탑 보상으로 <b>킹 썬더</b> 다이스를 받았어요!\n다이스에서 킹 썬더를 강화해 봐요.");
 
                 bool clicked = false;
                 void OnClick() => clicked = true;
@@ -1082,7 +1208,10 @@ namespace OJ.ContentUnlock
                 float settle = Time.unscaledTime + SettleSeconds;
                 await UniTask.WaitUntil(() => Time.unscaledTime >= settle, PlayerLoopTiming.Update, token);
 
-                overlay.SetTalk("<b>킹 썬더</b>를 눌러 카피로 강화하면\n탑과 전투에서 훨씬 강해져요!",
+                // 킹 썬더 카드를 짚어 한 번 눌러 보게 한다. 카드는 목록에서 바로 레벨업한다(못 올리면 정보 창이 열린다).
+                await KingCardStepAsync();
+
+                overlay.SetTalk("<b>킹 썬더</b>는 강화할수록\n탑과 전투에서 훨씬 강해져요!",
                     tapToContinue: true, UITutorialOverlay.TalkPlacement.Top);
                 await UniTask.WaitUntil(overlay.ConsumeTap, PlayerLoopTiming.Update, token);
 
@@ -1099,6 +1228,85 @@ namespace OJ.ContentUnlock
                     overlay.Exit();
                 }
             }
+        }
+
+        /// <summary>
+        /// 다이스 목록의 킹 썬더 카드를 보이게 스크롤하고 짚는다. 누르면 그 자리에서 1레벨 오르거나(재료가 있을 때),
+        /// 정보 창이 열린다 — 정보 창이면 닫아 준다(뒤 한 마디가 목록 위에서 나오게). 카드를 못 찾으면 말로만 끝낸다.
+        /// </summary>
+        private async UniTask KingCardStepAsync()
+        {
+            UIDiceGrowthItem item = null;
+            for (int i = 0; i < 120 && item == null; i++)
+            {
+                foreach (UIDiceGrowthItem candidate in UnityEngine.Object.FindObjectsByType<UIDiceGrowthItem>(FindObjectsSortMode.None))
+                {
+                    if (candidate.isActiveAndEnabled && candidate.DiceType == DiceType.KingThunder && candidate.Button != null)
+                    {
+                        item = candidate;
+                        break;
+                    }
+                }
+
+                if (item == null)
+                    await UniTask.Yield(PlayerLoopTiming.Update, token);
+            }
+
+            if (item == null)
+            {
+                Debug.LogError("[해금] 다이스 목록에서 킹 썬더를 못 찾아 카드 짚기를 건너뛴다.");
+                return;
+            }
+
+            var itemRect = item.transform as RectTransform;
+            ScrollIntoView(itemRect);
+            await UniTask.Yield(PlayerLoopTiming.Update, token);
+
+            bool clicked = false;
+            void OnItemClick() => clicked = true;
+            item.Button.onClick.AddListener(OnItemClick);
+            try
+            {
+                overlay.SetDim(itemRect);
+                overlay.SetFinger(itemRect);
+                overlay.SetTalk("<b>킹 썬더</b>를 눌러 강화해 봐요!");
+                await UniTask.WaitUntil(() => clicked, PlayerLoopTiming.Update, token);
+            }
+            finally
+            {
+                if (item != null && item.Button != null)
+                    item.Button.onClick.RemoveListener(OnItemClick);
+            }
+
+            overlay.SetFinger(null);
+            overlay.SetDim();
+            overlay.SetTalk(null);
+
+            float settle = Time.unscaledTime + SettleSeconds;
+            await UniTask.WaitUntil(() => Time.unscaledTime >= settle, PlayerLoopTiming.Update, token);
+            GameContainer.UI?.Hide<UIDiceGrowthDetailPanel>();
+        }
+
+        /// <summary>세로 스크롤 목록에서 이 칸이 가운데 오도록 옮긴다. 목록이 화면보다 짧으면 그대로 둔다.</summary>
+        private static void ScrollIntoView(RectTransform item)
+        {
+            ScrollRect scroll = item != null ? item.GetComponentInParent<ScrollRect>() : null;
+            if (scroll == null || scroll.content == null)
+                return;
+
+            Canvas.ForceUpdateCanvases();
+            RectTransform content = scroll.content;
+            RectTransform viewport = scroll.viewport != null ? scroll.viewport : scroll.transform as RectTransform;
+            float contentHeight = content.rect.height;
+            float viewHeight = viewport.rect.height;
+            if (contentHeight <= viewHeight)
+                return;
+
+            Vector3 local = content.InverseTransformPoint(item.TransformPoint(item.rect.center));
+            float fromTop = content.rect.yMax - local.y;
+            float top = fromTop - viewHeight * 0.5f;
+            scroll.velocity = Vector2.zero;
+            scroll.verticalNormalizedPosition = 1f - Mathf.Clamp01(top / (contentHeight - viewHeight));
         }
 
         /// <summary>0 → 1.3 → 1. 배율만 쓴다 — 입구 대부분이 레이아웃 아래라 위치를 쓰면 배치가 무너진다(UIAppear 주석).</summary>

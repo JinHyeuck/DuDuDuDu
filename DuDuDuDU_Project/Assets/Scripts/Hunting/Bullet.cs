@@ -21,6 +21,9 @@ namespace OJ.Hunting
 
         public SpriteRenderer bulletImage;
 
+        // 레어·킹 탄환의 꼬리·불꽃. 처음 쓸 때 붙인다(프리팹을 건드리지 않으려고).
+        private BulletFx fx;
+
         public float speed = 8f;
         private Vector2 moveDir;
         private DiceType _diceType = DiceType.Normal;
@@ -43,6 +46,15 @@ namespace OJ.Hunting
 
             bulletImage.sprite = sprite;
 
+            if (fx == null)
+            {
+                // ?? 를 쓰지 않는다 — 에디터의 GetComponent 는 없을 때 가짜 null 객체를 돌려줘 ?? 가 통과한다.
+                fx = GetComponent<BulletFx>();
+                if (fx == null)
+                    fx = gameObject.AddComponent<BulletFx>();
+            }
+            fx.Apply(_diceType, bulletImage);
+
             _diceStar = Mathf.Max(1, diceStar);
         }
 
@@ -52,6 +64,10 @@ namespace OJ.Hunting
             float angle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg - 90f;
             transform.rotation = Quaternion.Euler(0, 0, angle);
             gameObject.SetActive(true);
+
+            // 위치를 잡고 켠 뒤에 꼬리를 비운다 — 풀에서 꺼낸 자리에서 이어진 선이 안 남게.
+            if (fx != null)
+                fx.OnShoot();
         }
 
         void Update()

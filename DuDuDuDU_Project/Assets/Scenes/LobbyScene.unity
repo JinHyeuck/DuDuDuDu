@@ -361,6 +361,14 @@ PrefabInstance:
       propertyPath: m_Name
       value: UISynergyEntryButton
       objectReference: {fileID: 0}
+    - target: {fileID: 3660691977792931162, guid: 98302635dd7542d4dbf2a4a92ef68177, type: 3}
+      propertyPath: m_fontColor32.rgba
+      value: 4284930559
+      objectReference: {fileID: 0}
+    - target: {fileID: 3660691977792931162, guid: 98302635dd7542d4dbf2a4a92ef68177, type: 3}
+      propertyPath: m_TextStyleHashCode
+      value: -1183493901
+      objectReference: {fileID: 0}
     - target: {fileID: 5535030950990952424, guid: 98302635dd7542d4dbf2a4a92ef68177, type: 3}
       propertyPath: m_Pivot.x
       value: 0.5
@@ -440,6 +448,10 @@ PrefabInstance:
     - target: {fileID: 5535030950990952424, guid: 98302635dd7542d4dbf2a4a92ef68177, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8553578894408999605, guid: 98302635dd7542d4dbf2a4a92ef68177, type: 3}
+      propertyPath: m_TextStyleHashCode
+      value: -1183493901
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -720,6 +732,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: UIPinballEntryButton
       objectReference: {fileID: 0}
+    - target: {fileID: 7743270482527174619, guid: b90dc968ed667ba4ab544811a858d6cd, type: 3}
+      propertyPath: m_TextStyleHashCode
+      value: -1183493901
+      objectReference: {fileID: 0}
     - target: {fileID: 8275255968970138806, guid: b90dc968ed667ba4ab544811a858d6cd, type: 3}
       propertyPath: m_Pivot.x
       value: 0.5
@@ -818,9 +834,25 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 919905683}
     m_Modifications:
+    - target: {fileID: 1483849406025030671, guid: 0b0806ad2c0b98d4d973b8d5fcf95723, type: 3}
+      propertyPath: m_fontColor32.rgba
+      value: 4293785082
+      objectReference: {fileID: 0}
+    - target: {fileID: 1483849406025030671, guid: 0b0806ad2c0b98d4d973b8d5fcf95723, type: 3}
+      propertyPath: m_TextStyleHashCode
+      value: -1183493901
+      objectReference: {fileID: 0}
     - target: {fileID: 3458647467653875148, guid: 0b0806ad2c0b98d4d973b8d5fcf95723, type: 3}
       propertyPath: m_Name
       value: UISeasonPassLobbyButton
+      objectReference: {fileID: 0}
+    - target: {fileID: 5583228743801939035, guid: 0b0806ad2c0b98d4d973b8d5fcf95723, type: 3}
+      propertyPath: m_fontColor32.rgba
+      value: 4278203023
+      objectReference: {fileID: 0}
+    - target: {fileID: 5583228743801939035, guid: 0b0806ad2c0b98d4d973b8d5fcf95723, type: 3}
+      propertyPath: m_TextStyleHashCode
+      value: -1183493901
       objectReference: {fileID: 0}
     - target: {fileID: 6367900373422716696, guid: 0b0806ad2c0b98d4d973b8d5fcf95723, type: 3}
       propertyPath: m_Pivot.x
@@ -901,6 +933,14 @@ PrefabInstance:
     - target: {fileID: 6367900373422716696, guid: 0b0806ad2c0b98d4d973b8d5fcf95723, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7274296945588514878, guid: 0b0806ad2c0b98d4d973b8d5fcf95723, type: 3}
+      propertyPath: m_fontColor32.rgba
+      value: 4284153600
+      objectReference: {fileID: 0}
+    - target: {fileID: 7274296945588514878, guid: 0b0806ad2c0b98d4d973b8d5fcf95723, type: 3}
+      propertyPath: m_TextStyleHashCode
+      value: -1183493901
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -3159,11 +3199,23 @@ PrefabInstance:
   serializedVersion: 2
   m_Modification:
     serializedVersion: 3
-    m_TransformParent: {fileID: 887810886}
+    m_TransformParent: {fileID: 919905683}
     m_Modifications:
+    - target: {fileID: 2251179087514369928, guid: b18355fa7cb2f694f91f991acc581f95, type: 3}
+      propertyPath: m_TextStyleHashCode
+      value: -1183493901
+      objectReference: {fileID: 0}
     - target: {fileID: 5726164870899013706, guid: b18355fa7cb2f694f91f991acc581f95, type: 3}
       propertyPath: m_Name
       value: UIEventMinigameLobbyButton
+      objectReference: {fileID: 0}
+    - target: {fileID: 7971956996490284783, guid: b18355fa7cb2f694f91f991acc581f95, type: 3}
+      propertyPath: m_fontColor32.rgba
+      value: 4293654010
+      objectReference: {fileID: 0}
+    - target: {fileID: 7971956996490284783, guid: b18355fa7cb2f694f91f991acc581f95, type: 3}
+      propertyPath: m_TextStyleHashCode
+      value: -1183493901
       objectReference: {fileID: 0}
     - target: {fileID: 8260583176718290764, guid: b18355fa7cb2f694f91f991acc581f95, type: 3}
       propertyPath: m_Pivot.x
@@ -3215,15 +3267,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8260583176718290764, guid: b18355fa7cb2f694f91f991acc581f95, type: 3}
       propertyPath: m_LocalRotation.x
-      value: 0
+      value: -0
       objectReference: {fileID: 0}
     - target: {fileID: 8260583176718290764, guid: b18355fa7cb2f694f91f991acc581f95, type: 3}
       propertyPath: m_LocalRotation.y
-      value: 0
+      value: -0
       objectReference: {fileID: 0}
     - target: {fileID: 8260583176718290764, guid: b18355fa7cb2f694f91f991acc581f95, type: 3}
       propertyPath: m_LocalRotation.z
-      value: 0
+      value: -0
       objectReference: {fileID: 0}
     - target: {fileID: 8260583176718290764, guid: b18355fa7cb2f694f91f991acc581f95, type: 3}
       propertyPath: m_AnchoredPosition.x
@@ -3531,6 +3583,14 @@ PrefabInstance:
     - target: {fileID: 2195476219523670151, guid: eaf2c7b282ed59b4485c8bb45128ddaa, type: 3}
       propertyPath: m_Name
       value: UIQuestLobbyButton
+      objectReference: {fileID: 0}
+    - target: {fileID: 4448479689138290351, guid: eaf2c7b282ed59b4485c8bb45128ddaa, type: 3}
+      propertyPath: m_fontColor32.rgba
+      value: 4293654010
+      objectReference: {fileID: 0}
+    - target: {fileID: 4448479689138290351, guid: eaf2c7b282ed59b4485c8bb45128ddaa, type: 3}
+      propertyPath: m_TextStyleHashCode
+      value: -1183493901
       objectReference: {fileID: 0}
     - target: {fileID: 6002353780739382391, guid: eaf2c7b282ed59b4485c8bb45128ddaa, type: 3}
       propertyPath: m_Pivot.x
@@ -4338,7 +4398,6 @@ RectTransform:
   - {fileID: 1860290417}
   - {fileID: 727032413}
   - {fileID: 837397977}
-  - {fileID: 726207859}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
@@ -4549,6 +4608,7 @@ RectTransform:
   - {fileID: 2076520373}
   - {fileID: 1828695252}
   - {fileID: 101628488}
+  - {fileID: 726207859}
   m_Father: {fileID: 727032413}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
@@ -4946,6 +5006,14 @@ PrefabInstance:
     - target: {fileID: 4286317123136312263, guid: f6ca5d1867d540f4d8244ccad297a97a, type: 3}
       propertyPath: m_Name
       value: UITowerEntryButton
+      objectReference: {fileID: 0}
+    - target: {fileID: 4432346964662673998, guid: f6ca5d1867d540f4d8244ccad297a97a, type: 3}
+      propertyPath: m_TextStyleHashCode
+      value: -1183493901
+      objectReference: {fileID: 0}
+    - target: {fileID: 5647925343899577760, guid: f6ca5d1867d540f4d8244ccad297a97a, type: 3}
+      propertyPath: m_TextStyleHashCode
+      value: -1183493901
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -9466,6 +9534,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 919905683}
     m_Modifications:
+    - target: {fileID: 6361069135693151961, guid: 40d12462f4278b64187ade31d843668a, type: 3}
+      propertyPath: m_TextStyleHashCode
+      value: -1183493901
+      objectReference: {fileID: 0}
     - target: {fileID: 7268085817507221355, guid: 40d12462f4278b64187ade31d843668a, type: 3}
       propertyPath: m_Name
       value: UISpecialSevenDaysLobbyButton
@@ -11058,6 +11130,10 @@ PrefabInstance:
     - target: {fileID: 4060227131549274821, guid: 727fe78784ef58d4590c23a6e9a3539c, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6165396288138301721, guid: 727fe78784ef58d4590c23a6e9a3539c, type: 3}
+      propertyPath: m_TextStyleHashCode
+      value: -1183493901
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

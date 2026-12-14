@@ -64,18 +64,23 @@ namespace OJ.Hunting
                 }
             }
 
-            // 승급 T1: 흡입 중 중심의 적이 받는 피해 +20%.
-            if (tornadoTier >= 1)
-                target.ApplyPromotionDamageTakenBonus(OJ.Core.PromotionEffectRules.TornadoCenterDamageTakenPercent, pullDuration);
-
             // 승급 T3: 흡입한 적이 5마리 이상이면 자기 쿨타임 30% 단축.
             if (tornadoTier >= 3 && pulled.Count >= OJ.Core.PromotionEffectRules.TornadoMassPullCount)
                 battle.Player?.CutOwnCooldown(attackContent.CurrentSourceDice, OJ.Core.PromotionEffectRules.TornadoMassPullCooldownCut);
 
-            attackContent.StartCoroutine(CoPlayTornadoSequence(center, pullDuration, tornadoTier >= 2 ? pulled : null));
+            // 흡입이 끝난 뒤 T1 둔화·T2 충격파가 걸 대상: 끌려온 적과 중심의 적.
+            List<Monster> gathered = null;
+            if (tornadoTier >= 1)
+            {
+                gathered = pulled;
+                gathered.Add(target);
+            }
+
+            int shockDamage = tornadoTier >= 2 ? attackContent.CurrentDamage : 0;
+            attackContent.StartCoroutine(CoPlayTornadoSequence(attackContent, center, pullDuration, gathered, shockDamage));
         }
 
-        private IEnumerator CoPlayTornadoSequence(Vector2 center, float pullDuration, List<Monster> slowAfter)
+        private IEnumerator CoPlayTornadoSequence(AttackContent attackContent, Vector2 center, float pullDuration, List<Monster> gathered, int shockDamage)
         {
             float startDuration = PlayEffect(center, EffectID.S);
             if (startDuration > 0.0001f)
@@ -95,15 +100,32 @@ namespace OJ.Hunting
 
             PlayEffect(center, EffectID.C2);
 
-            // 승급 T2: 흡입이 끝난 적에게 1.5초 둔화.
-            if (slowAfter != null)
+            if (gathered == null)
+                yield break;
+
+            // 승급 T2(★): 모인 적 1마리당 피해 +15%(최대 +150%)의 충격파. 살아남아 모여 있는 적 수로 센다.
+            int alive = 0;
+            for (int i = 0; i < gathered.Count; i++)
             {
-                for (int i = 0; i < slowAfter.Count; i++)
-                {
-                    Monster m = slowAfter[i];
-                    if (m != null && m.gameObject.activeInHierarchy)
-                        m.ApplySlow(OJ.Core.PromotionEffectRules.TornadoSlowAfterSeconds, 0.8f, DiceType);
-                }
+                Monster m = gathered[i];
+                if (m != null && m.gameObject.activeInHierarchy && m.IsAlive)
+                    alive++;
+            }
+
+            int shock = shockDamage > 0
+                ? Mathf.RoundToInt(shockDamage * OJ.Core.PromotionEffectRules.TornadoShockRatio(alive))
+                : 0;
+
+            // 승급 T1: 흡입이 끝난 적에게 1.5초 둔화.
+            for (int i = 0; i < gathered.Count; i++)
+            {
+                Monster m = gathered[i];
+                if (m == null || !m.gameObject.activeInHierarchy || !m.IsAlive)
+                    continue;
+
+                m.ApplySlow(OJ.Core.PromotionEffectRules.TornadoSlowAfterSeconds, 0.8f, DiceType);
+                if (shock > 0 && attackContent != null)
+                    attackContent.HitMonster(m, DiceType, shock);
             }
         }
 

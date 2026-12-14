@@ -81,8 +81,10 @@ namespace OJ.Core
         // 컴파일러 설정에 따라 결과가 흔들릴 여지가 생긴다.
         // 0.5 → 0.75 (2026-10-14, 다이스 딜 1.5배). 0.75 도 2진 유한소수라 오차가 없다.
         public const float GlobalDamageBalanceMultiplier = 0.75f;
-        // 2 → 1.6 (2026-10-20, 사용자 지시: 킹 다이스 데미지 20% 너프. "너무 쎈 느낌").
-        public const float KingDiceDamageMultiplier = 1.6f;
+        // 2 → 1.6 (2026-10-20) → 1 (2026-11-30, 레어·킹 같은 위상 — 킹만 곱하던 배수 폐기).
+        // 대신 레어·킹 기본 공격력을 같은 계열끼리 같은 값(옛 실효값의 평균)으로 맞췄다(DiceMetaDataDatabase).
+        // 1 이라 곱해도 값이 안 바뀐다. 필드를 남긴 것은 골든 기준선이 이 키를 찍기 때문이다.
+        public const float KingDiceDamageMultiplier = 1f;
 
         /// <summary>
         /// 다이스가 장비 공격력에 곱하는 비율. <b>레벨 1 이 그대로 <paramref name="basePercent"/> 다.</b>

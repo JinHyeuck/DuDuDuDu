@@ -600,11 +600,14 @@ namespace OJ.Core
         /// </summary>
         public bool FirstRunEnded { get; set; }
 
-        /// <summary>시작 고기(<c>ContentUnlockRules.StarterMeat</c>)를 이미 줬는가. 고기 축제가 1스테이지 클리어로 뒤로 빠져서 처음에 미리 준다.</summary>
+        /// <summary>옛 시작 고기(30개)를 이미 줬는가. 2026-11 재설계로 고기 축제가 튜토리얼 직후로 돌아와 더는 주지 않는다 — 세이브 호환으로만 남긴다.</summary>
         public bool StarterMeatGranted { get; set; }
 
         /// <summary>첫 판에서 <b>졌는가</b>(이긴 것은 세지 않는다). 시너지 가이드와 시너지 입구 잠금이 본다.</summary>
         public bool FirstDefeated { get; set; }
+
+        /// <summary>시너지 가이드를 마친 뒤의 첫 판에서 "두 번째 소환은 노멀" 을 이미 썼는가. 한 번만 쓴다.</summary>
+        public bool SynergyOpeningSummonDone { get; set; }
 
         /// <summary>연출(또는 가이드)을 끝까지 본 컨텐츠. <c>ContentId</c> 이름, 오름차순.</summary>
         public List<string> Announced { get; } = new List<string>();
@@ -651,25 +654,27 @@ namespace OJ.Core
 
         public long FishingLuckUntilUtcTicks { get; set; }
 
-        /// <summary>이미 지급한 낚시 마일스톤 줄 수(앞에서부터).</summary>
+        /// <summary>이미 받은 낚시 마일스톤 줄 수(앞에서부터). 점수가 넘었어도 보상 판에서 "받기"를 눌러야 오른다.</summary>
         public int FishingClaimed { get; set; }
+
+        /// <summary>마지막 줄을 넘친 점수로 이미 받은 핀볼 발 수.</summary>
+        public long FishingOverflowClaimed { get; set; }
 
         /// <summary>어종 id(등급 × 10 + 어종 번호) → 최고 무게(g). <b>회차가 바뀌어도 지우지 않는다.</b></summary>
         public SortedDictionary<string, int> FishingRecords { get; } = SaveState.NewIntMap();
 
         /// <summary>
-        /// 보물찾기 지금 스테이지(1부터). <b>기본값이 1 이다</b> — 0 으로 두면 로드 직후 상태(1)가 파일(0)과 달라
+        /// 보물찾기 지금 라운드(1부터). <b>기본값이 1 이다</b> — 0 으로 두면 로드 직후 상태(1)가 파일(0)과 달라
         /// 저장 자가 검사("ReadFrom 이 무언가를 빠뜨렸다")가 오류를 낸다.
         /// </summary>
-        public int TreasureStage { get; set; } = 1;
+        public int TreasureRound { get; set; } = 1;
 
-        /// <summary>지금 판이 있는가. 판은 시드와 단계로 다시 만들고, 판 내용은 저장하지 않는다.</summary>
-        public bool TreasureHasBoard { get; set; }
+        /// <summary>지금 들어가 있는 상자(0~3). 상자 고르는 화면이면 -1(기본값).</summary>
+        public int TreasureCurrentBox { get; set; } = -1;
 
-        public int TreasureBoardSeed { get; set; }
-
-        /// <summary>지금 판에서 이미 판 칸 번호(y × 가로 + x). 오름차순.</summary>
-        public List<int> TreasureRevealed { get; } = new List<int>();
+        /// <summary>상자 번호("0"~"3") → 그 상자의 진행. <b>손대지 않은 상자는 적지 않는다</b>(새 세이브와 로드 직후가 같게).</summary>
+        public SortedDictionary<string, TreasureBoxSave> TreasureBoxes { get; }
+            = new SortedDictionary<string, TreasureBoxSave>(StringComparer.Ordinal);
 
         /// <summary>래프팅 누적 거리(m).</summary>
         public long RaftingDistance { get; set; }
@@ -679,6 +684,27 @@ namespace OJ.Core
 
         /// <summary>고르기를 기다리는 3택1 줄 번호. 회차가 끝나면 첫 묶음으로 자동 지급된다.</summary>
         public List<int> RaftingPending { get; } = new List<int>();
+
+        /// <summary>첫 입장 가이드를 끝까지 본 이벤트(<c>EventKind</c> 이름, 오름차순). <b>회차가 바뀌어도 지우지 않는다</b> — 계정에 한 번.</summary>
+        public List<string> Guided { get; } = new List<string>();
+    }
+
+    /// <summary>보물찾기 상자 하나의 진행. 판은 시드와 판 번호(순번·페이즈)로 다시 만들고, 판 내용은 저장하지 않는다.</summary>
+    public sealed class TreasureBoxSave
+    {
+        /// <summary>몇 번째로 시작한 상자인가(0~3). 난이도가 이것으로 정해진다.</summary>
+        public int Rank { get; set; }
+
+        /// <summary>깬 페이즈 수(0~3).</summary>
+        public int Phases { get; set; }
+
+        /// <summary>진행 중인 판이 있는가.</summary>
+        public bool HasBoard { get; set; }
+
+        public int BoardSeed { get; set; }
+
+        /// <summary>진행 중인 판에서 이미 판 칸 번호(y × 가로 + x). 오름차순.</summary>
+        public List<int> Revealed { get; } = new List<int>();
     }
 
     /// <summary>시너지 저장분.</summary>

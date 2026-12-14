@@ -190,6 +190,17 @@ namespace OJ.Hunting
             dtObj.GetComponent<DamageText>().SetText(appliedDamage, DiceMetaDataProvider.GetColor(diceType));
         }
 
+        /// <summary>다이스 효과 밖(자리 효과 번개 등)에서 이펙트를 한 번 띄운다. 풀이 비면 조용히 넘어간다.</summary>
+        public void PlayEffectAt(DiceType diceType, Vector3 position)
+        {
+            BulletEffect effect = battle.BulletEffects.GetBullet(diceType, EffectID.S);
+            if (effect == null)
+                return;
+
+            effect.transform.position = position;
+            effect.PlayEffect();
+        }
+
         public void PlayHit(Monster rootTarget, DiceType diceType, int shotDicePip)
         {
             if (rootTarget == null)
@@ -201,6 +212,9 @@ namespace OJ.Hunting
             // 승급 효과의 타 단위 배수. 타임 T2 가 건 일회성 배수를 받아 쓰고 비운다.
             _shotScale = PendingShotScale > 0f ? PendingShotScale : 1f;
             PendingShotScale = 1f;
+
+            // 킹파이어 자리 효과(T1~): 이웃 다이스 공격력 +30%. 여러 킹파이어에 둘러싸여도 한 번만.
+            _shotScale *= PromotionCombat.KingFireAura(battle, CurrentSourceDice);
             _targetScale.Clear();
             _currentCritical = false;
 
@@ -224,6 +238,11 @@ namespace OJ.Hunting
             // 1회성 효과가 여기에 걸려 있다. 단축평가(&&)도 그대로다 — 크리 확률이 0 이면
             // 난수를 뽑지 않고, 일반 다이스가 아니거나 lv<12 면 역시 뽑지 않는다.
             float critChance = DiceMetaDataProvider.GetGlobalCriticalChancePercent();
+
+            // 스턴 T2: 기절한 적을 맞히는 공격은 크리티컬 확률 +30%p. 조건이 안 맞으면 값이 그대로라 난수열도 그대로다.
+            if (rootTarget.IsStunnedNow && OJ.Dice.PromotionManager.TierOf(DiceType.Stun) >= 2)
+                critChance += OJ.Core.PromotionEffectRules.StunCritBonus * 100f;
+
             bool criticalHit = CriticalFormula.IsCriticalChanceActive(critChance)
                                && CriticalFormula.RollHitsCritical(Random.value, critChance);
 
@@ -283,6 +302,9 @@ namespace OJ.Hunting
                 }
             }
 
+            // 킹아이스·킹썬더 자리 효과(T2~): 이웃 다이스의 타는 첫 대상에게 한 번 둔화·번개를 더한다.
+            PromotionCombat.OnNeighborHit(battle, CurrentSourceDice, rootTarget, damage);
+
             _currentDamage = 0;
             _currentDiceLevel = 1;
             _currentShotDicePip = 1;
@@ -301,7 +323,8 @@ namespace OJ.Hunting
             Vector3 areaCenter = rootTarget.transform.position;
             List<Monster> fixedTargets = new List<Monster>(hitmonsters);
 
-            // 승급 T3: 크리티컬이 뜨면 4연타가 한 번 더 이어진다.
+            // 승급 T3(★): 크리티컬이 뜨면 4연타(첫 타 70% 포함)를 통째로 한 번 더 한다. 이 타는 크리 피해로 계산돼
+            // 있으므로 이어지는 4연타도 전부 크리다.
             int kingNormalTier = OJ.Dice.PromotionManager.TierOf(DiceType.KingNormal);
             int rounds = kingNormalTier >= 3 && _currentCritical
                 ? 1 + OJ.Core.PromotionEffectRules.KingNormalCritExtraRounds
@@ -312,11 +335,11 @@ namespace OJ.Hunting
             ApplyKingNormalHit(attackType, firstHitDamage, diceEffect, fixedTargets, kingNormalTier, areaCenter);
 
             if (totalHits > 1)
-                StartCoroutine(PlayKingNormalFollowUpHits(attackType, followUpDamage, diceEffect, fixedTargets, totalHits, kingNormalTier, areaCenter));
+                StartCoroutine(PlayKingNormalFollowUpHits(attackType, firstHitDamage, followUpDamage, diceEffect, fixedTargets, totalHits, kingNormalTier, areaCenter));
         }
 
         private IEnumerator PlayKingNormalFollowUpHits(
-            DiceType attackType, int damage, KingNormalDiceEffect diceEffect, List<Monster> fixedTargets,
+            DiceType attackType, int firstHitDamage, int damage, KingNormalDiceEffect diceEffect, List<Monster> fixedTargets,
             int totalHits, int tier, Vector3 areaCenter)
         {
             WaitForSeconds delay = new WaitForSeconds(KingNormalDiceEffect.MultiHitInterval);
@@ -324,7 +347,12 @@ namespace OJ.Hunting
             for (int i = 1; i < totalHits; i++)
             {
                 yield return delay;
-                ApplyKingNormalHit(attackType, damage, diceEffect, fixedTargets, tier, areaCenter);
+
+                // 다음 4연타의 첫 타(승급 T3 크리 추가분)는 70% 로 다시 시작한다.
+                bool roundStart = i % KingNormalDiceEffect.TotalHitCount == 0;
+                if (roundStart)
+                    diceEffect.PlayImpactEffect(areaCenter);
+                ApplyKingNormalHit(attackType, roundStart ? firstHitDamage : damage, diceEffect, fixedTargets, tier, areaCenter);
 
                 // 승급 T1: 4연타의 마지막 타는 근처의 다른 적 한 명도 관통한다.
                 if (tier >= 1 && i == totalHits - 1)

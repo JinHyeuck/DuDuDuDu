@@ -48,6 +48,9 @@ namespace OJ.Core
         /// <summary>벽에 붙은 일반·보스 몬스터 한 마리가 1초마다 벽에 주는 피해.</summary>
         public const int ContactDamagePerSecond = 1;
 
+        /// <summary>벽에 붙은 <b>보스</b> 한 마리가 1초마다 벽에 주는 피해 (2026-12-03 사용자 지시: 모든 보스 20).</summary>
+        public const int BossContactDamagePerSecond = 20;
+
         /// <summary>
         /// 프리팹 <c>attackDamage</c> 1점당 벽 피해.
         ///

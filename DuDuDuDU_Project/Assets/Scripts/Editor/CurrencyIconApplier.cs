@@ -23,7 +23,7 @@ namespace OJ.EditorTools
         private const string KeySilverName = "일반 보석 상자 열쇠";
         private const string KeyGoldName = "최고급 보석 상자 열쇠";
 
-        private const string CopyDescription = "다이스를 성장시킬 때 쓰는 카피예요.";
+        private const string CopyDescription = "다이스를 성장시킬 때 써요.";
 
         /// <summary>이 도구가 정본인 항목. 아이콘·이름·설명을 항상 맞춘다.</summary>
         private static readonly (PointType type, string name, string description, string icon)[] Owned =
@@ -55,7 +55,7 @@ namespace OJ.EditorTools
             { PointType.KingIceCopy, CopyDescription },
             { PointType.KingPoisonCopy, CopyDescription },
             { PointType.KingThunderCopy, CopyDescription },
-            { PointType.SelectTicket, "레어·킹 다이스 중 하나를 골라 카피 1장으로 바꿔요." },
+            { PointType.SelectTicket, "레어 다이스 하나를 골라 받아요." },
             { PointType.EventCurrency1, "이벤트에서 쓰는 재화예요." },
             { PointType.EventCurrency2, "이벤트에서 쓰는 재화예요." },
             { PointType.EventCurrency3, "이벤트에서 쓰는 재화예요." },

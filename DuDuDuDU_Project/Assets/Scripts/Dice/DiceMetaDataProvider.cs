@@ -853,57 +853,57 @@ namespace OJ.Dice
                     (25, "공격한 적 주변 1명에게 50% 추가 번개 피해"),
                     (30, "전이 피해 30% 증가")
                 }) },
-                { DiceType.Tornado, CreateDefault(DiceType.Tornado, "Tornado Dice", "노말 다이스가 진화한 모습입니다. 적을 공격하면서 주변의 적들을 명중 지점으로 끌어당겨, 뒤이어 오는 광역 공격이 한 번에 쓸어 담게 만듭니다.", 8f, 0.8f, 145, 62, 10, 2, 3.0f, new []{
+                { DiceType.Tornado, CreateDefault(DiceType.Tornado, "Tornado Dice", "노말 다이스가 진화한 모습입니다. 적을 공격하면서 주변의 적들을 명중 지점으로 끌어당겨, 뒤이어 오는 광역 공격이 한 번에 쓸어 담게 만듭니다.", 13.6f, 1.36f, 145, 62, 10, 2, 3.0f, new []{
                     (10, "적을 2초 동안 흡입"),
                     (20, "쿨타임 20% 감소"),
                     (25, "최종 대미지 30% 증가")
                 }, new [] { ElementType.Normal },
                     false, false, false) },
-                { DiceType.Stun, CreateDefault(DiceType.Stun, "Stun Dice", "포이즌 다이스가 진화한 모습입니다. 적 하나를 강하게 때리고 확률로 기절시켜 발을 묶습니다. 벽 앞까지 밀려온 적을 끊어 낼 때 믿을 수 있습니다.", 6.4f, 0.64f, 140, 58, 10, 2, 3.5f, new []{
+                { DiceType.Stun, CreateDefault(DiceType.Stun, "Stun Dice", "포이즌 다이스가 진화한 모습입니다. 적 하나를 강하게 때리고 확률로 기절시켜 발을 묶습니다. 벽 앞까지 밀려온 적을 끊어 낼 때 믿을 수 있습니다.", 10.88f, 1.088f, 140, 58, 10, 2, 3.5f, new []{
                     (10, "스턴 확률 10% 증가"),
                     (20, "쿨타임 10% 감소"),
                     (25, "스턴된 적이 받는 피해 20% 증가")
                 }, new [] { ElementType.Dark },
                     false, false, false) },
-                { DiceType.ArmorBreak, CreateDefault(DiceType.ArmorBreak, "Armor Break Dice", "파이어 다이스가 진화한 모습입니다. 적의 방어력을 깎아 그 뒤로 들어가는 모든 공격을 더 아프게 만듭니다. 단단한 적과 보스에게 특히 강합니다.", 6f, 0.6f, 150, 64, 11, 2, 3.2f, new []{
+                { DiceType.ArmorBreak, CreateDefault(DiceType.ArmorBreak, "Armor Break Dice", "파이어 다이스가 진화한 모습입니다. 적의 방어력을 깎아 그 뒤로 들어가는 모든 공격을 더 아프게 만듭니다. 단단한 적과 보스에게 특히 강합니다.", 10.2f, 1.02f, 150, 64, 11, 2, 3.2f, new []{
                     (10, "방어력 감소 10% 증가"),
                     (20, "쿨타임 20% 감소"),
                     (25, "방깎 상태 적이 받는 피해 10% 증가")
                 }, new [] { ElementType.Fire },
                     false, false, false) },
-                { DiceType.Wind, CreateDefault(DiceType.Wind, "Wind Dice", "아이스 다이스가 진화한 모습입니다. 벽 앞에 몰린 적들을 한꺼번에 때리고 확률로 뒤쪽까지 밀어냅니다. 총알을 쏘지 않고 벽 앞 전체를 직접 칩니다.", 6.8f, 0.68f, 135, 56, 9, 2, 2.9f, new []{
+                { DiceType.Wind, CreateDefault(DiceType.Wind, "Wind Dice", "아이스 다이스가 진화한 모습입니다. 벽 앞에 몰린 적들을 한꺼번에 때리고 확률로 뒤쪽까지 밀어냅니다. 총알을 쏘지 않고 벽 앞 전체를 직접 칩니다.", 11.56f, 1.156f, 135, 56, 9, 2, 2.9f, new []{
                     (10, "밀리는 적이 받는 피해 10% 증가"),
                     (20, "밀어내기 확률 10% 추가 증가"),
                     (25, "밀어내는 대상 +1")
                 }, new [] { ElementType.Water },
                     false, false, false) },
-                { DiceType.Time, CreateDefault(DiceType.Time, "Time Dice", "썬더 다이스가 진화한 모습입니다. 적을 공격하는 동시에 다른 다이스의 남은 쿨타임을 당겨, 보드 전체의 화력을 끌어올립니다.", 5.6f, 0.56f, 170, 70, 12, 3, 4.0f, new []{
+                { DiceType.Time, CreateDefault(DiceType.Time, "Time Dice", "썬더 다이스가 진화한 모습입니다. 적을 공격하는 동시에 다른 다이스의 남은 쿨타임을 당겨, 보드 전체의 화력을 끌어올립니다.", 9.52f, 0.952f, 170, 70, 12, 3, 4.0f, new []{
                     (10, "대상 +1"),
                     (20, "자신의 쿨타임 10% 감소"),
                     (25, "쿨타임 감소량 10% 추가 증가")
                 }, new [] { ElementType.Light },
                     false, false, false) },
-                { DiceType.KingNormal, CreateMythicDefault(DiceType.KingNormal, "King Normal", "토네이도 다이스가 도달하는 최종 형태입니다. 적과 그 주변을 첫 타 70%, 이어서 0.2초 간격으로 10%씩 세 번 더 두드립니다.", 12f, 1.2f, 3.0f, new []{
+                { DiceType.KingNormal, CreateMythicDefault(DiceType.KingNormal, "King Normal", "노말 다이스가 진화한 또 하나의 모습입니다. 적과 그 주변을 첫 타 70%, 이어서 0.2초 간격으로 10%씩 세 번 더 두드립니다.", 13.6f, 1.36f, 3.0f, new []{
                     (10, "소환 중인 동안 NormalDice 최종 대미지 20% 증가"),
                     (20, "소환 중인 동안 모든 다이스 크리티컬 확률 10% 증가"),
                     (25, "소환 중인 동안 모든 다이스 크리티컬 대미지 20% 증가")
                 }) },
-                { DiceType.KingFire, CreateMythicDefault(DiceType.KingFire, "King Fire", "아머브레이크 다이스가 도달하는 최종 형태입니다. 일반 폭발보다 훨씬 넓은 강화 폭발로 무리를 통째로 태웁니다.", 9f, 0.9f, 3.3f, new []{
+                { DiceType.KingFire, CreateMythicDefault(DiceType.KingFire, "King Fire", "파이어 다이스가 진화한 또 하나의 모습입니다. 일반 폭발보다 훨씬 넓은 강화 폭발로 무리를 통째로 태웁니다.", 10.2f, 1.02f, 3.3f, new []{
                     (10, "소환 중인 동안 FireDice 폭발 범위 20% 증가"),
                     (20, "폭발이 30% 확률로 한 번 더 발생"),
                     (25, "폭발 최종 피해 30% 증가")
                 }) },
-                { DiceType.KingIce, CreateMythicDefault(DiceType.KingIce, "King Ice", "윈드 다이스가 도달하는 최종 형태입니다. 적과 그 주변을 함께 때리고 강한 둔화를 겁니다.", 10.2f, 1.02f, 3.5f, new []{
+                { DiceType.KingIce, CreateMythicDefault(DiceType.KingIce, "King Ice", "아이스 다이스가 진화한 또 하나의 모습입니다. 적과 그 주변을 함께 때리고 강한 둔화를 겁니다.", 11.56f, 1.156f, 3.5f, new []{
                     (10, "IceDice 둔화 지속시간 50% 증가"),
                     (20, "공격 시 빙결 부여"),
                     (25, "둔화된 적이 받는 피해 15% 증가")
                 }) },
-                { DiceType.KingPoison, CreateMythicDefault(DiceType.KingPoison, "King Poison", "스턴 다이스가 도달하는 최종 형태입니다. 적 하나를 때리고 중독과 둔화를 함께 걸어 오래 붙잡아 둡니다.", 9.6f, 0.96f, 3.3f, new []{
+                { DiceType.KingPoison, CreateMythicDefault(DiceType.KingPoison, "King Poison", "포이즌 다이스가 진화한 또 하나의 모습입니다. 적 하나를 때리고 중독과 둔화를 함께 걸어 오래 붙잡아 둡니다.", 10.88f, 1.088f, 3.3f, new []{
                     (10, "소환 중인 동안 PoisonDice 중독 피해량 50% 증가"),
                     (20, "중독 적용 시 30% 확률로 주변 적 1명에게 전이"),
                     (25, "중독된 적이 받는 피해 15% 증가")
                 }) },
-                { DiceType.KingThunder, CreateMythicDefault(DiceType.KingThunder, "King Thunder", "타임 다이스가 도달하는 최종 형태입니다. 번개가 더 많은 적에게 전이되어 넓게 퍼진 무리를 한 번에 훑습니다.", 8.4f, 0.84f, 3.0f, new []{
+                { DiceType.KingThunder, CreateMythicDefault(DiceType.KingThunder, "King Thunder", "썬더 다이스가 진화한 또 하나의 모습입니다. 번개가 더 많은 적에게 전이되어 넓게 퍼진 무리를 한 번에 훑습니다.", 9.52f, 0.952f, 3.0f, new []{
                     (10, "소환 중인 동안 ThunderDice 최종 대미지 20% 증가"),
                     (20, "30% 확률로 추가 1명에게 50% 피해"),
                     (25, "맞은 적이 받는 피해 15% 증가")

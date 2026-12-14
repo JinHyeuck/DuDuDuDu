@@ -137,6 +137,10 @@ namespace OJ.Dice
         private void Start()
         {
             CreateBoard();
+
+            // 자리 승급 효과의 입자 흐름. ?? 대신 명시 검사 — 에디터의 GetComponent 는 가짜 null 을 준다.
+            if (GetComponent<BoardAuraFlow>() == null)
+                gameObject.AddComponent<BoardAuraFlow>();
         }
 
         private void OnDestroy()
@@ -261,6 +265,12 @@ namespace OJ.Dice
         }
 
         public UIDice GetDice(int slotIndex) => diceMap[slotIndex];
+
+        /// <summary>한 줄의 칸 수. 자리(이웃) 승급 효과가 칸 번호를 줄·열로 나눌 때 쓴다.</summary>
+        public int ColumnCount => grid != null ? BottomRowColumns() : rows;
+
+        /// <summary>칸 수. 아직 보드를 안 만들었으면 0.</summary>
+        public int SlotCount => diceMap != null ? diceMap.Length : 0;
 
         /// <summary>칸의 사각형. 범위 밖이거나 아직 칸을 안 만들었으면 null. 튜토리얼이 그 칸만 열어 둔다.</summary>
         public RectTransform GetSlotRect(int slotIndex)

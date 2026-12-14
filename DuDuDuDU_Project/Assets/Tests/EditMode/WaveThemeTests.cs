@@ -164,6 +164,69 @@ namespace OJ.Core.Tests
             }
         }
 
+        // ── 레어 다이스 선물은 6스테이지부터 (2026-12-02) ───────────────────
+
+        /// <summary>1~5스테이지에서는 시드가 무엇이든 계획에 레어 다이스 선물이 없다(1스테이지 첫 도전에서 레어를 받고 그냥 클리어되던 사고).</summary>
+        [Test]
+        public void RareDiceGiftNeverAppearsBeforeStageSix()
+        {
+            for (int stage = 1; stage < WaveEventPlan.RareDiceGiftFirstStage; stage++)
+            {
+                for (int seed = 0; seed < 300; seed++)
+                {
+                    WaveEventPlan plan = WaveEventPlan.Build(30, seed, stage);
+                    for (int wave = 1; wave <= 30; wave++)
+                        Assert.AreNotEqual(WaveInterlude.DiceGiftRare, plan.After(wave), "스테이지 " + stage + " 시드 " + seed + " 웨이브 " + wave);
+                }
+            }
+        }
+
+        /// <summary>6스테이지부터는 나올 수 있다 — 막힌 것이 스테이지 제한 때문이지 이벤트가 사라진 것이 아니다.</summary>
+        [Test]
+        public void RareDiceGiftCanAppearFromStageSix()
+        {
+            bool seen = false;
+            for (int seed = 0; seed < 300 && !seen; seed++)
+            {
+                WaveEventPlan plan = WaveEventPlan.Build(30, seed, WaveEventPlan.RareDiceGiftFirstStage);
+                for (int wave = 1; wave <= 30; wave++)
+                    seen |= plan.After(wave) == WaveInterlude.DiceGiftRare;
+            }
+
+            Assert.IsTrue(seen);
+        }
+
+        /// <summary>후보에서 빼도 이벤트 자리 수는 그대로고, 20웨이브 안에서 같은 이벤트가 겹치지 않는다(남은 후보가 자리보다 많다).</summary>
+        [Test]
+        public void EarlyStagesKeepEverySlotFilledWithoutRepeats()
+        {
+            for (int seed = 0; seed < 200; seed++)
+            {
+                WaveEventPlan plan = WaveEventPlan.Build(20, seed, 1);
+                Assert.AreEqual(10, plan.EventCount);
+
+                var seen = new System.Collections.Generic.HashSet<WaveInterlude>();
+                for (int wave = 1; wave <= 20; wave++)
+                {
+                    if (WaveTheme.IsEventSlot(wave))
+                        Assert.IsTrue(seen.Add(plan.After(wave)), "시드 " + seed + " 웨이브 " + wave + " 에서 겹쳤다");
+                }
+            }
+        }
+
+        [Test]
+        public void OnlyTheRareGiftIsStageGated()
+        {
+            foreach (WaveInterlude interlude in WaveEventPlan.Pool)
+            {
+                bool rare = interlude == WaveInterlude.DiceGiftRare;
+                Assert.AreEqual(!rare, WaveEventPlan.IsAllowedAtStage(interlude, 1), interlude.ToString());
+                Assert.IsTrue(WaveEventPlan.IsAllowedAtStage(interlude, WaveEventPlan.RareDiceGiftFirstStage), interlude.ToString());
+            }
+
+            Assert.IsFalse(WaveEventPlan.IsAllowedAtStage(WaveInterlude.DiceGiftRare, WaveEventPlan.RareDiceGiftFirstStage - 1));
+        }
+
         // ── 다음 웨이브 효과 ──────────────────────────────────────────
 
         [Test]

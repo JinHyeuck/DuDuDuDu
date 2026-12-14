@@ -141,11 +141,25 @@ namespace OJ.UI
                 if (button == null || button.GetComponent<UIButtonPress>() != null)
                     continue;
 
-                if (HandlesPointerItself(button))
+                if (HandlesPointerItself(button) || !HasBtnImage(button))
                     continue;
 
                 button.gameObject.AddComponent<UIButtonPress>();
             }
+        }
+
+        /// <summary>
+        /// 눌림 연출은 <b>이미지(스프라이트) 이름에 "BTN" 이 들어간 버튼</b>에만 건다(2026-12-10 사용자 지시).
+        /// 페이지 전체를 덮는 버튼·카드 같은 것까지 줄었다 커지면 화면이 통째로 출렁이기 때문이다.
+        /// </summary>
+        private static bool HasBtnImage(Button button)
+        {
+            var image = button.targetGraphic as Image;
+            if (image == null)
+                image = button.GetComponent<Image>();
+
+            return image != null && image.sprite != null
+                   && image.sprite.name.IndexOf("btn", System.StringComparison.OrdinalIgnoreCase) >= 0;
         }
 
         /// <summary>

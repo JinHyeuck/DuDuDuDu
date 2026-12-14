@@ -721,21 +721,11 @@ namespace OJ.Relic
             if (!HasRelic(RelicId.CrownResonance) || diceStars == null)
                 return false;
 
-            switch (diceType)
-            {
-                case DiceType.Normal:
-                    return diceStars.GetTypeCount(DiceType.KingNormal) > 0;
-                case DiceType.Fire:
-                    return diceStars.GetTypeCount(DiceType.KingFire) > 0;
-                case DiceType.Ice:
-                    return diceStars.GetTypeCount(DiceType.KingIce) > 0;
-                case DiceType.Thunder:
-                    return diceStars.GetTypeCount(DiceType.KingThunder) > 0;
-                case DiceType.Poison:
-                    return diceStars.GetTypeCount(DiceType.KingPoison) > 0;
-                default:
-                    return false;
-            }
+            // 같은 계열의 레어나 킹이 보드에 있으면 공명한다(2026-11-30, 레어·킹 같은 위상 — 예전엔 킹만).
+            if (!DiceEvolution.TryGetEvolveTargets(diceType, out DiceType rare, out DiceType king))
+                return false;
+
+            return diceStars.GetTypeCount(king) > 0 || diceStars.GetTypeCount(rare) > 0;
         }
 
         private static bool IsFireFamily(DiceType diceType)

@@ -151,8 +151,9 @@ namespace OJ.Pinball
         /// <param name="multiplier">이번 세션의 배율. 경품과 티켓 소모 양쪽에 곱해진다.</param>
         /// <param name="slot">뽑힌 칸. 화면이 재생에 그대로 넘긴다.</param>
         /// <returns>지급한 칸 경품. 실패하면 null 이고 재화는 하나도 건드리지 않는다.</returns>
+        /// <param name="forcedSlot">0 이상이면 칸을 뽑지 않고 그 칸으로 정한다(핀볼 첫 가이드가 고른 궤적의 칸).</param>
         public IReadOnlyList<PointRewardEntry> TryShoot(
-            IReadOnlyList<float> declaredProbability, int multiplier, out int slot)
+            IReadOnlyList<float> declaredProbability, int multiplier, out int slot, int forcedSlot = -1)
         {
             slot = -1;
 
@@ -169,7 +170,7 @@ namespace OJ.Pinball
             // 칸을 먼저 뽑는다. 못 뽑으면 재화를 건드리기 전에 돌아간다 —
             // ShopPurchaseManager.TryDrawGemBox 가 뽑기에서 쓰는 순서와 같다
             // ("재화를 먼저 빼고 후보가 없으면 그 재화가 조용히 사라진다").
-            int drawn = PinballRules.DrawSlot(declaredProbability, UnityEngine.Random.value);
+            int drawn = forcedSlot >= 0 ? forcedSlot : PinballRules.DrawSlot(declaredProbability, UnityEngine.Random.value);
             if (drawn < 0)
             {
                 Debug.LogError(
@@ -387,6 +388,24 @@ namespace OJ.Pinball
 
             GrantWithoutSave(rewards);
             return rewards;
+        }
+
+        /// <summary>
+        /// 핀볼 첫 가이드용: 그 특수 핀 게이지를 <b>한 번만 더 맞으면 차는</b> 곳까지 채워 둔다(이미 더 찼으면 그대로).
+        /// 저장은 이 뒤의 발사(<see cref="TryShoot"/>)가 한다.
+        /// </summary>
+        public void PrimeGauge(int tag, int multiplier)
+        {
+            int required = GetRequiredHits(tag);
+            if (required <= 0)
+                return;
+
+            int primed = Mathf.Max(0, required - Mathf.Max(1, multiplier));
+            if (GetGauge(tag) >= primed)
+                return;
+
+            SetGauge(tag, primed);
+            OnGaugeChanged?.Invoke();
         }
 
         /// <summary>

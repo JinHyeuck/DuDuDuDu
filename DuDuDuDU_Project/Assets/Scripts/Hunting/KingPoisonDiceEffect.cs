@@ -57,10 +57,6 @@ namespace OJ.Hunting
             target.ApplySlow(DiceMetaDataProvider.GetSlowDuration(DiceType, level), 0.8f, DiceType);
 
             int poisonTier = OJ.Dice.PromotionManager.TierOf(DiceType);
-            // 승급 T2: 중독과 둔화가 동시에 걸린 적은 중독 피해 +30%.
-            if (poisonTier >= 2 && target.IsSlowed() && target.IsPoisoned())
-                target.ApplyPoison(DiceMetaDataProvider.GetPoisonDuration(DiceType), OJ.Core.PromotionEffectRules.KingPoisonSlowedMultiplier, DiceType);
-
             // 승급 T3: 중독된 적이 일정 수 이상이면 모두 둔화.
             if (poisonTier >= 3)
                 SlowAllIfCrowded();

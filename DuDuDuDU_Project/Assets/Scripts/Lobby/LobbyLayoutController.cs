@@ -84,6 +84,9 @@ namespace OJ.Lobby
 
         private void OnEnable()
         {
+            // 카피를 받는 것이 곧 다이스 해금이다. 쌓여 있던 카피를 여기서 한 번 열고, 이후 지급은 매니저가 받는다.
+            OJ.Dice.DiceOwnershipManager.Instance?.UnlockFromHeldCopies();
+
             // 멤버십을 사거나 만료되면 입장료와 버튼 상태가 바뀐다.
             if (OJ.Save.EntitlementManager.Instance != null)
                 OJ.Save.EntitlementManager.Instance.OnChanged += RefreshStageUI;
@@ -248,9 +251,12 @@ namespace OJ.Lobby
 
             if (selectedStageImage != null)
             {
-                Sprite stageSprite = StaticResource.Instance.GetStageBanner(
-                    stageData != null ? stageData.theme : StageTheme.DarkForest);
-                selectedStageImage.sprite = stageSprite;
+                if (StaticResource.isAlive && StaticResource.Instance != null)
+                {
+                    Sprite stageSprite = StaticResource.Instance.GetStageBanner(
+                        stageData != null ? stageData.theme : StageTheme.DarkForest);
+                    selectedStageImage.sprite = stageSprite;
+                }
             }
 
             if (selectedStageText != null)
@@ -261,11 +267,17 @@ namespace OJ.Lobby
                         : $"Stage {selectedStageIndex} Locked");
             }
 
+            // 로비가 켜지는 순간(OnEnable)에는 진행 매니저가 아직 없을 수 있다 — 위 줄들처럼 null 을 견딘다.
+            // 매니저가 생기고 나면 이벤트(OnChanged 등)로 다시 그려진다.
             if (stageNameText != null)
-                stageNameText.SetText(StageData.GetStageDisplayName(stageData.stageIndex));
+                stageNameText.SetText(StageData.GetStageDisplayName(stageData != null ? stageData.stageIndex : selectedStageIndex));
 
             if (stageClearWaveText != null)
-                stageClearWaveText.SetText($"{StageProgressManager.Instance.GetBestClearedWave(selectedStageIndex)}/{stageData.totalWaves}");
+            {
+                int bestWave = StageProgressManager.Instance != null ? StageProgressManager.Instance.GetBestClearedWave(selectedStageIndex) : 0;
+                int totalWaves = stageData != null ? stageData.totalWaves : 0;
+                stageClearWaveText.SetText($"{bestWave}/{totalWaves}");
+            }
 
             if (stageSummaryText != null)
             {

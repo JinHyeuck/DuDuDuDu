@@ -32,7 +32,7 @@ namespace OJ.Hunting
 
             List<Monster> iceTargets = new List<Monster>();
             // 승급 T2: 연쇄 타격 대상 3명 → 5명.
-            int chainCount = OJ.Dice.PromotionManager.TierOf(DiceType) >= 2 ? OJ.Core.PromotionEffectRules.KingIceChainTargetsT2 : OJ.Core.PromotionEffectRules.KingIceChainTargetsBase;
+            int chainCount = OJ.Core.PromotionEffectRules.KingIceChainTargetsBase;
             for (int i = 0; i < hitMonsters.Count; i++)
             {
                 Monster target = hitMonsters[i];
