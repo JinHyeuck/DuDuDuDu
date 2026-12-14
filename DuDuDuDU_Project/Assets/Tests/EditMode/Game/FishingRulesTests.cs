@@ -162,9 +162,9 @@ namespace OJ.Game.Tests
         [Test]
         public void 무게는_어종_기준에_등급_배율과_지터를_곱한다()
         {
-            // 피라미 300g × 1.0 × 0.9 / 1.1
-            Assert.AreEqual(270L, FishingRules.WeightGrams(0, 0, 2, 0f));
-            Assert.AreEqual(330L, FishingRules.WeightGrams(0, 0, 2, 1f));
+            // 흰동가리 200g × 1.0 × 0.9 / 1.1
+            Assert.AreEqual(180L, FishingRules.WeightGrams(0, 0, 2, 0f));
+            Assert.AreEqual(220L, FishingRules.WeightGrams(0, 0, 2, 1f));
         }
 
         [Test]

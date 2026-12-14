@@ -5,23 +5,26 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using OJ.Mission;
+using OJ.Point;
 using OJ.UI;
 
 namespace OJ.EventMinigame
 {
     /// <summary>
     /// 낚시 화면. 레퍼런스 영상의 진행 그대로다 — <b>던지기 → 기다림(찌가 뜸) → 입질(버튼을 눌러 당기세요, 줄어드는 제한 시간) →
-    /// 당기기(타이밍 게이지, 두 번 누름) → 결과(획득한 아이템 + 점수 × 배율 → 수령)</b>.
+    /// 당기기(타이밍 게이지, 두 번 누름) → 결과(획득한 아이템 + 점수 × 배율 → 눌러서 닫기)</b>.
     ///
-    /// 버튼은 하나(큰 원형 자리)이고 단계마다 뜻이 바뀐다. 게이지는 두 번 나온다:
+    /// 버튼은 하나(큰 원형 그림)이고 단계마다 뜻이 바뀐다. 게이지는 두 번 나온다:
     /// 첫 번째는 낚싯대를 거는 단계라 판정 글자(Cool/Great/Perfect)만 터지고 점수에는 안 들어가며,
     /// <b>두 번째 판정이 점수 배율</b>이다 — 평균 점수 장부(<see cref="FishingRules.AssumedTimingPermille"/>)가 "판정 한 번"을 가정하기 때문이다.
-    /// 게이지 안 노란 띠의 폭은 판정 규칙(<see cref="FishingRules.GoodHalfWidth"/>/<see cref="FishingRules.PerfectHalfWidth"/>)과 같고,
+    /// 게이지 안 색 띠의 폭은 판정 규칙(<see cref="FishingRules.GoodHalfWidth"/>/<see cref="FishingRules.PerfectHalfWidth"/>)과 같고,
     /// 띠의 가운데만 매번 조금씩 옮긴다(띠가 게이지 안에 들어가는 범위라 맞출 확률은 그대로다).
     ///
     /// 낚싯대는 <b>결과가 정해지는 순간(두 번째 누름) 한 번에</b> 나간다 — 던진 뒤 창을 닫거나 입질을 놓치면 아무것도 쓰지 않는다.
+    ///
+    /// 화면 구성과 그림은 아트 시안(<c>Art/0PSD/낚시.psd</c>)을 따른다. 굽는 코드는 <c>UIFishingPage.Bake.cs</c>.
     /// </summary>
-    public sealed class UIFishingPage : UIEventMinigameDialog
+    public sealed partial class UIFishingPage : UIEventMinigameDialog
     {
         private enum Phase
         {
@@ -35,7 +38,8 @@ namespace OJ.EventMinigame
             Result,
         }
 
-        private const float GaugeWidth = 760f;
+        /// <summary>게이지 안쪽(색이 차는 곳)의 폭.</summary>
+        private const float GaugeWidth = 352f;
 
         /// <summary>던지는 데 걸리는 시간 / 입질을 기다리는 시간 범위 / 입질에 반응할 제한 시간.</summary>
         private const float CastSeconds = 0.8f;
@@ -49,80 +53,145 @@ namespace OJ.EventMinigame
 
         private const float ResolveSeconds = 1.0f;
 
-        // 장면 좌표(1080x1920 중심 기준).
-        private static readonly Vector2 RodBase = new Vector2(-430f, -760f);
-        private const float RodLength = 1100f;
-        private const float RodRest = -12f;
-        private const float RodReel = -4f;
-        private static readonly Vector2 BobberRest = new Vector2(80f, 60f);
+        /// <summary>결과 판이 뜬 직후의 누름은 무시한다 — 게이지를 연타하던 손가락에 바로 닫힌다.</summary>
+        private const float ResultTapGuard = 0.6f;
+
+        // 장면 좌표(1080x1920 중심 기준). 낚싯대 그림은 128 픽셀 캔버스를 8배로 놓는다.
+        private const float RodScale = 8f;
+        private static readonly Vector2 RodPivot = new Vector2(-445f, -563f);
+        private static readonly Vector2 RodPivotPixel = new Vector2(33f, 4f);
+
+        /// <summary>손잡이(회전축)에서 낚싯대 끝까지. 곧은 그림 / 휜 그림.</summary>
+        private static readonly Vector2 TipRest = new Vector2(524f, 952f);
+        private static readonly Vector2 TipBent = new Vector2(564f, 600f);
+
+        private static readonly Vector2 BobberRest = new Vector2(181f, -40f);
+        private static readonly Vector2 BobberReel = new Vector2(130f, -70f);
+
+        /// <summary>낚싯줄이 찌에 닿는 자리(찌 그림 가운데에서 위로).</summary>
+        private const float BobberTop = 34f;
+
+        private const float FishResultScale = 7f;
+        private const float FishCodexScale = 2f;
+
+        private const float BiteBarWidth = GaugeWidth;
 
         [SerializeField] private TMP_Text rodText;
-        [SerializeField] private TMP_Text nextLevelText;
         [SerializeField] private TMP_Text luckText;
         [SerializeField] private TMP_Text nextRewardText;
-        [SerializeField] private RectTransform rod;
+
+        [SerializeField] private Image rod;
         [SerializeField] private RectTransform line;
-        [SerializeField] private RectTransform bobber;
-        [SerializeField] private RectTransform ripple;
-        [SerializeField] private GameObject biteBanner;
-        [SerializeField] private Image biteFill;
+        [SerializeField] private Image bobber;
+        [SerializeField] private Image splashImage;
+        [SerializeField] private Image waveImage;
+
+        [SerializeField] private GameObject biteRoot;
+        [SerializeField] private RectTransform biteFill;
         [SerializeField] private GameObject gaugeRoot;
         [SerializeField] private RectTransform goodZone;
         [SerializeField] private RectTransform perfectZone;
         [SerializeField] private RectTransform marker;
-        [SerializeField] private TMP_Text burstText;
+        [SerializeField] private Image burstImage;
+
         [SerializeField] private Button multiplierButton;
         [SerializeField] private TMP_Text multiplierLabel;
         [SerializeField] private Button castButton;
-        [SerializeField] private Image castImage;
-        [SerializeField] private TMP_Text castLabel;
         [SerializeField] private Button codexButton;
+
         [SerializeField] private GameObject codexPanel;
-        [SerializeField] private TMP_Text codexText;
+        [SerializeField] private Image[] codexFish;
+        [SerializeField] private TMP_Text[] codexNames;
+        [SerializeField] private TMP_Text[] codexWeights;
         [SerializeField] private Button codexCloseButton;
 
         [SerializeField] private GameObject resultRoot;
-        [SerializeField] private Image fishPanel;
-        [SerializeField] private TMP_Text tierText;
+        [SerializeField] private Image resultGlow;
+        [SerializeField] private Image resultFish;
         [SerializeField] private TMP_Text fishNameText;
+        [SerializeField] private RectTransform resultCoin;
         [SerializeField] private TMP_Text scoreText;
         [SerializeField] private TMP_Text multiplierPopText;
         [SerializeField] private TMP_Text weightText;
-        [SerializeField] private TMP_Text judgeText;
         [SerializeField] private TMP_Text noteText;
         [SerializeField] private Button collectButton;
 
+        [SerializeField] private RectTransform rewardContent;
+        [SerializeField] private UIFishingRewardRow rewardRowTemplate;
+
+        /// <summary>어종 그림 12장. 순서는 <see cref="FishingRules.SpeciesNames"/> 를 등급 순으로 편 것.</summary>
+        [SerializeField] private Sprite[] fishSprites;
+
+        /// <summary>곧은 낚싯대 / 휜 낚싯대.</summary>
+        [SerializeField] private Sprite[] rodSprites;
+
+        /// <summary>던지기(초록) / 당기기(주황).</summary>
+        [SerializeField] private Sprite[] buttonSprites;
+
+        /// <summary>찌: 물결 없음 / 물결 셋 / 가라앉음.</summary>
+        [SerializeField] private Sprite[] baitSprites;
+
+        [SerializeField] private Sprite[] splashSprites;
+        [SerializeField] private Sprite[] waveSprites;
+
+        /// <summary>판정 글자. <see cref="FishTiming"/> 순서(Cool / Great / Perfect).</summary>
+        [SerializeField] private Sprite[] burstSprites;
+
+        /// <summary>결과 판의 뒷빛 색: 일반 / 희귀 / 영웅 / 전설.</summary>
         private static readonly Color[] TierColors =
         {
-            new Color(0.62f, 0.68f, 0.80f, 1f),
-            new Color(0.30f, 0.66f, 1f, 1f),
-            new Color(0.75f, 0.38f, 1f, 1f),
-            new Color(1f, 0.72f, 0.20f, 1f),
+            UIMissionUIFactory.Hex(0x5c68b0),
+            UIMissionUIFactory.Hex(0x00c0ff),
+            UIMissionUIFactory.Hex(0xc000ff),
+            UIMissionUIFactory.Hex(0xff0000),
         };
 
-        private static readonly Color CoolColor = new Color(0.37f, 0.82f, 1f, 1f);
-        private static readonly Color GreatColor = new Color(1f, 0.37f, 0.82f, 1f);
-        private static readonly Color PerfectColor = new Color(1f, 0.82f, 0.25f, 1f);
+        /// <summary>등급 글자 색. 일반·전설의 뒷빛 색은 어두운 덮개 위에서 글자로 읽기 어려워 밝게 쓴다.</summary>
+        private static readonly Color[] TierTextColors =
+        {
+            UIMissionUIFactory.Hex(0xaeb8f0),
+            UIMissionUIFactory.Hex(0x00c0ff),
+            UIMissionUIFactory.Hex(0xd76bff),
+            UIMissionUIFactory.Hex(0xff5a5a),
+        };
+
+        private readonly List<UIFishingRewardRow> rewardRows = new List<UIFishingRewardRow>();
 
         private Phase phase;
         private float phaseTime;
         private float waitSeconds;
         private int multiplierIndex;
+        private bool reelSecond;
 
         // 게이지
         private float gaugeClock;
         private float zoneCenter = 0.5f;
 
         // 연출
-        private float bobberDip;
-        private float splash;
+        private float splashTime = 99f;
         private float burstTime = 99f;
+        private float resultTime;
         private FishingCastResult result;
-        private FishTiming resultTiming;
 
         protected override EventKind Kind
         {
             get { return EventKind.Fishing; }
+        }
+
+        protected override string TitleLabel
+        {
+            get { return "낚시 대회"; }
+        }
+
+        /// <summary>버튼 밑 칸에는 낚싯대 그림이 있어서 숫자만 쓴다.</summary>
+        protected override string CurrencyLabel
+        {
+            get { return EventMinigameText.Number(HeldCurrency); }
+        }
+
+        protected override float RowStep
+        {
+            get { return UIFishingRewardRow.RowSize.y + UIFishingRewardRow.Spacing; }
         }
 
         protected override RectTransform GuideActionTarget => castButton != null ? castButton.transform as RectTransform : null;
@@ -140,6 +209,7 @@ namespace OJ.EventMinigame
             codexButton.onClick.AddListener(OpenCodex);
             codexCloseButton.onClick.AddListener(CloseCodex);
             collectButton.onClick.AddListener(Collect);
+            rewardRowTemplate.gameObject.SetActive(false);
             codexPanel.SetActive(false);
         }
 
@@ -194,7 +264,7 @@ namespace OJ.EventMinigame
 
         private void StartReel()
         {
-            biteBanner.SetActive(false);
+            biteRoot.SetActive(false);
             NewZone();
             gaugeClock = 0f;
             gaugeRoot.SetActive(true);
@@ -204,11 +274,8 @@ namespace OJ.EventMinigame
         private void NewZone()
         {
             zoneCenter = UnityEngine.Random.Range(0.4f, 0.6f);
-
-            float good = GaugeWidth * FishingRules.GoodHalfWidth * 2f;
-            float perfectWidth = GaugeWidth * FishingRules.PerfectHalfWidth * 2f;
-            SetZone(goodZone, good);
-            SetZone(perfectZone, perfectWidth);
+            SetZone(goodZone, GaugeWidth * FishingRules.GoodHalfWidth * 2f);
+            SetZone(perfectZone, GaugeWidth * FishingRules.PerfectHalfWidth * 2f);
         }
 
         private void SetZone(RectTransform zone, float width)
@@ -231,8 +298,6 @@ namespace OJ.EventMinigame
             reelSecond = true;
         }
 
-        private bool reelSecond;
-
         private void TapSecond()
         {
             FishTiming timing = JudgeNow();
@@ -250,30 +315,22 @@ namespace OJ.EventMinigame
             }
 
             result = cast;
-            resultTiming = timing;
             reelSecond = false;
             EnterPhase(Phase.Resolve);
         }
 
         private void EnterPhase(Phase next)
         {
+            Phase previous = phase;
             phase = next;
             phaseTime = 0f;
 
-            switch (next)
-            {
-                case Phase.Casting:
-                    splash = 0f;
-                    break;
-                case Phase.Waiting:
-                    splash = 1f;
-                    break;
-                case Phase.Bite:
-                    biteBanner.SetActive(true);
-                    bobberDip = 1f;
-                    splash = 1f;
-                    break;
-            }
+            // 찌가 물에 닿을 때와 입질할 때 물이 튄다.
+            if ((next == Phase.Waiting && previous == Phase.Casting) || next == Phase.Bite)
+                splashTime = 0f;
+
+            if (next == Phase.Bite)
+                biteRoot.SetActive(true);
 
             ApplyControls();
         }
@@ -284,19 +341,18 @@ namespace OJ.EventMinigame
             phaseTime = 0f;
             reelSecond = false;
             result = null;
-            bobberDip = 0f;
-            splash = 0f;
+            splashTime = 99f;
+            burstTime = 99f;
 
-            if (biteBanner != null) biteBanner.SetActive(false);
+            if (biteRoot != null) biteRoot.SetActive(false);
             if (gaugeRoot != null) gaugeRoot.SetActive(false);
             if (resultRoot != null) resultRoot.SetActive(false);
-            if (burstText != null) burstText.text = string.Empty;
+            if (burstImage != null) burstImage.gameObject.SetActive(false);
 
-            burstTime = 99f;
             ApplyControls();
         }
 
-        /// <summary>단계에 맞게 큰 버튼의 그림·글자·활성과 배율 버튼을 정한다.</summary>
+        /// <summary>단계에 맞게 큰 버튼의 그림·활성과 배율 버튼을 정한다.</summary>
         private void ApplyControls()
         {
             if (castButton == null)
@@ -304,46 +360,12 @@ namespace OJ.EventMinigame
 
             bool idle = phase == Phase.Idle;
             bool open = IsOpenNow;
-            int cost = FishingRules.Multipliers[multiplierIndex];
+            bool pulling = phase == Phase.Bite || phase == Phase.Reel1 || phase == Phase.Reel2 || phase == Phase.Resolve;
 
-            EventButtonKind kind;
-            string label;
-            bool interactable;
-
-            switch (phase)
-            {
-                case Phase.Idle:
-                    kind = EventButtonKind.Positive;
-                    label = "던지기";
-                    interactable = open && HeldCurrency >= cost;
-                    break;
-                case Phase.Casting:
-                case Phase.Waiting:
-                    kind = EventButtonKind.Secondary;
-                    label = phase == Phase.Casting ? "던지는 중" : "기다리는 중";
-                    interactable = false;
-                    break;
-                case Phase.Bite:
-                    kind = EventButtonKind.Danger;
-                    label = "당기기!";
-                    interactable = true;
-                    break;
-                case Phase.Reel1:
-                case Phase.Reel2:
-                    kind = EventButtonKind.Primary;
-                    label = "지금!";
-                    interactable = true;
-                    break;
-                default:
-                    kind = EventButtonKind.Secondary;
-                    label = phase == Phase.Resolve ? "당기는 중" : string.Empty;
-                    interactable = false;
-                    break;
-            }
-
-            castImage.sprite = ButtonSprite(kind);
-            castLabel.text = label;
-            castButton.interactable = interactable;
+            castButton.image.sprite = buttonSprites[pulling ? 1 : 0];
+            castButton.interactable = idle
+                ? open && HeldCurrency >= FishingRules.Multipliers[multiplierIndex]
+                : phase == Phase.Bite || phase == Phase.Reel1 || phase == Phase.Reel2;
             multiplierButton.interactable = idle && open;
         }
 
@@ -367,7 +389,7 @@ namespace OJ.EventMinigame
                     break;
 
                 case Phase.Bite:
-                    UIMissionUIFactory.SetGauge(biteFill, BiteBarWidth, 1f - phaseTime / BiteWindow);
+                    biteFill.sizeDelta = new Vector2(BiteBarWidth * Mathf.Clamp01(1f - phaseTime / BiteWindow), biteFill.sizeDelta.y);
                     if (phaseTime >= BiteWindow)
                     {
                         // 입질을 놓쳤다. 낚싯대는 아직 안 나갔으니 그냥 처음으로.
@@ -411,63 +433,81 @@ namespace OJ.EventMinigame
             return phase01 < 0.5f ? phase01 * 2f : 2f - phase01 * 2f;
         }
 
-        private const float BiteBarWidth = 560f;
-
         private void AnimateScene(float dt)
         {
-            bool reeling = phase == Phase.Reel1 || phase == Phase.Reel2 || (phase == Phase.Resolve);
+            float time = Time.unscaledTime;
+            bool pulling = phase == Phase.Bite || phase == Phase.Reel1 || phase == Phase.Reel2 || phase == Phase.Resolve;
 
-            // 낚싯대: 평소엔 기대 있고, 당기는 동안 몸 쪽으로 휜다(각도로 흉내).
-            float restAngle = reeling ? RodReel : RodRest;
+            // 낚싯대: 평소엔 곧은 그림, 물고 당기는 동안은 휜 그림. 던질 땐 뒤로 젖혔다 내민다.
+            rod.sprite = rodSprites[pulling ? 1 : 0];
+
+            float target = 0f;
             if (phase == Phase.Casting)
-                restAngle = RodRest + Mathf.Sin(Mathf.Clamp01(phaseTime / CastSeconds) * Mathf.PI) * -16f;
-            if (phase == Phase.Bite)
-                restAngle = RodRest + Mathf.Sin(Time.unscaledTime * 40f) * 1.2f;
+                target = Mathf.Sin(Mathf.Clamp01(phaseTime / CastSeconds) * Mathf.PI) * 12f;
+            else if (phase == Phase.Bite)
+                target = Mathf.Sin(time * 40f) * 1.2f;
+            else if (pulling)
+                target = Mathf.Sin(time * 9f) * 1.5f;
 
-            float angle = Mathf.LerpAngle(rod.localEulerAngles.z, restAngle, 1f - Mathf.Exp(-14f * dt));
-            rod.localEulerAngles = new Vector3(0f, 0f, angle);
-            Vector2 tip = RodTip(angle);
+            RectTransform rodRect = rod.rectTransform;
+            float angle = Mathf.LerpAngle(rodRect.localEulerAngles.z, target, 1f - Mathf.Exp(-14f * dt));
+            rodRect.localEulerAngles = new Vector3(0f, 0f, angle);
+            Vector2 tip = RodPivot + (Vector2)(Quaternion.Euler(0f, 0f, angle) * (pulling ? TipBent : TipRest));
 
-            // 찌: 던지는 동안 호를 그리며 날아가고, 기다릴 땐 물결에 뜨고, 입질엔 가라앉았다 튄다.
+            // 찌: 던지는 동안 호를 그리며 날아가고, 기다릴 땐 물결에 뜨고, 입질엔 가라앉아 떤다.
             Vector2 position = BobberRest;
-            bool visible = true;
-
             if (phase == Phase.Casting)
             {
                 float t = Mathf.Clamp01(phaseTime / CastSeconds);
                 position = Vector2.Lerp(tip, BobberRest, t);
                 position.y += Mathf.Sin(t * Mathf.PI) * 300f;
+                bobber.sprite = baitSprites[0];
             }
-            else if (phase == Phase.Idle)
+            else if (phase == Phase.Bite)
             {
-                position = BobberRest;
+                position.x += Mathf.Sin(time * 38f) * 6f;
+                position.y -= 18f;
+                bobber.sprite = baitSprites[baitSprites.Length - 1];
+            }
+            else if (pulling)
+            {
+                position = BobberReel + new Vector2(Mathf.Sin(time * 7f) * 24f, Mathf.Sin(time * 11f) * 8f);
+                bobber.sprite = baitSprites[baitSprites.Length - 1];
+            }
+            else
+            {
+                position.y += Mathf.Sin(time * 2.2f) * 6f;
+                bobber.sprite = baitSprites[1 + (int)(time * 4f) % 3];
             }
 
-            bobberDip = Mathf.Max(0f, bobberDip - dt * 1.4f);
-            if (phase == Phase.Waiting || phase == Phase.Idle)
-                position.y += Mathf.Sin(Time.unscaledTime * 2.2f) * 7f;
-            if (phase == Phase.Bite)
-                position.y -= 22f + Mathf.Sin(Time.unscaledTime * 38f) * 6f;
-            if (reeling)
-                position = Vector2.Lerp(BobberRest, new Vector2(-80f, 10f), 0.5f);
-
-            position.y -= bobberDip * 30f;
-            bobber.anchoredPosition = position;
-            bobber.gameObject.SetActive(visible);
+            bobber.rectTransform.anchoredPosition = position;
 
             // 줄: 낚싯대 끝에서 찌까지.
-            Vector2 delta = position - tip;
+            Vector2 delta = position + new Vector2(0f, BobberTop) - tip;
             line.anchoredPosition = tip;
             line.sizeDelta = new Vector2(line.sizeDelta.x, delta.magnitude);
             line.localEulerAngles = new Vector3(0f, 0f, Mathf.Atan2(-delta.x, delta.y) * Mathf.Rad2Deg);
 
-            // 물결: 찌 밑에 깔리고, 튈 때 번쩍 커졌다 가라앉는다.
-            splash = Mathf.Max(0f, splash - dt * 1.8f);
-            ripple.anchoredPosition = new Vector2(position.x, BobberRest.y - 14f);
-            ripple.localScale = new Vector3(1f + splash * 0.7f + Mathf.Sin(Time.unscaledTime * 1.6f) * 0.05f, 1f + splash * 0.5f, 1f);
-            ripple.gameObject.SetActive(phase != Phase.Casting || phaseTime > CastSeconds * 0.9f);
+            // 튀는 물: 한 번만.
+            splashTime += dt;
+            int frame = (int)(splashTime * 10f);
+            bool splashing = frame < splashSprites.Length;
+            splashImage.gameObject.SetActive(splashing);
+            if (splashing)
+            {
+                splashImage.sprite = splashSprites[frame];
+                splashImage.rectTransform.anchoredPosition = position;
+            }
 
-            if (marker != null && gaugeRoot.activeSelf)
+            // 물고기가 몸부림치는 물결: 물고 당기는 동안 계속.
+            waveImage.gameObject.SetActive(pulling);
+            if (pulling)
+            {
+                waveImage.sprite = waveSprites[(int)(time * 8f) % waveSprites.Length];
+                waveImage.rectTransform.anchoredPosition = position;
+            }
+
+            if (gaugeRoot.activeSelf)
             {
                 Vector2 m = marker.anchoredPosition;
                 m.x = (MarkerPosition() - 0.5f) * GaugeWidth;
@@ -475,36 +515,31 @@ namespace OJ.EventMinigame
             }
         }
 
-        private static Vector2 RodTip(float angleDegrees)
-        {
-            float r = angleDegrees * Mathf.Deg2Rad;
-            return RodBase + new Vector2(-Mathf.Sin(r), Mathf.Cos(r)) * RodLength;
-        }
-
         private void Burst(FishTiming timing)
         {
-            burstText.text = EventMinigameText.TimingBurst(timing);
-            burstText.color = timing == FishTiming.Perfect ? PerfectColor : (timing == FishTiming.Good ? GreatColor : CoolColor);
+            burstImage.sprite = burstSprites[(int)timing];
+            burstImage.gameObject.SetActive(true);
             burstTime = 0f;
         }
 
         private void AnimateBurst(float dt)
         {
-            if (burstText == null)
+            if (!burstImage.gameObject.activeSelf)
                 return;
 
             burstTime += dt;
             float pop = burstTime < 0.18f ? Mathf.Lerp(1.7f, 1f, burstTime / 0.18f) : 1f;
-            burstText.rectTransform.localScale = Vector3.one * pop;
+            burstImage.rectTransform.localScale = Vector3.one * pop;
 
-            Color c = burstText.color;
+            Color c = burstImage.color;
             c.a = burstTime < 1.1f ? 1f : Mathf.Clamp01(1f - (burstTime - 1.1f) / 0.3f);
-            burstText.color = c;
+            burstImage.color = c;
+
+            if (burstTime >= 1.4f)
+                burstImage.gameObject.SetActive(false);
         }
 
         // ── 결과 ───────────────────────────────────────────────────────
-
-        private float resultTime;
 
         private void ShowResult()
         {
@@ -519,20 +554,18 @@ namespace OJ.EventMinigame
             resultTime = 0f;
 
             gaugeRoot.SetActive(false);
+            burstImage.gameObject.SetActive(false);
             resultRoot.SetActive(true);
 
-            Color tierColor = TierColors[Mathf.Clamp(result.Tier, 0, TierColors.Length - 1)];
-            fishPanel.color = tierColor;
-            tierText.text = EventMinigameText.TierName(result.Tier);
-            tierText.color = tierColor;
-            fishNameText.text = FishingRules.SpeciesNames[result.Tier][result.Species];
+            int tier = Mathf.Clamp(result.Tier, 0, TierColors.Length - 1);
+            resultGlow.color = TierColors[tier];
+            SetFish(resultFish, tier * FishingRules.SpeciesPerTier + result.Species, FishResultScale);
+            fishNameText.text = EventMinigameText.TierName(tier) + " · " + FishingRules.SpeciesNames[tier][result.Species];
+            fishNameText.color = TierTextColors[tier];
             weightText.text = EventMinigameText.Weight(result.WeightGrams);
-
-            judgeText.text = EventMinigameText.TimingBurst(resultTiming);
-            judgeText.color = resultTiming == FishTiming.Perfect ? PerfectColor : (resultTiming == FishTiming.Good ? GreatColor : CoolColor);
-
             multiplierPopText.text = result.Multiplier > 1 ? "x" + result.Multiplier : string.Empty;
-            scoreText.text = EventMinigameText.Number(result.FishScore);
+            multiplierPopText.rectTransform.localScale = Vector3.zero;
+            SetScore(result.FishScore);
 
             var note = new StringBuilder();
             if (result.NewRecord)
@@ -552,6 +585,31 @@ namespace OJ.EventMinigame
             ApplyControls();
         }
 
+        private void SetFish(Image image, int index, float scale)
+        {
+            Sprite sprite = fishSprites[index];
+            image.sprite = sprite;
+            image.rectTransform.sizeDelta = sprite.rect.size * scale;
+        }
+
+        /// <summary>점수를 쓰고 (코인 + 숫자)가 화면 가운데에 오게 다시 놓는다.</summary>
+        private void SetScore(long score)
+        {
+            scoreText.text = EventMinigameText.Number(score);
+
+            const float coin = 70f;
+            const float gap = 14f;
+            float textWidth = scoreText.preferredWidth;
+            float left = -(coin + gap + textWidth) * 0.5f;
+
+            resultCoin.anchoredPosition = new Vector2(left + coin * 0.5f, resultCoin.anchoredPosition.y);
+            RectTransform text = scoreText.rectTransform;
+            text.anchoredPosition = new Vector2(left + coin + gap + textWidth * 0.5f, text.anchoredPosition.y);
+
+            RectTransform pop = multiplierPopText.rectTransform;
+            pop.anchoredPosition = new Vector2(left + coin + gap + textWidth + 24f + multiplierPopText.preferredWidth * 0.5f, pop.anchoredPosition.y);
+        }
+
         /// <summary>결과 판의 연출: 한 마리 점수 → (배율이 있으면) 잠시 뒤 "xN" 이 튀고 점수가 배율 점수로 올라간다.</summary>
         private void AnimateResult(float dt)
         {
@@ -559,33 +617,22 @@ namespace OJ.EventMinigame
                 return;
 
             resultTime += dt;
+            if (result.Multiplier <= 1)
+                return;
 
             const float multiplierAt = 0.7f;
             const float countSeconds = 0.8f;
-
-            if (result.Multiplier <= 1)
-            {
-                scoreText.text = EventMinigameText.Number(result.FishScore);
-                return;
-            }
-
             if (resultTime < multiplierAt)
-            {
-                scoreText.text = EventMinigameText.Number(result.FishScore);
-                multiplierPopText.rectTransform.localScale = Vector3.zero;
                 return;
-            }
 
             float t = Mathf.Clamp01((resultTime - multiplierAt) / countSeconds);
             multiplierPopText.rectTransform.localScale = Vector3.one * (t < 0.25f ? Mathf.Lerp(2f, 1f, t / 0.25f) : 1f);
-
-            long value = (long)Mathf.Lerp(result.FishScore, result.CastScore, t);
-            scoreText.text = EventMinigameText.Number(value);
+            SetScore((long)Mathf.Lerp(result.FishScore, result.CastScore, t));
         }
 
         private void Collect()
         {
-            if (phase != Phase.Result || result == null)
+            if (phase != Phase.Result || result == null || resultTime < ResultTapGuard)
                 return;
 
             // 보상은 여기서 주지 않는다 — 넘은 줄은 보상 판에서 "받기"를 눌러 받는다.
@@ -601,7 +648,7 @@ namespace OJ.EventMinigame
             if (Manager == null)
                 return;
 
-            List<OJ.Point.PointRewardEntry> rewards = Manager.ClaimFishingRewards(UtcNow);
+            List<PointRewardEntry> rewards = Manager.ClaimFishingRewards(UtcNow);
             if (rewards.Count == 0)
                 return;
 
@@ -634,15 +681,15 @@ namespace OJ.EventMinigame
             int level = Manager.FishingRodLevel;
             long score = Manager.FishingScore;
 
-            rodText.text = "낚싯대 Lv." + level + "   점수 " + EventMinigameText.Number(score);
-            nextLevelText.text = level < FishingRules.MaxRodLevel
-                ? "다음 레벨까지 " + EventMinigameText.Number(FishingRules.RodLevelScore[level] - score) + "점"
-                : "최고 레벨이에요";
+            rodText.text = "낚싯대 Lv." + level + "   점수 " + EventMinigameText.Number(score)
+                + (level < FishingRules.MaxRodLevel
+                    ? "   (다음 레벨 " + EventMinigameText.Number(FishingRules.RodLevelScore[level] - score) + "점)"
+                    : "   (최고 레벨)");
 
             int luck = Manager.GetFishingLuck(now);
             luckText.text = luck > 0
                 ? "행운 " + luck + "단계 (" + EventMinigameText.Remaining(Manager.FishingLuckRemaining(now)) + ")"
-                : "특별 떡밥을 찾으면 행운 UP";
+                : string.Empty;
 
             EventMilestone[] table = EventRewardTables.Fishing;
             int reached = Manager.FishingReachedCount;
@@ -673,17 +720,23 @@ namespace OJ.EventMinigame
                 return;
 
             EventMilestone[] table = EventRewardTables.Fishing;
-            var list = EnsureRows(table.Length + 1);
+            while (rewardRows.Count < table.Length + 1)
+            {
+                UIFishingRewardRow row = Instantiate(rewardRowTemplate, rewardContent);
+                row.gameObject.SetActive(true);
+                rewardRows.Add(row);
+            }
+
             int claimed = Manager.FishingClaimedCount;
             int reached = Manager.FishingReachedCount;
 
             // 점수가 넘은 줄은 "받기"(누르면 받을 수 있는 줄 전부를 한 번에 받는다).
             for (int i = 0; i < table.Length; i++)
             {
-                string label = EventMinigameText.Number(table[i].Threshold) + "점";
+                string header = EventMinigameText.Number(table[i].Threshold) + "점";
                 int rodLevel = Array.IndexOf(FishingRules.RodLevelScore, table[i].Threshold);
                 if (rodLevel > 0)
-                    label += "\n낚싯대 Lv." + (rodLevel + 1);
+                    header += "  ·  낚싯대 Lv." + (rodLevel + 1);
 
                 UIEventMilestoneRow.RowState state;
                 if (i < claimed)
@@ -691,23 +744,20 @@ namespace OJ.EventMinigame
                 else if (i < reached)
                     state = UIEventMilestoneRow.RowState.Claimable;
                 else
-                    state = i == reached ? UIEventMilestoneRow.RowState.Next : UIEventMilestoneRow.RowState.Locked;
+                    state = UIEventMilestoneRow.RowState.Locked;
 
-                list[i].Bind(label, EventMinigameText.Describe(table[i].Default), state,
-                    state == UIEventMilestoneRow.RowState.Claimable ? OnClaim : (Action)null);
+                rewardRows[i].Bind(header, Manager.PreviewRewards(table[i].Default), state, OnClaim);
             }
 
             // 맨 끝 줄: 마지막 줄을 넘친 점수 → 핀볼.
             long overflow = Manager.FishingClaimableOverflowShots;
             long perShot = 3L * FishingRules.PointsPerCurrency;
-            UIEventMilestoneRow.RowState overflowState = overflow > 0
-                ? UIEventMilestoneRow.RowState.Claimable
-                : (reached >= table.Length ? UIEventMilestoneRow.RowState.Next : UIEventMilestoneRow.RowState.Locked);
-            string overflowReward = overflow > 0
-                ? "핀볼 " + EventMinigameText.Number(overflow) + "발"
-                : EventMinigameText.Number(perShot) + "점마다 핀볼 1발";
-            list[table.Length].Bind("넘친 점수", overflowReward, overflowState,
-                overflow > 0 ? OnClaim : (Action)null);
+            long tickets = Math.Max(1L, overflow) * Manager.PinballCostPerShot;
+            var overflowReward = new[] { new PointRewardEntry(PointType.PinballTicket, (int)Math.Min(tickets, int.MaxValue)) };
+
+            rewardRows[table.Length].Bind(
+                "넘친 점수  ·  " + EventMinigameText.Number(perShot) + "점마다", overflowReward,
+                overflow > 0 ? UIEventMilestoneRow.RowState.Claimable : UIEventMilestoneRow.RowState.Locked, OnClaim);
         }
 
         // ── 도감 ───────────────────────────────────────────────────────
@@ -725,228 +775,20 @@ namespace OJ.EventMinigame
 
         private void RefreshCodex()
         {
-            var text = new StringBuilder();
-            for (int tier = FishingRules.TierCount - 1; tier >= 0; tier--)
+            for (int tier = 0; tier < FishingRules.TierCount; tier++)
             {
                 for (int species = 0; species < FishingRules.SpeciesPerTier; species++)
                 {
+                    int i = tier * FishingRules.SpeciesPerTier + species;
                     int record = Manager != null ? Manager.GetFishingRecord(FishingRules.SpeciesId(tier, species)) : 0;
-                    text.AppendLine(EventMinigameText.CodexLine(tier, species, record));
+
+                    // 아직 못 낚은 어종은 검은 그림자와 물음표.
+                    SetFish(codexFish[i], i, FishCodexScale);
+                    codexFish[i].color = record > 0 ? Color.white : Color.black;
+                    codexNames[i].text = record > 0 ? FishingRules.SpeciesNames[tier][species] : "???";
+                    codexWeights[i].text = record > 0 ? EventMinigameText.Weight(record) : "-";
                 }
             }
-
-            codexText.text = text.ToString();
-        }
-
-        // ── 굽기 ───────────────────────────────────────────────────────
-
-        public static UIFishingPage Create(Transform parent, TMP_FontAsset font)
-        {
-            GameObject root = UIMissionUIFactory.CreateRect("UIFishingPage", parent);
-            UIMissionUIFactory.Stretch(root.GetComponent<RectTransform>());
-
-            var page = root.AddComponent<UIFishingPage>();
-            page.BakeOpenStyle(DialogOpenStyle.Popup);
-
-            Transform p = UIEventMinigameFactory.BakeScreen(page, root.transform, font, "낚시 이벤트", "StageBg/Map_2", false);
-
-            page.rodText = UIEventMinigameFactory.BadgeLine(p, "InfoLeft", "RodInfo", 0, 32f, Color.white, font);
-            page.nextLevelText = UIEventMinigameFactory.BadgeLine(p, "InfoLeft", "NextLevel", 1, 26f, UIEventMinigameFactory.MutedText, font);
-            page.luckText = UIEventMinigameFactory.BadgeLine(p, "InfoRight", "LuckInfo", 1, 26f, UIEventMinigameFactory.MutedText, font);
-
-            // 한 줄 상태·재화 글자는 장면 아래쪽(버튼 밑)으로.
-            UIMissionUIFactory.SetRect(page.StatusTextInternal.rectTransform, new Vector2(860f, 120f), new Vector2(0f, -250f));
-            UIMissionUIFactory.SetRect(page.CurrencyText.rectTransform, new Vector2(520f, 52f), new Vector2(0f, -800f));
-
-            // ── 장면: 물결 · 줄 · 낚싯대 · 찌 ────────────────────────
-            Image water = UIMissionUIFactory.Sliced(p, "Ripple", UIEventMinigameFactory.SmallBox, 1f,
-                new Vector2(380f, 26f), new Vector2(BobberRest.x, BobberRest.y - 14f), new Color(0.8f, 0.94f, 1f, 0.42f));
-            water.raycastTarget = false;
-            page.ripple = water.rectTransform;
-
-            Image lineImage = UIMissionUIFactory.CreateImage("Line", p, new Color(1f, 1f, 1f, 0.9f));
-            lineImage.raycastTarget = false;
-            RectTransform lineRect = lineImage.rectTransform;
-            lineRect.pivot = new Vector2(0.5f, 0f);
-            lineRect.sizeDelta = new Vector2(3f, 400f);
-            page.line = lineRect;
-
-            Image rodImage = UIMissionUIFactory.CreateImage("Rod", p, UIMissionUIFactory.Hex(0x7a45d6));
-            rodImage.raycastTarget = false;
-            RectTransform rodRect = rodImage.rectTransform;
-            rodRect.pivot = new Vector2(0.5f, 0f);
-            rodRect.anchoredPosition = RodBase;
-            rodRect.sizeDelta = new Vector2(20f, RodLength);
-            rodRect.localEulerAngles = new Vector3(0f, 0f, RodRest);
-            page.rod = rodRect;
-
-            Image rodShine = UIMissionUIFactory.CreateImage("Shine", rodImage.transform, UIMissionUIFactory.Hex(0xb895ff));
-            rodShine.raycastTarget = false;
-            RectTransform shineRect = rodShine.rectTransform;
-            shineRect.anchorMin = new Vector2(0.5f, 0f);
-            shineRect.anchorMax = new Vector2(0.5f, 1f);
-            shineRect.sizeDelta = new Vector2(6f, 0f);
-            shineRect.anchoredPosition = new Vector2(-4f, 0f);
-
-            GameObject bobberRoot = UIMissionUIFactory.CreateRect("Bobber", p);
-            UIMissionUIFactory.SetRect(bobberRoot.GetComponent<RectTransform>(), new Vector2(120f, 150f), BobberRest);
-            page.bobber = bobberRoot.GetComponent<RectTransform>();
-
-            Image stick = UIMissionUIFactory.Sliced(bobberRoot.transform, "Stick", UIEventMinigameFactory.SmallBox, 1f,
-                new Vector2(12f, 70f), new Vector2(0f, 62f), Color.white);
-            stick.raycastTarget = false;
-            Image top = UIMissionUIFactory.Sliced(bobberRoot.transform, "Top", UIEventMinigameFactory.SmallBox, 1f,
-                new Vector2(70f, 52f), new Vector2(0f, 12f), UIMissionUIFactory.Hex(0xe6574a));
-            top.raycastTarget = false;
-            Image bottom = UIMissionUIFactory.Sliced(bobberRoot.transform, "Bottom", UIEventMinigameFactory.SmallBox, 1f,
-                new Vector2(70f, 46f), new Vector2(0f, -34f), Color.white);
-            bottom.raycastTarget = false;
-
-            // ── 입질 알림: "버튼을 눌러 낚싯대를 당기세요!" + 줄어드는 제한 시간 ──
-            Image banner = UIMissionUIFactory.Sliced(p, "BiteBanner", UIEventMinigameFactory.SmallBox, 1.5f,
-                new Vector2(660f, 140f), new Vector2(0f, -330f), UIMissionUIFactory.Hex(0x6b3fc4));
-            banner.raycastTarget = false;
-            page.biteBanner = banner.gameObject;
-
-            TMP_Text bannerText = UIMissionUIFactory.CreateText(
-                "BannerText", banner.transform, "버튼을 눌러 낚싯대를 당기세요!", 34f, TextAlignmentOptions.Center, UIEventMinigameFactory.GoldText, font);
-            UIMissionUIFactory.SetRect(bannerText.rectTransform, new Vector2(620f, 52f), new Vector2(0f, 30f));
-
-            page.biteFill = UIMissionUIFactory.CreateGauge("BiteBar", banner.transform,
-                new Vector2(BiteBarWidth, 30f), new Vector2(0f, -28f), UIMissionUIFactory.Hex(0xffd23f), UIMissionUIFactory.TrackColor, 3f);
-            banner.gameObject.SetActive(false);
-
-            // ── 타이밍 게이지(버튼 위) ────────────────────────────────
-            Image track = UIMissionUIFactory.Sliced(p, "GaugeTrack", UIEventMinigameFactory.GaugeBack, 3f,
-                new Vector2(GaugeWidth + 16f, 72f), new Vector2(0f, -330f), Color.white);
-            track.raycastTarget = false;
-            page.gaugeRoot = track.gameObject;
-
-            Image good = UIMissionUIFactory.Sliced(track.transform, "GoodZone", UIEventMinigameFactory.SmallBox, 0.5f,
-                new Vector2(GaugeWidth * FishingRules.GoodHalfWidth * 2f, 52f), Vector2.zero, UIMissionUIFactory.Hex(0xf2d325));
-            good.raycastTarget = false;
-            page.goodZone = good.rectTransform;
-
-            Image perfect = UIMissionUIFactory.Sliced(track.transform, "PerfectZone", UIEventMinigameFactory.SmallBox, 0.5f,
-                new Vector2(GaugeWidth * FishingRules.PerfectHalfWidth * 2f, 52f), Vector2.zero, UIMissionUIFactory.Hex(0xff8a1f));
-            perfect.raycastTarget = false;
-            page.perfectZone = perfect.rectTransform;
-
-            Image markerImage = UIMissionUIFactory.Sliced(track.transform, "Marker", UIEventMinigameFactory.SmallBox, 0.5f,
-                new Vector2(22f, 100f), Vector2.zero, UIMissionUIFactory.Hex(0xe03c3c));
-            markerImage.raycastTarget = false;
-            page.marker = markerImage.rectTransform;
-            track.gameObject.SetActive(false);
-
-            // 판정 글자(Cool!/Great!/Perfect!)
-            page.burstText = UIMissionUIFactory.CreateText(
-                "Burst", p, string.Empty, 130f, TextAlignmentOptions.Center, Color.white, font);
-            page.burstText.raycastTarget = false;
-            UIMissionUIFactory.SetRect(page.burstText.rectTransform, new Vector2(900f, 170f), new Vector2(0f, -150f));
-
-            // 다음 보상 한 줄(레퍼런스의 "개인 누적 보상").
-            Image nextChip = UIEventMinigameFactory.Chip(p, "NextRewardChip", new Vector2(930f, 76f), new Vector2(0f, -890f));
-            page.nextRewardText = UIMissionUIFactory.CreateText(
-                "NextReward", nextChip.transform, string.Empty, 27f, TextAlignmentOptions.Center, Color.white, font);
-            page.nextRewardText.textWrappingMode = TextWrappingModes.Normal;
-            UIMissionUIFactory.SetRect(page.nextRewardText.rectTransform, new Vector2(880f, 62f), Vector2.zero);
-
-            // ── 조작: 큰 던지기 버튼(가운데) · 배율 · 도감(왼쪽) · 보상(오른쪽) ──
-            Button cast = UIEventMinigameFactory.KitButton(p, "CastButton", "던지기", EventButtonKind.Positive,
-                new Vector2(360f, 210f), new Vector2(0f, -640f), 58f, font);
-            page.castButton = cast;
-            page.castImage = cast.GetComponent<Image>();
-            page.castLabel = cast.GetComponentInChildren<TMP_Text>();
-
-            page.multiplierButton = UIEventMinigameFactory.DockMultiplierButton(p, font);
-            UIMissionUIFactory.SetRect(page.multiplierButton.GetComponent<RectTransform>(), new Vector2(150f, 84f), new Vector2(215f, -520f));
-            page.multiplierLabel = page.multiplierButton.GetComponentInChildren<TMP_Text>();
-
-            page.codexButton = UIEventMinigameFactory.KitButton(p, "CodexButton", "도감", EventButtonKind.Secondary,
-                new Vector2(220f, 116f), new Vector2(-400f, -700f), 38f, font);
-            page.SetRewardButton(UIEventMinigameFactory.KitButton(p, "RewardButton", "보상", EventButtonKind.Secondary,
-                new Vector2(220f, 116f), new Vector2(400f, -700f), 38f, font));
-
-            BakeResult(page, p, font);
-
-            // 보상 판은 장면 위로 오게 마지막 쪽에, 도감 덮개는 그 위에 얹는다.
-            UIEventMinigameFactory.BakeRewardSheet(page, p, font);
-
-            Image veil = UIMissionUIFactory.CreateImage("CodexPanel", p, new Color(0f, 0f, 0f, 0.62f));
-            UIMissionUIFactory.Stretch(veil.rectTransform);
-            page.codexPanel = veil.gameObject;
-
-            Image codexBack = UIMissionUIFactory.Sliced(veil.transform, "Panel", "Upgrade/Ui_Popup_Bg", 4f,
-                new Vector2(900f, 1000f), new Vector2(0f, 60f), Color.white);
-            codexBack.raycastTarget = true;
-
-            TMP_Text codexTitle = UIMissionUIFactory.CreateText(
-                "CodexTitle", veil.transform, "도감", 46f, TextAlignmentOptions.Center, Color.white, font);
-            UIMissionUIFactory.SetRect(codexTitle.rectTransform, new Vector2(500f, 64f), new Vector2(0f, 500f));
-
-            page.codexText = UIMissionUIFactory.CreateText(
-                "CodexText", veil.transform, string.Empty, 34f, TextAlignmentOptions.TopLeft, Color.white, font);
-            page.codexText.textWrappingMode = TextWrappingModes.NoWrap;
-            UIMissionUIFactory.SetRect(page.codexText.rectTransform, new Vector2(780f, 760f), new Vector2(0f, 90f));
-
-            page.codexCloseButton = UIEventMinigameFactory.KitButton(
-                veil.transform, "CodexClose", "닫기", EventButtonKind.Primary,
-                new Vector2(280f, 92f), new Vector2(0f, -400f), 38f, font);
-
-            return page;
-        }
-
-        /// <summary>"획득한 아이템" 판: 어두운 덮개 위에 어종 그림(자리)·점수·무게·판정·"수령".</summary>
-        private static void BakeResult(UIFishingPage page, Transform p, TMP_FontAsset font)
-        {
-            Image veil = UIMissionUIFactory.CreateImage("ResultSheet", p, new Color(0f, 0f, 0f, 0.93f));
-            UIMissionUIFactory.Stretch(veil.rectTransform);
-            page.resultRoot = veil.gameObject;
-            Transform r = veil.transform;
-
-            TMP_Text title = UIMissionUIFactory.CreateText(
-                "Title", r, "획득한 아이템", 72f, TextAlignmentOptions.Center, UIEventMinigameFactory.GoldText, font);
-            UIMissionUIFactory.SetRect(title.rectTransform, new Vector2(900f, 100f), new Vector2(0f, 560f));
-
-            page.tierText = UIMissionUIFactory.CreateText(
-                "Tier", r, string.Empty, 40f, TextAlignmentOptions.Center, Color.white, font);
-            UIMissionUIFactory.SetRect(page.tierText.rectTransform, new Vector2(500f, 56f), new Vector2(0f, 460f));
-
-            // 어종 그림 자리: 등급 색 판 + 이름. (그림이 생기면 이 판 위에 얹는다.)
-            page.fishPanel = UIMissionUIFactory.Sliced(r, "FishPanel", UIEventMinigameFactory.SlotGold, 4f,
-                new Vector2(420f, 420f), new Vector2(0f, 220f), Color.white);
-            page.fishPanel.raycastTarget = false;
-
-            page.fishNameText = UIMissionUIFactory.CreateText(
-                "FishName", page.fishPanel.transform, string.Empty, 60f, TextAlignmentOptions.Center, Color.white, font);
-            UIMissionUIFactory.SetRect(page.fishNameText.rectTransform, new Vector2(380f, 140f), Vector2.zero);
-
-            page.scoreText = UIMissionUIFactory.CreateText(
-                "Score", r, string.Empty, 84f, TextAlignmentOptions.Center, Color.white, font);
-            UIMissionUIFactory.SetRect(page.scoreText.rectTransform, new Vector2(600f, 110f), new Vector2(0f, -40f));
-
-            page.multiplierPopText = UIMissionUIFactory.CreateText(
-                "MultiplierPop", r, string.Empty, 90f, TextAlignmentOptions.Left, UIEventMinigameFactory.GoldText, font);
-            UIMissionUIFactory.SetRect(page.multiplierPopText.rectTransform, new Vector2(280f, 110f), new Vector2(380f, -40f));
-
-            Image weightChip = UIEventMinigameFactory.Chip(r, "WeightChip", new Vector2(420f, 84f), new Vector2(0f, -150f));
-            page.weightText = UIMissionUIFactory.CreateText(
-                "Weight", weightChip.transform, string.Empty, 46f, TextAlignmentOptions.Center, Color.white, font);
-            UIMissionUIFactory.SetRect(page.weightText.rectTransform, new Vector2(400f, 64f), Vector2.zero);
-
-            page.judgeText = UIMissionUIFactory.CreateText(
-                "Judge", r, string.Empty, 80f, TextAlignmentOptions.Center, Color.white, font);
-            UIMissionUIFactory.SetRect(page.judgeText.rectTransform, new Vector2(700f, 110f), new Vector2(0f, -270f));
-
-            page.noteText = UIMissionUIFactory.CreateText(
-                "Note", r, string.Empty, 34f, TextAlignmentOptions.Center, UIEventMinigameFactory.MutedText, font);
-            page.noteText.textWrappingMode = TextWrappingModes.Normal;
-            UIMissionUIFactory.SetRect(page.noteText.rectTransform, new Vector2(860f, 150f), new Vector2(0f, -400f));
-
-            page.collectButton = UIEventMinigameFactory.KitButton(r, "CollectButton", "수령", EventButtonKind.Positive,
-                new Vector2(380f, 130f), new Vector2(0f, -620f), 56f, font);
-
-            veil.gameObject.SetActive(false);
         }
     }
 }

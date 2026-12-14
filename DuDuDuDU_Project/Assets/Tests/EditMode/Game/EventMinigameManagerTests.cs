@@ -297,7 +297,7 @@ namespace OJ.Game.Tests
             Assert.IsTrue(first.NewRecord);
             Assert.IsFalse(same.NewRecord);
             Assert.IsTrue(heavier.NewRecord);
-            Assert.AreEqual(330, manager.GetFishingRecord(FishingRules.SpeciesId(0, 0)));
+            Assert.AreEqual(220, manager.GetFishingRecord(FishingRules.SpeciesId(0, 0)));
         }
 
         // ── 보물찾기 ───────────────────────────────────────────────────
@@ -673,13 +673,13 @@ namespace OJ.Game.Tests
             Give(EventKind.Fishing, 10);
             manager.Cast(10, FishTiming.Good, At(EventKind.Fishing));
             Assert.AreEqual(300L, manager.FishingScore);
-            Assert.AreEqual(270, manager.GetFishingRecord(FishingRules.SpeciesId(0, 0)));
+            Assert.AreEqual(180, manager.GetFishingRecord(FishingRules.SpeciesId(0, 0)));
 
             manager.Tick(At(EventKind.Fishing, 1));
 
             Assert.AreEqual(0L, manager.FishingScore);
             Assert.AreEqual(0, manager.FishingClaimedCount);
-            Assert.AreEqual(270, manager.GetFishingRecord(FishingRules.SpeciesId(0, 0)));
+            Assert.AreEqual(180, manager.GetFishingRecord(FishingRules.SpeciesId(0, 0)));
         }
 
         [Test]
