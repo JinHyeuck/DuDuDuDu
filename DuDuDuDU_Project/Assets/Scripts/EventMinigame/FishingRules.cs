@@ -64,22 +64,22 @@ namespace OJ.EventMinigame
 
         public const int SpeciesPerTier = 3;
 
-        /// <summary>어종 이름. <b>임시 이름이다</b> — 사용자 확인 전.</summary>
+        /// <summary>어종 이름. 순서는 아트 파일 번호(<c>Fish_01</c>~<c>Fish_12</c>)와 같다 — 그림은 <see cref="SpeciesId"/> 순서로 건다.</summary>
         public static readonly string[][] SpeciesNames =
         {
-            new[] { "피라미", "붕어", "메기" },
-            new[] { "잉어", "장어", "가물치" },
-            new[] { "철갑상어", "황금 잉어", "큰 연어" },
-            new[] { "고대 용어", "심해 아귀", "전설의 청새치" },
+            new[] { "흰동가리", "노랑나비고기", "고등어" },
+            new[] { "가시복", "쥐노래미", "전갱이" },
+            new[] { "블루탱", "넙치", "곰치" },
+            new[] { "청새치", "쏠배감펭", "상어" },
         };
 
-        /// <summary>어종 기준 무게(g). 무게 등급 배율이 곱해진다.</summary>
+        /// <summary>어종 기준 무게(g). 무게 등급 배율이 곱해진다. 보이는 값일 뿐 점수에는 안 들어간다.</summary>
         public static readonly int[][] SpeciesBaseGrams =
         {
-            new[] { 300, 1500, 3000 },
-            new[] { 6000, 4500, 8000 },
-            new[] { 40000, 25000, 15000 },
-            new[] { 250000, 400000, 600000 },
+            new[] { 200, 400, 1000 },
+            new[] { 1500, 1200, 800 },
+            new[] { 600, 4000, 12000 },
+            new[] { 180000, 2000, 400000 },
         };
 
         /// <summary>낚싯대 레벨(1~4). 누적 점수로 정해진다.</summary>

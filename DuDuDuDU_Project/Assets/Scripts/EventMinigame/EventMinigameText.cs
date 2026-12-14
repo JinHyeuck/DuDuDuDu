@@ -53,17 +53,6 @@ namespace OJ.EventMinigame
             }
         }
 
-        /// <summary>타이밍을 눌렀을 때 화면에 터지는 글자. 미스(범위 밖)도 "Cool!" 이다 — 실패 문구를 띄우지 않는 것이 레퍼런스 연출이다.</summary>
-        public static string TimingBurst(FishTiming timing)
-        {
-            switch (timing)
-            {
-                case FishTiming.Perfect: return "Perfect!";
-                case FishTiming.Good: return "Great!";
-                default: return "Cool!";
-            }
-        }
-
         /// <summary>3자리마다 쉼표를 찍은 정수. 문화권을 타지 않는다.</summary>
         public static string Number(long value)
         {
@@ -118,13 +107,6 @@ namespace OJ.EventMinigame
             int c = Math.Max(0, Math.Min(RaftingRules.CellCount - 1, cell));
             string meters = RaftingRules.CellDistance[c] + "m";
             return RaftingRules.IsFreeCell(c) ? "무료 " + meters : meters;
-        }
-
-        /// <summary>낚시 도감 한 줄. 아직 못 낚았으면 "???".</summary>
-        public static string CodexLine(int tier, int species, long bestGrams)
-        {
-            string name = FishingRules.SpeciesNames[tier][species];
-            return "[" + TierName(tier) + "] " + name + "  " + (bestGrams > 0 ? Weight(bestGrams) : "???");
         }
 
         /// <summary>낚시 한 번의 결과를 두세 줄로.</summary>

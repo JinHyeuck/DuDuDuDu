@@ -63,13 +63,6 @@ namespace OJ.Game.Tests
             Assert.AreEqual("20m", EventMinigameText.RaftingCell(99));
         }
 
-        [Test]
-        public void 도감_한_줄은_못_낚은_어종을_가린다()
-        {
-            Assert.AreEqual("[일반] 피라미  ???", EventMinigameText.CodexLine(0, 0, 0));
-            Assert.AreEqual("[희귀] 잉어  6.00kg", EventMinigameText.CodexLine(1, 0, 6000));
-        }
-
         [TestCase(1000, "100")]
         [TestCase(50, "5")]
         [TestCase(225, "22.5")]
@@ -90,7 +83,7 @@ namespace OJ.Game.Tests
 
             string text = EventMinigameText.FishingResultLine(result);
 
-            StringAssert.Contains("[전설] 고대 용어", text);
+            StringAssert.Contains("[전설] 청새치", text);
             StringAssert.Contains("700.00kg", text);
             StringAssert.Contains("퍼펙트!", text);
             StringAssert.Contains("+63,000점  (x10)", text);
@@ -183,12 +176,5 @@ namespace OJ.Game.Tests
             }
         }
 
-        [Test]
-        public void 타이밍_판정_글자는_범위_밖도_Cool_이다()
-        {
-            Assert.AreEqual("Cool!", EventMinigameText.TimingBurst(FishTiming.Miss));
-            Assert.AreEqual("Great!", EventMinigameText.TimingBurst(FishTiming.Good));
-            Assert.AreEqual("Perfect!", EventMinigameText.TimingBurst(FishTiming.Perfect));
-        }
     }
 }

@@ -336,7 +336,7 @@ namespace OJ.EventMinigame
         protected void RefreshHeader()
         {
             if (titleText != null)
-                titleText.text = EventMinigameText.EventName(Kind);
+                titleText.text = TitleLabel;
 
             DateTime now = UtcNow;
             if (timerText != null)
@@ -347,7 +347,7 @@ namespace OJ.EventMinigame
             }
 
             if (currencyText != null)
-                currencyText.text = EventMinigameText.CurrencyName(Kind) + " " + EventMinigameText.Number(HeldCurrency) + "개";
+                currencyText.text = CurrencyLabel;
         }
 
         /// <summary>게임별 영역을 다시 그린다.</summary>
@@ -401,11 +401,29 @@ namespace OJ.EventMinigame
             var viewport = listContent.parent as RectTransform;
             float viewportHeight = viewport != null ? viewport.rect.height : 0f;
             float maxScroll = Mathf.Max(0f, listContent.rect.height - viewportHeight);
-            float rowStep = UIEventMilestoneRow.RowSize.y + 6f;
+            float rowStep = RowStep;
 
             Vector2 position = listContent.anchoredPosition;
             position.y = Mathf.Clamp(rowIndex * rowStep - rowStep, 0f, maxScroll);
             listContent.anchoredPosition = position;
+        }
+
+        /// <summary>보상 목록의 줄 간격(줄 높이 + 사이). 자기 줄을 쓰는 화면이 바꾼다.</summary>
+        protected virtual float RowStep
+        {
+            get { return UIEventMilestoneRow.RowSize.y + 6f; }
+        }
+
+        /// <summary>제목 판의 글자.</summary>
+        protected virtual string TitleLabel
+        {
+            get { return EventMinigameText.EventName(Kind); }
+        }
+
+        /// <summary>보유 재화 글자.</summary>
+        protected virtual string CurrencyLabel
+        {
+            get { return EventMinigameText.CurrencyName(Kind) + " " + EventMinigameText.Number(HeldCurrency) + "개"; }
         }
 
         /// <summary>지급 팝업. 비어 있으면 띄우지 않고 <paramref name="onClose"/> 를 바로 부른다(닫힌 뒤에 이어 할 일이 있을 때).</summary>

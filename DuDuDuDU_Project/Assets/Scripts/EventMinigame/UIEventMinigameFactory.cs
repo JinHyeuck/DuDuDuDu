@@ -111,6 +111,34 @@ namespace OJ.EventMinigame
             return button;
         }
 
+        /// <summary>
+        /// 시안의 <b>보이는 크기</b>로 9조각 판을 놓는다. 킷 그림은 가장자리에 투명 여백이 있어서
+        /// 그만큼(원본 픽셀 × 배율) 이미지를 키워야 화면에서 시안 크기로 보인다.
+        /// </summary>
+        internal static Image Box(Transform parent, string name, string path, float scale,
+            Vector2 visibleSize, Vector2 center, Color color)
+        {
+            Vector4 m = Margin(path);
+            Vector2 size = visibleSize + new Vector2(m.x + m.z, m.y + m.w) * scale;
+            Vector2 position = center + new Vector2(m.z - m.x, m.w - m.y) * (scale * 0.5f);
+
+            Image image = UIMissionUIFactory.Sliced(parent, name, path, scale, size, position, color);
+            image.raycastTarget = false;
+            return image;
+        }
+
+        /// <summary>그림 가장자리의 투명 여백(원본 픽셀). x=왼쪽, y=아래, z=오른쪽, w=위.</summary>
+        private static Vector4 Margin(string path)
+        {
+            if (path == SmallBox) return new Vector4(6f, 7f, 7f, 6f);
+            if (path == "Upgrade/Ui_Popup_Bg") return new Vector4(3f, 3f, 3f, 3f);
+            if (path == "Clear/Reward_Ui_TextBar") return new Vector4(11f, 21f, 11f, 21f);
+            if (path == "EventMinigame/Fishing/RoundTexBox") return new Vector4(0f, 6f, 1f, 6f);
+            if (path == ButtonPrimary || path == ButtonSecondary || path == ButtonPositive || path == ButtonDanger)
+                return new Vector4(4f, 2f, 4f, 6f);
+            return Vector4.zero;
+        }
+
         /// <summary>글자 뒤에 까는 작은 어두운 상자(퀘스트의 갱신 타이머 상자와 같은 그림·색).</summary>
         internal static Image Chip(Transform parent, string name, Vector2 size, Vector2 position)
         {

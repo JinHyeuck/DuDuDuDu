@@ -302,6 +302,18 @@ namespace OJ.EventMinigame
             return PinballManager.Instance != null ? PinballManager.Instance.TicketCost : 1;
         }
 
+        /// <summary>묶음을 지급하면 받게 될 목록(보상 판의 칸 그림용). 아무것도 주지 않는다.</summary>
+        public List<PointRewardEntry> PreviewRewards(EventBundle bundle)
+        {
+            return bundle.ToRewards(TicketCost());
+        }
+
+        /// <summary>핀볼 1발에 해당하는 핀볼 재화 수.</summary>
+        public int PinballCostPerShot
+        {
+            get { return TicketCost(); }
+        }
+
         /// <summary>묶음을 지급하고 지급 목록을 돌려준다.</summary>
         private List<PointRewardEntry> Grant(EventBundle bundle)
         {
