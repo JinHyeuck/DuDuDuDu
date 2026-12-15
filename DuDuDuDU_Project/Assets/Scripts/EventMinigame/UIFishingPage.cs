@@ -105,6 +105,11 @@ namespace OJ.EventMinigame
         [SerializeField] private TMP_Text[] codexWeights;
         [SerializeField] private Button codexCloseButton;
 
+        [SerializeField] private Button helpButton;
+        [SerializeField] private GameObject helpPanel;
+        [SerializeField] private TMP_Text helpText;
+        [SerializeField] private Button helpCloseButton;
+
         [SerializeField] private GameObject resultRoot;
         [SerializeField] private Image resultGlow;
         [SerializeField] private Image resultFish;
@@ -209,6 +214,11 @@ namespace OJ.EventMinigame
             codexButton.onClick.AddListener(OpenCodex);
             codexCloseButton.onClick.AddListener(CloseCodex);
             collectButton.onClick.AddListener(Collect);
+            helpButton.onClick.AddListener(() => helpPanel.SetActive(true));
+            helpCloseButton.onClick.AddListener(() => helpPanel.SetActive(false));
+            // 숫자가 규칙 상수를 따라가게 구운 글자 대신 여기서 쓴다.
+            helpText.text = HelpText();
+            helpPanel.SetActive(false);
             rewardRowTemplate.gameObject.SetActive(false);
             codexPanel.SetActive(false);
         }
@@ -216,6 +226,7 @@ namespace OJ.EventMinigame
         protected override void OnOpened()
         {
             codexPanel.SetActive(false);
+            helpPanel.SetActive(false);
             ResetToIdle();
             SetStatus(string.Empty);
         }
@@ -758,6 +769,52 @@ namespace OJ.EventMinigame
             rewardRows[table.Length].Bind(
                 "넘친 점수  ·  " + EventMinigameText.Number(perShot) + "점마다", overflowReward,
                 overflow > 0 ? UIEventMilestoneRow.RowState.Claimable : UIEventMilestoneRow.RowState.Locked, OnClaim);
+        }
+
+        // ── 놀이 방법 ──────────────────────────────────────────────────
+
+        /// <summary>"?" 안내창의 글. 한 줄이 판 폭을 넘지 않게 줄을 직접 나눴다(자동 줄바꿈은 낱말 중간을 끊는다).</summary>
+        private static string HelpText()
+        {
+            int[] timing = FishingRules.TimingFactorPermille;
+            int[] rod = FishingRules.RodLevelScore;
+
+            return Heading("낚시하기")
+                + "버튼을 눌러 찌를 던지고,\n"
+                + "입질이 오면 바로 한 번 더 눌러요.\n"
+                + "(놓쳐도 낚싯대는 안 줄어요)\n"
+                + "게이지는 두 번 나오고,\n"
+                + "점수는 두 번째 판정으로 정해져요.\n"
+                + "주황 Perfect " + Times(timing[(int)FishTiming.Perfect]) + ", 초록 Great " + Times(timing[(int)FishTiming.Good]) + "\n"
+                + "바깥 Cool " + Times(timing[(int)FishTiming.Miss]) + "\n\n"
+                + Heading("점수")
+                + "귀한 물고기일수록, 클수록 높아요.\n"
+                + "x10, x100 은 낚싯대를 그만큼 쓰고\n"
+                + "점수도 10배, 100배가 돼요.\n\n"
+                + Heading("낚싯대 레벨과 행운")
+                + EventMinigameText.Number(rod[1]) + " / " + EventMinigameText.Number(rod[2]) + " / " + EventMinigameText.Number(rod[3]) + "점에서\n"
+                + "레벨이 올라 귀한 물고기가 잘 나와요.\n"
+                + "특별 떡밥을 발견하면 " + FishingRules.LuckSeconds / 60 + "분 동안\n"
+                + "행운이 올라요. (최대 " + FishingRules.MaxLuckStacks + "단계)\n\n"
+                + Heading("보상")
+                + "목표 점수를 넘으면 \"보상\"에서 받아요.\n"
+                + "마지막 보상 뒤로는\n"
+                + EventMinigameText.Number(3L * FishingRules.PointsPerCurrency) + "점마다 핀볼 1발이에요.\n\n"
+                + Heading("이벤트가 끝나면")
+                + "안 받은 보상은 자동으로 들어오고,\n"
+                + "남은 낚싯대는 3개당 핀볼 1발이 돼요.\n"
+                + "점수와 낚싯대 레벨은 처음부터,\n"
+                + "도감은 그대로예요.";
+        }
+
+        private static string Heading(string text)
+        {
+            return "<color=#ffc600>" + text + "</color>\n";
+        }
+
+        private static string Times(int permille)
+        {
+            return (permille / 1000f).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + "배";
         }
 
         // ── 도감 ───────────────────────────────────────────────────────

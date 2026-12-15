@@ -96,9 +96,10 @@ namespace OJ.EventMinigame
             BakeControls(page, p, font);
             BakeResult(page, p, font);
 
-            // 보상 판은 장면 위로 오게 마지막 쪽에, 도감은 그 위에 얹는다.
+            // 보상 판은 장면 위로 오게 마지막 쪽에, 도감과 놀이 방법은 그 위에 얹는다.
             BakeRewards(page, p, font);
             BakeCodex(page, p, font);
+            BakeHelp(page, p, font);
 
             return page;
         }
@@ -165,6 +166,10 @@ namespace OJ.EventMinigame
             UIEventMinigameFactory.Box(p, "TitlePlate", "Clear/Reward_Ui_TextBar", 5f,
                 new Vector2(520f, 110f), At(540f, 112f), Hex(0xdf1243));
             page.SetTitle(Text(p, "Title", "낚시 대회", 40f, Color.white, new Vector2(400f, 56f), At(540f, 112f), font));
+
+            // 오른쪽 위 "?": 그림 32 중 26 이 보이므로 96 으로 놓아야 시안의 78 이 된다.
+            Image help = Picture(p, "HelpButton", "ItemSlot/Icon_Information", new Vector2(96f, 96f), At(1022f, 114f));
+            page.helpButton = PictureButton(help, -12f, false);
 
             page.rodText = Text(p, "RodInfo", string.Empty, 30f, Color.white, new Vector2(1000f, 44f), At(540f, 206f), font);
             page.SetTimer(Text(p, "Timer", string.Empty, 26f, UIEventMinigameFactory.MutedText, new Vector2(900f, 40f), At(540f, 250f), font));
@@ -384,8 +389,27 @@ namespace OJ.EventMinigame
             sheet.gameObject.SetActive(false);
         }
 
+        // ── 놀이 방법 ─────────────────────────────────────────────────
+
+        private static void BakeHelp(UIFishingPage page, Transform p, TMP_FontAsset font)
+        {
+            Transform sheet = BakePopup(p, "HelpPanel", "놀이 방법", 273f, 1366f, out Button close, font);
+            page.helpPanel = sheet.gameObject;
+            page.helpCloseButton = close;
+
+            UIEventMinigameFactory.Box(sheet, "Back", UIEventMinigameFactory.SmallBox, 4f,
+                new Vector2(857f, 1186f), At(540f, 987f), Hex(0x45465f));
+
+            TMP_Text body = UIMissionUIFactory.CreateText("Body", sheet, HelpText(), 34f, TextAlignmentOptions.Center, Color.white, font);
+            UIMissionUIFactory.SetRect(body.rectTransform, new Vector2(800f, 1140f), At(540f, 987f));
+            body.textWrappingMode = TextWrappingModes.Normal;
+            page.helpText = body;
+
+            sheet.gameObject.SetActive(false);
+        }
+
         /// <summary>
-        /// 보상·도감이 함께 쓰는 판: 어두운 덮개(80%) + 팝업 판(보이는 너비 924, PSD 의 위쪽 y 와 높이) + 제목 + 오른쪽 위 X.
+        /// 보상·도감·놀이 방법이 함께 쓰는 판: 어두운 덮개(80%) + 팝업 판(보이는 너비 924, PSD 의 위쪽 y 와 높이) + 제목 + 오른쪽 위 X.
         /// </summary>
         private static Transform BakePopup(Transform p, string name, string title, float top, float height,
             out Button close, TMP_FontAsset font)
