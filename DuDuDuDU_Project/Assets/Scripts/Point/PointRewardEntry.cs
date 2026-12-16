@@ -88,6 +88,10 @@ namespace OJ.Point
 
         public static Sprite GetPointIcon(PointType pointType)
         {
+            // "열린 이벤트 재화" 는 전용 그림이 없다 — 그날 열린 이벤트의 재화 그림으로 보인다.
+            // 지급(PointManager.Add)과 같은 규칙·같은 시계로 풀어야 보이는 것과 받는 것이 같다.
+            pointType = EventCurrencyRules.ResolveReward(pointType, OJ.EventMinigame.EventMinigameClock.UtcNow);
+
             // 다이스 카피는 다이스 그림 그대로 보인다(2026-12-01 사용자 요청). 에셋에는 옛 진화석 그림이 박혀 있다 —
             // 카피가 무슨 다이스 것인지는 다이스 그림이 가장 빨리 말한다.
             if (TryGetCopyDice(pointType, out DiceType copyDice))
@@ -143,11 +147,6 @@ namespace OJ.Point
         {
             switch (pointType)
             {
-                case PointType.SelectTicket:
-                case PointType.OpenEventCurrency:
-                case PointType.EventCurrency1:
-                case PointType.EventCurrency2:
-                case PointType.EventCurrency3:
                 case PointType.MythicStone:
                 case PointType.RareStone:
                     return true;
