@@ -40,6 +40,28 @@ namespace OJ.Game.Tests
             Assert.AreEqual(PointType.EventCurrency2, EventCurrencyRules.ResolveReward(PointType.EventCurrency2, now));
         }
 
+        [TestCase(OJ.EventMinigame.EventKind.Fishing, PointType.EventCurrency1)]
+        [TestCase(OJ.EventMinigame.EventKind.TreasureHunt, PointType.EventCurrency2)]
+        [TestCase(OJ.EventMinigame.EventKind.Rafting, PointType.EventCurrency3)]
+        public void 치트로_연_이벤트의_재화로_지급된다(OJ.EventMinigame.EventKind kind, PointType expected)
+        {
+            TimeSpan old = OJ.EventMinigame.EventMinigameClock.DevOffset;
+            try
+            {
+                OJ.EventMinigame.EventMinigameClock.DevOffset =
+                    OJ.EventMinigame.EventMinigameClock.OffsetToOpen(kind, DateTime.UtcNow);
+
+                var points = new PointManager();
+                points.Add(PointType.OpenEventCurrency, 5, false);
+
+                Assert.AreEqual(5, points.Get(expected));
+            }
+            finally
+            {
+                OJ.EventMinigame.EventMinigameClock.DevOffset = old;
+            }
+        }
+
         [Test]
         public void 날짜_번호는_UTC_자정에_바뀐다()
         {
