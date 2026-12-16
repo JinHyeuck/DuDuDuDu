@@ -261,7 +261,7 @@ namespace OJ.EventMinigame
 
             Image chip = UIEventMinigameFactory.Box(p, "CurrencyChip", Art + "RoundTexBox", 4f,
                 new Vector2(295f, 80f), At(540f, 1692f), Hex(0x1d1c30));
-            Picture(chip.transform, "Icon", Art + "Icon_Fish", new Vector2(64f, 64f), new Vector2(-58f, 0f));
+            Picture(chip.transform, "Icon", "Gem/Gem_FishingRod",new Vector2(64f, 64f), new Vector2(-58f, 0f));
             TMP_Text held = UIMissionUIFactory.CreateFittedText(
                 "Currency", chip.transform, "0", 35f, 20f, TextAlignmentOptions.Center, Color.white, font);
             UIMissionUIFactory.SetRect(held.rectTransform, new Vector2(150f, 48f), new Vector2(28f, 0f));
