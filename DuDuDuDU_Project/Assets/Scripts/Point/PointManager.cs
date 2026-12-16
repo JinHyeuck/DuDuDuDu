@@ -143,7 +143,8 @@ namespace OJ.Point
             }
 
             // "열린 이벤트 재화" 도 지급용 표지다 — 그 순간 열린 이벤트의 재화로 바꿔 넣는다.
-            pointType = EventCurrencyRules.ResolveReward(pointType, DateTime.UtcNow);
+            // 이벤트 화면과 같은 시계를 본다 — 치트로 이벤트를 바꾸면 받는 재화도 따라간다(평소에는 UtcNow 와 같다).
+            pointType = EventCurrencyRules.ResolveReward(pointType, OJ.EventMinigame.EventMinigameClock.UtcNow);
 
             Set(pointType, Get(pointType) + amount, saveNow);
         }
