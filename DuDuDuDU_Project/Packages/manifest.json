@@ -9,6 +9,11 @@
     }
   ],
   "dependencies": {
+    "com.google.external-dependency-manager": "file:../GooglePackages/com.google.external-dependency-manager-1.2.190.tgz",
+    "com.google.firebase.analytics": "file:../GooglePackages/com.google.firebase.analytics-14.3.0.tgz",
+    "com.google.firebase.app": "file:../GooglePackages/com.google.firebase.app-14.3.0.tgz",
+    "com.google.firebase.auth": "file:../GooglePackages/com.google.firebase.auth-14.3.0.tgz",
+    "com.google.firebase.firestore": "file:../GooglePackages/com.google.firebase.firestore-14.3.0.tgz",
     "com.unity.ai.navigation": "2.0.10",
     "com.unity.collab-proxy": "2.11.3",
     "com.unity.feature.2d": "2.0.2",

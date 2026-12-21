@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "934545540960",
+    "project_id": "dodududu-243c4",
+    "storage_bucket": "dodududu-243c4.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:934545540960:android:1e55ed7235d475a3958005",
+        "android_client_info": {
+          "package_name": "osw.dice.du"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCaAjx15sCgEEFTbo5Uge3r5ejeuxbH2B0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

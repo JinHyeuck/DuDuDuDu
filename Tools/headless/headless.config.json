@@ -127,7 +127,11 @@
       //                    (defines 에 UNITY_EDITOR 가 들어 있다). 예: SpritePointLightController.
       // scriptAssemblies → UniTask/TextMeshPro/uGUI 처럼 Unity 밖에서 만들 수 없는 패키지 DLL.
       //                    Assets/Plugins 는 별도 asmdef 라 소스로 넣지 않고 여기로 잇는다.
-      "references": [ "OJ.Core", "Pinball.Runtime", "unityEditor", "scriptAssemblies" ],
+      "references": [
+        "OJ.Core", "Pinball.Runtime", "unityEditor", "scriptAssemblies",
+        // Firebase SDK. 패키지에 든 DLL 이라 scriptAssemblies 에는 없다.
+        "package:Firebase.App.dll", "package:Firebase.Auth.dll", "package:Firebase.Firestore.dll"
+      ],
 
       // Assembly-CSharp 의 에디터 절반. 이 러너는 Editor 코드를 컴파일하지 않으므로
       // ScriptAssemblies 에 남아 있는 것은 낡은 DLL 이다. 참조에 끼면 확장 메서드 탐색이
