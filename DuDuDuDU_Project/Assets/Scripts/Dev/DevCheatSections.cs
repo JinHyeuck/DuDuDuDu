@@ -569,7 +569,7 @@ namespace OJ.Dev
                 });
 
             DevCheatUI.CreateHelpText(root,
-                "종류 버튼은 그 이벤트가 열린 날로 시계를 민다. 로비의 이벤트 입구에서 들어가면 된다. 핀볼이 주는 재화는 실제 시각 기준이라 위 버튼으로 직접 넣을 것.");
+                "종류 버튼은 그 이벤트가 열린 날로 시계를 민다. 로비의 이벤트 입구에서 들어가면 된다. 핀볼이 주는 이벤트 재화와 그 아이콘도 고른 이벤트를 따라간다.");
         }
 
         private static void ActivateEvent(DevCheatPanel panel, EventKind kind)
