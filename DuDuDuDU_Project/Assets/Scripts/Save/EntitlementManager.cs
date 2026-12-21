@@ -134,7 +134,7 @@ namespace OJ.Save
             sweepUsedCount = state.Membership.SweepUsedCount;
         }
 
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
+#if UNITY_EDITOR || DEVELOPMENT_BUILD || DEV_DEFINE
         /// <summary>개발용: 멤버십을 지운다(만료 상태로).</summary>
         public void DevClearMembership()
         {

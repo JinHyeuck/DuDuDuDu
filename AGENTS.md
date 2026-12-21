@@ -37,6 +37,17 @@ Unity 6.3 LTS(`6000.3.7f1`) 기반 모바일 게임. 6x4 보드에 SP로 주사�
 **끌고 오지 않는다**: Addressables, URP, Spine, A* Pathfinding, Entities, BreakInfinity, 뒤끝(TheBackend).
 B의 게임성과 무관하고, 넣으면 빌드 시간·용량·관리 부담만 영구히 는다.
 
+### 서버 — Firebase (2026-12-22 확정)
+
+"서버 없음" 전제는 끝났다. 로그인(게스트·구글)·저장 백업·메타 데이터·분석(BigQuery)·로그(Cloud Logging)·
+이벤트 3일 랭킹(옵션)을 Firebase / Google Cloud 로 붙인다. 애플 로그인·iOS 와 실시간 중계는 보류.
+
+- **기기 저장이 먼저다.** 서버는 백업·동기화라서, 통신이 실패해도 게임은 그대로 돈다.
+- Firebase SDK 타입은 `OJ.Cloud` 의 포트 뒤에 둔다. 동기화 판단은 `OJ.Core` 의 `CloudSyncRules`.
+- 보안 규칙 정본은 `firebase/firestore.rules`.
+- `google-services.json` 도 커밋한다(사용자 결정 2026-12-22). 키가 공개되므로 접근 통제는 보안 규칙이 맡는다.
+- SDK 압축본(`GooglePackages/*.tgz`)과 `Assets/GeneratedLocalRepo` 의 `.aar` 는 Git LFS. 받을 때 `git lfs pull` 이 필요하다.
+
 ---
 
 ## 목표 구조 — ProjectP의 축소판
@@ -87,7 +98,7 @@ ProjectP의 `Game.Core`는 BigDouble 때문에 UnityEngine을 열어뒀고 "순�
 | 802줄 단일 `RootLifetimeScope` | ProjectP 스스로 "단일 실패점이자 최대 결합점"이라 기록. 콘텐츠별 Installer로 분할 |
 | `I{X}Context` 싱글톤 12종 | `ShowAsync<T>()`가 인스턴스를 안 돌려주는 대가로 생긴 우회 계층. **B는 `ShowAsync<T>(param)`이 인스턴스를 반환하게 설계해 이 12종을 아예 만들지 않는다** |
 | `DialogCatalog`의 `GetComponent` 선형 역매핑 | 등재 누락이 런타임 예외로만 드러남. 명시적 키 + 등재 검증 테스트로 |
-| SaveSlice 6분할 / FNV-1a 해시 / revision CAS / ServerFlushCoordinator | 전부 뒤끝 서버 제약에서 나온 구조. B엔 네트워크 코드가 0줄 |
+| SaveSlice 6분할 / FNV-1a 해시 / revision CAS / ServerFlushCoordinator | 전부 뒤끝 서버 제약에서 나온 구조. B는 Firebase 라 그 제약이 없다 |
 | 도메인 이벤트 35종 → dirty 3등급 | 로컬/서버 주기 분리 때문에 생긴 복잡도. **dirty 플래그 1개 + 주기 flush + pause/quit flush면 충분** |
 | 고정 패스프레이즈 AES | 치트 방어는 못 하면서 "패스프레이즈 건드리면 전 세이브 손상 오판" 실패 모드만 추가 |
 | PokaUi + 프리팹 생성기 11개 | 이식 비용(런타임 3어셈블리 + 폰트 + 스프라이트 + 디자인 좌표계)이 크고, B 로비 UI는 이미 만들어져 있다 |
@@ -112,7 +123,7 @@ UI 가 세이브·PlayerPrefs·씬로더·서버를 직접 못 만진다는 그 
 346파일 중 19개만 쓰고 나머지는 `Game.Core` 인터페이스를 주입받는다.
 
 **2. 우리에겐 그 하나의 벽조차 막을 대상이 없다.**
-ProjectP `Infrastructure` 31개 중 18개가 뒤끝(백엔드)이다. 우리는 네트워크 코드가 0줄이다.
+ProjectP `Infrastructure` 31개 중 18개가 뒤끝(백엔드)이다. 우리 서버 코드는 저장 동기화 수준이라 그 규모의 계층이 필요 없다.
 
 **3. 6계층은 우리가 문제 삼은 UI/로직 혼재를 <b>전혀 풀지 않는다.</b>**
 `Presentation` 346개 안에 UI 174개가 그대로 들어 있다 — 오히려 우리보다 섞여 있다.

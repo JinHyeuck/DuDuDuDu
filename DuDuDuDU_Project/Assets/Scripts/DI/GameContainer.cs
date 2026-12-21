@@ -2,6 +2,7 @@ using UnityEngine;
 using VContainer;
 using VContainer.Unity;
 using OJ.Analytics;
+using OJ.Cloud;
 using OJ.Dice;
 using OJ.Equipment;
 using OJ.EventMinigame;
@@ -309,6 +310,13 @@ namespace OJ.DI
                 .AsSelf()
                 .As<ISaveOnApplicationLifecycle>();
 
+            // 서버 백업. <b>SaveService 뒤에 등록한다</b> — 앱이 멈출 때 파일이 먼저 써지고 그다음에 올라간다.
+            builder.Register<FirebaseCloudAuth>(Lifetime.Singleton).As<ICloudAuth>();
+            builder.Register<FirebaseCloudSaveStore>(Lifetime.Singleton).As<ICloudSaveStore>();
+            builder.Register<CloudSyncService>(Lifetime.Singleton)
+                .AsSelf()
+                .As<ISaveOnApplicationLifecycle>();
+
             builder.RegisterEntryPoint<SaveOnApplicationLifecycle>();
 
             // 리워드 광고 포트. 구현이 스텁이라 지금은 아무 일도 하지 않지만, 등록을
@@ -398,6 +406,9 @@ namespace OJ.DI
             EventMinigameManager.Instance.Tick(System.DateTime.UtcNow);
             SeasonPassManager.Instance.NotifyAppStart();
             SpecialSevenDaysManager.Instance.NotifyAppStart();
+
+            // 맨 뒤다. 기다리지 않는다 — 통신이 늦거나 끊겨도 게임은 바로 시작해야 한다.
+            container.Resolve<CloudSyncService>().SaveAll();
         }
     }
 }
