@@ -147,10 +147,6 @@ namespace OJ.Point
         {
             switch (pointType)
             {
-                case PointType.SelectTicket:
-                case PointType.EventCurrency1:
-                case PointType.EventCurrency2:
-                case PointType.EventCurrency3:
                 case PointType.MythicStone:
                 case PointType.RareStone:
                     return true;
