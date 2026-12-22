@@ -136,6 +136,7 @@ namespace OJ.Shop
                     Sprite sprite = PointRewardUtility.GetPointIcon(reward.pointType);
                     rewardIcons[i].sprite = sprite;
                     rewardIcons[i].enabled = sprite != null;
+                    RandomDiceIconCycle.Attach(rewardIcons[i], reward.pointType);
                 }
 
                 if (rewardAmounts != null && i < rewardAmounts.Length && rewardAmounts[i] != null)

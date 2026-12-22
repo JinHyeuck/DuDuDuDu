@@ -72,6 +72,9 @@ namespace OJ.Shop
             // 티어 그림은 텍스처 한가운데 제 크기로 그려져 있다. Image 를 텍스처 크기로 맞추면
             // 투명 여백째로 올라가 <b>그림이 시안 크기 그대로</b> 나온다 — 늘이거나 줄이지 않는다.
             // 재화 아이콘으로 떨어질 때만 고정 칸에 맞춘다.
+            if (icon != null && icon.TryGetComponent(out RandomDiceIconCycle cycle))
+                cycle.enabled = false;
+
             if (tierArt != null)
             {
                 SetIcon(icon, tierArt);
@@ -86,6 +89,7 @@ namespace OJ.Shop
                 SetIcon(icon, PointRewardUtility.GetPointIcon(rewardType));
                 if (icon != null)
                 {
+                    RandomDiceIconCycle.Attach(icon, rewardType);
                     icon.preserveAspect = true;
                     icon.rectTransform.sizeDelta = FallbackIconSize;
                 }

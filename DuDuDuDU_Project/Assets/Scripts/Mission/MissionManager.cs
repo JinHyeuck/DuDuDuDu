@@ -373,6 +373,13 @@ namespace OJ.Mission
         /// <summary>업적 보상을 받는다. 받으면 그 계열은 다음 단계로 넘어간다.</summary>
         public bool TryClaimAchievement(string achievementId)
         {
+            return TryClaimAchievement(achievementId, out _);
+        }
+
+        /// <param name="drawnDice">보상에 랜덤 다이스가 있었으면 실제로 받은 지급 내역, 아니면 null.</param>
+        public bool TryClaimAchievement(string achievementId, out List<PointRewardEntry> drawnDice)
+        {
+            drawnDice = null;
             if (string.IsNullOrEmpty(achievementId))
                 return false;
 
@@ -390,7 +397,7 @@ namespace OJ.Mission
                     return false;
 
                 state.ClaimedAchievementIds.Add(achievementId);
-                GrantAndSave(definition.rewards);
+                drawnDice = GrantAndSave(definition.rewards);
                 return true;
             }
 
@@ -401,9 +408,10 @@ namespace OJ.Mission
         /// 지급하고 굳힌다. <b>순서가 중요하다</b> — 수령 기록을 먼저 남기고 지급해야,
         /// 지급 도중에 앱이 죽어도 두 번 받히지 않는다. 호출부가 기록을 먼저 넣고 들어온다.
         /// </summary>
-        private void GrantAndSave(IReadOnlyList<MissionReward> rewards)
+        private List<PointRewardEntry> GrantAndSave(IReadOnlyList<MissionReward> rewards)
         {
             List<PointRewardEntry> entries = MissionReward.ToPointRewards(rewards);
+            bool random = entries.Exists(e => DiceCopyRewards.IsRandom(e.PointType));
             if (entries.Count > 0)
                 PointRewardUtility.GrantRewards(entries);
 
@@ -411,6 +419,7 @@ namespace OJ.Mission
 
             OnChanged?.Invoke();
             RaiseClaimableIfChanged();
+            return random ? entries : null;
         }
 
         // ── 리셋 ───────────────────────────────────────────────────────

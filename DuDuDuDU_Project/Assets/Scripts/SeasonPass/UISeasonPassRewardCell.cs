@@ -24,6 +24,7 @@ namespace OJ.SeasonPass
                 Sprite sprite = PointRewardUtility.GetPointIcon(reward.PointType);
                 icon.sprite = sprite;
                 icon.enabled = sprite != null;
+                RandomDiceIconCycle.Attach(icon, reward.PointType);
             }
         }
 

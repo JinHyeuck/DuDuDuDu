@@ -76,6 +76,37 @@ namespace OJ.Game.Tests
         }
 
         [Test]
+        public void 지급_전에_표지를_실제_다이스로_바꿔_적는다()
+        {
+            var rewards = new List<PointRewardEntry>
+            {
+                new PointRewardEntry(PointType.Gold, 100),
+                new PointRewardEntry(PointType.RandomRareCopy, 3),
+                new PointRewardEntry(PointType.TornadoCopy, 1),
+            };
+
+            Assert.IsTrue(DiceCopyRewards.Resolve(rewards, n => 0));
+
+            Assert.AreEqual(2, rewards.Count);
+            Assert.AreEqual(PointType.Gold, rewards[0].PointType);
+            Assert.AreEqual(PointType.TornadoCopy, rewards[1].PointType);
+            Assert.AreEqual(4, rewards[1].Amount);
+        }
+
+        [Test]
+        public void 표지가_없으면_목록을_건드리지_않는다()
+        {
+            var rewards = new List<PointRewardEntry>
+            {
+                new PointRewardEntry(PointType.Gold, 1),
+                new PointRewardEntry(PointType.Gold, 2),
+            };
+
+            Assert.IsFalse(DiceCopyRewards.Resolve(rewards, n => 0));
+            Assert.AreEqual(2, rewards.Count);
+        }
+
+        [Test]
         public void 범위를_벗어난_난수는_끝으로_붙인다()
         {
             Dictionary<PointType, int> high = DiceCopyRewards.Distribute(PointType.RandomRareCopy, 2, n => 99);

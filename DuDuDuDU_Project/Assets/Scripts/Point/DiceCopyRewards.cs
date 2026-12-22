@@ -85,6 +85,55 @@ namespace OJ.Point
             return result;
         }
 
+        /// <summary>
+        /// 목록 안의 랜덤 표지를 <b>실제로 받을 다이스</b>로 바꿔 쓴다(목록 자체를 고친다). 지급 전에 부르면
+        /// 지급되는 것과 결과창에 보이는 것이 같은 목록이 된다. 표지가 없으면 목록을 건드리지 않는다.
+        /// 표지가 있었으면 같은 재화는 한 줄로 합치고 true.
+        /// </summary>
+        public static bool Resolve(List<PointRewardEntry> rewards, Func<int, int> pick)
+        {
+            if (rewards == null || pick == null || !rewards.Exists(r => IsRandom(r.PointType)))
+                return false;
+
+            var order = new List<PointType>();
+            var amounts = new Dictionary<PointType, int>();
+            void Add(PointType type, int amount)
+            {
+                if (amount <= 0)
+                    return;
+
+                if (!amounts.ContainsKey(type))
+                {
+                    order.Add(type);
+                    amounts[type] = 0;
+                }
+
+                amounts[type] += amount;
+            }
+
+            foreach (PointRewardEntry reward in rewards)
+            {
+                if (!IsRandom(reward.PointType))
+                {
+                    Add(reward.PointType, reward.Amount);
+                    continue;
+                }
+
+                Dictionary<PointType, int> drawn = Distribute(reward.PointType, reward.Amount, pick);
+                foreach (PointType candidate in Candidates(reward.PointType))
+                {
+                    if (drawn.TryGetValue(candidate, out int count))
+                        Add(candidate, count);
+                }
+            }
+
+            rewards.Clear();
+            foreach (PointType type in order)
+                rewards.Add(new PointRewardEntry(type, amounts[type]));
+
+            return true;
+        }
+
         private static PointType[] Concat(PointType[] first, PointType[] second)
         {
             var all = new PointType[first.Length + second.Length];

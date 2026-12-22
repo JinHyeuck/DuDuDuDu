@@ -325,9 +325,12 @@ namespace OJ.Shop
                 if (reward.amount <= 0)
                     continue;
 
-                points.Add(reward.pointType, reward.amount, false);
                 granted.Add(new PointRewardEntry(reward.pointType, reward.amount));
             }
+
+            PointRewardUtility.ResolveRandom(granted, points);
+            for (int i = 0; i < granted.Count; i++)
+                points.Add(granted[i].PointType, granted[i].Amount, false);
 
             points.SaveAll();
             return granted;
@@ -354,16 +357,19 @@ namespace OJ.Shop
             if (!points.TrySpend(costType, cost, false))
                 return ShopPurchaseResult.NotEnoughCurrency;
 
-            points.Add(rewardType, rewardAmount, false);
+            var granted = new System.Collections.Generic.List<PointRewardEntry>
+            {
+                new PointRewardEntry(rewardType, rewardAmount),
+            };
+            PointRewardUtility.ResolveRandom(granted, points);
+            for (int i = 0; i < granted.Count; i++)
+                points.Add(granted[i].PointType, granted[i].Amount, false);
             points.SaveAll();
 
             if (!string.IsNullOrEmpty(countKey))
                 Record(countKey);
 
-            OnRewardGranted?.Invoke(new System.Collections.Generic.List<PointRewardEntry>
-            {
-                new PointRewardEntry(rewardType, rewardAmount),
-            });
+            OnRewardGranted?.Invoke(granted);
 
             OnPurchaseStateChanged?.Invoke();
 

@@ -273,6 +273,7 @@ namespace OJ.StageReward
                 {
                     StageRewardEntry reward = rewards[i];
                     rewardElement.Bind(PointRewardUtility.GetPointIcon(reward.pointType), reward.amount, "x{0:#,##0}");
+                    rewardElement.CycleRandom(reward.pointType);
                     continue;
                 }
 

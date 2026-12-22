@@ -189,7 +189,7 @@ namespace OJ.Pinball
 
             // 확률 줄(chancePercent)은 여기서 한 번 굴려 <b>지급과 연출이 같은 결과를 보게</b> 한다 —
             // 착지 연출은 이 공이 땅에 닿을 때 줄에서 꺼내 쓴다(ConsumeLandingRewards).
-            IReadOnlyList<PointRewardEntry> rewards = RollSlotRewards(drawn, multiplier);
+            List<PointRewardEntry> rewards = RollSlotRewards(drawn, multiplier);
             EnqueueLanding(drawn, rewards);
             GrantWithoutSave(rewards);
             Save();     // 차감과 지급이 같은 파일 쓰기 한 번에 굳는다
@@ -226,7 +226,7 @@ namespace OJ.Pinball
             if (landingQueues.TryGetValue(slot, out Queue<IReadOnlyList<PointRewardEntry>> queue) && queue.Count > 0)
                 return queue.Dequeue();
 
-            return GetLandingRewards(slot, multiplier);
+            return new List<PointRewardEntry>(GetLandingRewards(slot, multiplier));
         }
 
         /// <summary>남은 착지 연출 줄을 비운다. 화면을 닫을 때 부른다 — 오래된 결과가 다음 판 연출에 섞이지 않게.</summary>
@@ -238,11 +238,11 @@ namespace OJ.Pinball
         /// <summary>
         /// 그 칸의 경품을 <b>확률을 굴려</b> 확정한 것. 확률 줄은 배율만큼 따로 굴려 성공한 횟수만 준다.
         /// </summary>
-        private IReadOnlyList<PointRewardEntry> RollSlotRewards(int slot, int multiplier)
+        private List<PointRewardEntry> RollSlotRewards(int slot, int multiplier)
         {
             PinballSlotReward slotReward = Database.GetSlot(slot);
             if (slotReward == null || slotReward.rewards == null)
-                return GetLandingRewards(slot, multiplier);
+                return new List<PointRewardEntry>(GetLandingRewards(slot, multiplier));
 
             var rewards = new List<PointRewardEntry>();
             for (int i = 0; i < slotReward.rewards.Count; i++)
@@ -425,12 +425,13 @@ namespace OJ.Pinball
         /// 저장 없이 지급한다. <c>PointRewardUtility.GrantRewards</c> 는 내부에서
         /// <c>SaveAll</c> 을 부르므로 여기서는 쓸 수 없다.
         /// </summary>
-        private static void GrantWithoutSave(IReadOnlyList<PointRewardEntry> rewards)
+        private static void GrantWithoutSave(List<PointRewardEntry> rewards)
         {
             PointManager points = PointManager.Instance;
             if (points == null || rewards == null)
                 return;
 
+            PointRewardUtility.ResolveRandom(rewards, points);
             for (int i = 0; i < rewards.Count; i++)
                 points.Add(rewards[i].PointType, rewards[i].Amount, false);
         }
