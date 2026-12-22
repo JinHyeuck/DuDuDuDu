@@ -86,6 +86,7 @@ namespace OJ.SeasonPass
                 // 스프라이트가 없으면 칸을 숨긴다. 켜 두면 흰 사각형이 남는데
                 // 그것이 "아이콘 없음" 인지 "흰 아이콘" 인지 구분되지 않는다.
                 rewardIcon.enabled = icon != null;
+                RandomDiceIconCycle.Attach(rewardIcon, first.pointType);
             }
 
             if (background != null)

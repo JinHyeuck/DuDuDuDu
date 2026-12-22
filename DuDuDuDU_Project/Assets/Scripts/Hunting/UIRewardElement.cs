@@ -287,6 +287,16 @@ namespace OJ.Hunting
         }
 
         /// <summary>
+        /// 아직 무엇이 나올지 모르는 "무작위 다이스" 칸이면 후보 다이스 그림을 돌려 보인다. 아니면 아무것도 안 한다.
+        /// <see cref="Bind(Sprite, int, string)"/> 뒤에 부른다.
+        /// </summary>
+        public void CycleRandom(OJ.PointType pointType)
+        {
+            if (OJ.Point.DiceCopyRewards.IsRandom(pointType))
+                OJ.Point.RandomDiceIconCycle.Attach(iconImage, pointType);
+        }
+
+        /// <summary>
         /// 칸을 기본 상태로 되돌린다.
         ///
         /// <b>없으면 조용히 틀린다.</b> 이 칸들은 목록에서 <c>Instantiate</c> 후 재사용되므로,
@@ -295,7 +305,13 @@ namespace OJ.Hunting
         private void ResetVisual()
         {
             if (iconImage != null)
+            {
                 iconImage.color = Color.white;
+
+                // 앞 번에 돌던 그림이 이번 그림을 덮어쓰지 않게 멈춘다.
+                if (iconImage.TryGetComponent(out OJ.Point.RandomDiceIconCycle cycle))
+                    cycle.enabled = false;
+            }
 
             if (overlayIcon != null)
                 overlayIcon.gameObject.SetActive(false);

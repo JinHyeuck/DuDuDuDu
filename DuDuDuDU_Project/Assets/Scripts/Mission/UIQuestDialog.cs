@@ -3,6 +3,9 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using OJ.Core;
+using OJ.DI;
+using OJ.Hunting;
+using OJ.Point;
 using OJ.UI;
 
 namespace OJ.Mission
@@ -398,7 +401,16 @@ namespace OJ.Mission
         private void ClaimAchievement(string achievementId)
         {
             MissionManager missions = MissionManager.Instance;
-            missions?.TryClaimAchievement(achievementId);
+            if (missions == null || !missions.TryClaimAchievement(achievementId, out var drawn) || drawn == null)
+                return;
+
+            // 랜덤 다이스는 무엇이 나왔는지 보여 줘야 한다.
+            UIRewardResultDialog result = GameContainer.UI?.Get<UIRewardResultDialog>();
+            if (result == null)
+                return;
+
+            result.transform.SetAsLastSibling();
+            result.Open(drawn, "업적 보상을 받았습니다.");
         }
 
         // ── 줄 풀 ──────────────────────────────────────────────────────

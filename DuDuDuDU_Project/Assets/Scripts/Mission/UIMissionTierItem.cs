@@ -88,6 +88,8 @@ namespace OJ.Mission
                 rewardIcon.sprite = icon;
                 rewardIcon.color = claimed ? UIMissionUIFactory.DoneTint : Color.white;
                 rewardIcon.enabled = icon != null;
+                if (has)
+                    RandomDiceIconCycle.Attach(rewardIcon, tier.rewards[0].pointType);
             }
 
             if (rewardAmountText != null)

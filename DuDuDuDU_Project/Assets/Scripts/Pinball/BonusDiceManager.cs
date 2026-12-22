@@ -542,12 +542,13 @@ namespace OJ.Pinball
         /// <c>SaveAll</c> 을 부르므로 여기서는 쓸 수 없다 — 카운트와 지급이 한 번의 쓰기에
         /// 같이 굳어야 한다.
         /// </summary>
-        private static void GrantWithoutSave(IReadOnlyList<PointRewardEntry> rewards)
+        private static void GrantWithoutSave(List<PointRewardEntry> rewards)
         {
             PointManager points = PointManager.Instance;
             if (points == null || rewards == null)
                 return;
 
+            PointRewardUtility.ResolveRandom(rewards, points);
             for (int i = 0; i < rewards.Count; i++)
                 points.Add(rewards[i].PointType, rewards[i].Amount, false);
         }

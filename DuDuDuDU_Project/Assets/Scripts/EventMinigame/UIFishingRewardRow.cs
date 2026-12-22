@@ -66,6 +66,7 @@ namespace OJ.EventMinigame
                 Sprite icon = PointRewardUtility.GetPointIcon(rewards[i].PointType);
                 icons[i].sprite = icon;
                 icons[i].enabled = icon != null;
+                RandomDiceIconCycle.Attach(icons[i], rewards[i].PointType);
                 names[i].text = icon != null ? string.Empty : ShortName(rewards[i].PointType);
                 amounts[i].text = EventMinigameText.Number(rewards[i].Amount);
             }

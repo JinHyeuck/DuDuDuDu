@@ -169,6 +169,8 @@ namespace OJ.Mission
                 // 스프라이트가 없으면 칸을 숨긴다. 켜 두면 흰 사각형이 남는데,
                 // 그것이 "아이콘이 없다" 인지 "아이콘이 흰색" 인지 구분되지 않는다.
                 rewardIcon.enabled = icon != null;
+                if (has)
+                    RandomDiceIconCycle.Attach(rewardIcon, rewards[0].pointType);
             }
 
             if (rewardAmountText != null)

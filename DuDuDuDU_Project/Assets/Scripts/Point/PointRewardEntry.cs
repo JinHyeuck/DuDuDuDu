@@ -19,10 +19,26 @@ namespace OJ.Point
 
     public static class PointRewardUtility
     {
-        public static void GrantRewards(IReadOnlyList<PointRewardEntry> rewards)
+        /// <summary>랜덤 다이스 표지를 실제 다이스로 바꿔 목록에 적는다. 지급과 결과창이 같은 것을 보게 한다.</summary>
+        public static bool ResolveRandom(List<PointRewardEntry> rewards, PointManager points = null)
+        {
+            points = points ?? PointManager.Instance;
+            System.Func<int, int> pick = points != null && points.CopyPick != null
+                ? points.CopyPick
+                : n => UnityEngine.Random.Range(0, n);
+            return DiceCopyRewards.Resolve(rewards, pick);
+        }
+
+        /// <summary>
+        /// 지급한다. <b><paramref name="rewards"/> 는 실제 지급 내역으로 고쳐진다</b>(랜덤 다이스 → 뽑힌 다이스) —
+        /// 호출부는 이 목록을 그대로 결과창에 넘기면 된다.
+        /// </summary>
+        public static void GrantRewards(List<PointRewardEntry> rewards)
         {
             if (PointManager.Instance == null || rewards == null)
                 return;
+
+            ResolveRandom(rewards);
 
             for (int i = 0; i < rewards.Count; i++)
             {

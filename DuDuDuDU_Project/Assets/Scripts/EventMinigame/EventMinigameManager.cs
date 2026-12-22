@@ -318,6 +318,7 @@ namespace OJ.EventMinigame
         private List<PointRewardEntry> Grant(EventBundle bundle)
         {
             List<PointRewardEntry> rewards = bundle.ToRewards(TicketCost());
+            PointRewardUtility.ResolveRandom(rewards, points);
             for (int i = 0; i < rewards.Count; i++)
                 points.Add(rewards[i].PointType, rewards[i].Amount, false);
 
