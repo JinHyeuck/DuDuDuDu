@@ -1088,7 +1088,7 @@ namespace OJ.Hunting
         }
 
         /// <summary>
-        /// 이 판의 보스가 벽 앞에서 주는 초당 피해. 단독 웨이브든 아니든 보스는 모두 같다
+        /// 이 판의 보스와 현상금이 벽 앞에서 주는 초당 피해. 단독 웨이브든 아니든 모두 같다
         /// (<see cref="WallLeakFormula.BossContactDamagePerSecond"/> = 20, 사용자 지시 2026-12-03).
         /// 튜토리얼은 대본이 정하므로 일반 몬스터와 같은 값이다.
         /// </summary>

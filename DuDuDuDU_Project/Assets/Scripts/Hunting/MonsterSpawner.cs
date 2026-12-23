@@ -391,7 +391,7 @@ namespace OJ.Hunting
             monster.SetCombatStats(bounty.GetHp(grade), 0, definition.scaleMultiplier);
 
             // OnSpawn 이 ApplyMoveSpeed 를 되돌려 놓으므로 반드시 그 뒤다.
-            monster.ConfigureAsBounty(definition.moveSpeedMultiplier);
+            monster.ConfigureAsBounty(definition.moveSpeedMultiplier, battle.Game.GetBossContactDamage());
             return monster;
         }
 
