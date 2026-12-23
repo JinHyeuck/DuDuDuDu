@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using OJ.Hunting;
 using OJ.Mission;
 using OJ.Point;
 
@@ -19,10 +20,7 @@ namespace OJ.EventMinigame
         public const float Spacing = 20f;
 
         [SerializeField] private TMP_Text headerText;
-        [SerializeField] private GameObject[] slots;
-        [SerializeField] private Image[] icons;
-        [SerializeField] private TMP_Text[] names;
-        [SerializeField] private TMP_Text[] amounts;
+        [SerializeField] private UIRewardElement[] cells;
         [SerializeField] private Button claimButton;
         [SerializeField] private TMP_Text doneText;
 
@@ -56,31 +54,18 @@ namespace OJ.EventMinigame
             headerText.text = header;
             onClaim = onClaimClick;
 
-            for (int i = 0; i < slots.Length; i++)
+            for (int i = 0; i < cells.Length; i++)
             {
                 bool used = rewards != null && i < rewards.Count;
-                slots[i].SetActive(used);
-                if (!used)
-                    continue;
-
-                Sprite icon = PointRewardUtility.GetPointIcon(rewards[i].PointType);
-                icons[i].sprite = icon;
-                icons[i].enabled = icon != null;
-                RandomDiceIconCycle.Attach(icons[i], rewards[i].PointType);
-                OJ.Bag.ItemInfoTap.Attach(icons[i], rewards[i].PointType);
-                names[i].text = icon != null ? string.Empty : ShortName(rewards[i].PointType);
-                amounts[i].text = "x" + EventMinigameText.Number(rewards[i].Amount);
+                cells[i].gameObject.SetActive(used);
+                if (used)
+                    cells[i].BindPoint(rewards[i].PointType, rewards[i].Amount);
             }
 
             bool reached = state == UIEventMilestoneRow.RowState.Reached;
             doneText.gameObject.SetActive(reached);
             claimButton.gameObject.SetActive(!reached);
             claimButton.interactable = state == UIEventMilestoneRow.RowState.Claimable;
-        }
-
-        private static string ShortName(PointType type)
-        {
-            return type == PointType.SynergyTicket ? "시너지" : type.ToString();
         }
 
         // ── 굽기 ───────────────────────────────────────────────────────
@@ -103,32 +88,11 @@ namespace OJ.EventMinigame
                 UIMissionUIFactory.Hex(0xffde00), font);
             UIMissionUIFactory.SetRect(row.headerText.rectTransform, new Vector2(740f, 50f), new Vector2(3f, 0f));
 
-            row.slots = new GameObject[SlotCount];
-            row.icons = new Image[SlotCount];
-            row.names = new TMP_Text[SlotCount];
-            row.amounts = new TMP_Text[SlotCount];
-
+            // 칸 그림(64 캔버스 중 45 가 그림)이 화면에서 104 가 되게.
+            row.cells = new UIRewardElement[SlotCount];
             for (int i = 0; i < SlotCount; i++)
-            {
-                // 칸 그림(64 캔버스 중 45 가 그림)이 화면에서 104 가 되게.
-                Image slot = UIMissionUIFactory.Picture(root.transform, "Slot" + i, UIEventMinigameFactory.SlotGrey,
-                    new Vector2(148f, 148f), new Vector2(-344f + i * 115f, -32f));
-                row.slots[i] = slot.gameObject;
-
-                Image icon = UIMissionUIFactory.CreateImage("Icon", slot.transform, Color.white);
-                icon.raycastTarget = false;
-                icon.preserveAspect = true;
-                UIMissionUIFactory.SetRect(icon.rectTransform, new Vector2(62f, 62f), new Vector2(-1.2f, 1.2f));
-                row.icons[i] = icon;
-
-                row.names[i] = UIMissionUIFactory.CreateFittedText(
-                    "Name", slot.transform, string.Empty, 24f, 14f, TextAlignmentOptions.Center, Color.white, font);
-                UIMissionUIFactory.SetRect(row.names[i].rectTransform, new Vector2(92f, 40f), new Vector2(-1.2f, 1.2f));
-
-                row.amounts[i] = UIMissionUIFactory.CreateFittedText(
-                    "Amount", slot.transform, string.Empty, 23f, 14f, TextAlignmentOptions.Center, Color.white, font);
-                UIMissionUIFactory.SetRect(row.amounts[i].rectTransform, new Vector2(96f, 30f), new Vector2(0f, -28f));
-            }
+                row.cells[i] = UIMissionUIFactory.RewardCell(root.transform, "RewardCell" + i,
+                    UIEventMinigameFactory.SlotGrey, 148f, new Vector2(-344f + i * 115f, -32f));
 
             // 시안의 "버튼 2배": 보이는 190x106 = 그림 여백(좌우 4, 위 6, 아래 2)을 더한 206x122.
             row.claimButton = UIEventMinigameFactory.KitButton(

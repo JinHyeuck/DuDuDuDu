@@ -2,7 +2,7 @@ using System;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
-using OJ.Point;
+using OJ.Hunting;
 
 namespace OJ.SeasonPass
 {
@@ -20,9 +20,7 @@ namespace OJ.SeasonPass
         /// <summary>보이는 칸 크기(PSD 180x180). Itme_Slot x4 의 보이는 외곽이다.</summary>
         internal static readonly Vector2 SlotSize = new Vector2(180f, 180f);
 
-        [SerializeField] private Image background;
-        [SerializeField] private Image rewardIcon;
-        [SerializeField] private TMP_Text amountText;
+        [SerializeField] private UIRewardElement rewardCell;
         [SerializeField] private GameObject doneMark;
         [SerializeField] private GameObject lockMark;
         [SerializeField] private Button button;
@@ -68,39 +66,24 @@ namespace OJ.SeasonPass
 
             SeasonPassReward first = view.Rewards[0];
 
-            // 받은 칸은 수량 자리에 "완료" 를 적는다. 둘을 겹치면 어느 쪽도 안 읽힌다.
-            if (amountText != null)
-            {
-                amountText.SetText("x" + first.amount);
-                amountText.gameObject.SetActive(!view.Claimed);
-            }
-
             Color tint = view.Claimed ? UISeasonPassUIFactory.DimTint : Color.white;
 
-            if (rewardIcon != null)
+            if (rewardCell != null)
             {
-                Sprite icon = PointRewardUtility.GetPointIcon(first.pointType);
-                rewardIcon.sprite = icon;
-                rewardIcon.color = tint;
-
-                // 스프라이트가 없으면 칸을 숨긴다. 켜 두면 흰 사각형이 남는데
-                // 그것이 "아이콘 없음" 인지 "흰 아이콘" 인지 구분되지 않는다.
-                rewardIcon.enabled = icon != null;
-                RandomDiceIconCycle.Attach(rewardIcon, first.pointType);
-
                 // 받을 수 있을 때는 칸을 누르면 받아야 한다.
-                OJ.Bag.ItemInfoTap.Attach(rewardIcon, first.pointType, !view.Claimable);
-            }
+                rewardCell.BindPoint(first.pointType, first.amount, !view.Claimable);
+                rewardCell.TintIcon(tint);
 
-            if (background != null)
-            {
+                // 받은 칸은 수량 자리에 "완료" 를 적는다. 둘을 겹치면 어느 쪽도 안 읽힌다.
+                rewardCell.SetAmountVisible(!view.Claimed);
+
                 // 유료 칸이 주황인 것은 "닿았는데 잠김" 일 때다. 못 닿은 유료 칸까지 주황이면
                 // 사면 무엇이 바로 열리는지가 안 보인다.
-                background.sprite =
+                rewardCell.SetFrame(
                     view.Claimable ? claimableSprite :
                     view.Premium && view.Reached ? premiumSprite :
-                    normalSprite;
-                background.color = tint;
+                    normalSprite,
+                    tint);
             }
 
             if (doneMark != null)
@@ -128,25 +111,11 @@ namespace OJ.SeasonPass
 
             // 바탕 — Itme_Slot x4. 64 안에 보이는 것은 (9,9)~(54,54) 라 Image 는 256 이고
             // 오른쪽·아래 여백이 1px 더 넓어 중심이 (2,-2) 밀린다. 누르는 자리는 보이는 만큼.
-            Image background = UISeasonPassUIFactory.Picture(
-                root.transform, "Bg", "ItemSlot/Itme_Slot_0", new Vector2(256f, 256f), new Vector2(2f, -2f));
+            slot.rewardCell = OJ.Mission.UIMissionUIFactory.RewardCell(
+                root.transform, "RewardCell", "ItemSlot/Itme_Slot_0", 256f, new Vector2(2f, -2f));
+            Image background = slot.rewardCell.GetComponent<Image>();
             background.raycastPadding = new Vector4(36f, 40f, 40f, 36f);
-            slot.background = background;
             slot.button = UISeasonPassUIFactory.SpriteButton(background);
-
-            // 아이콘 — PSD 다이아 보이는 79x72, 중심이 칸 중심보다 18 위. 64 그림의 x2.5
-            Image icon = UISeasonPassUIFactory.CreateImage("Icon", root.transform, Color.white);
-            UISeasonPassUIFactory.SetRect(icon.rectTransform, new Vector2(160f, 160f), Vector2.zero);
-            icon.raycastTarget = false;
-            icon.preserveAspect = true;
-            icon.enabled = false;
-            slot.rewardIcon = icon;
-
-            // 수량 43pt, 글자 중심이 칸 중심보다 44.5 아래. 자릿수가 데이터에 달려(10 ~ 300000)
-            // 고정 크기로 두면 큰 값이 칸 밖으로 흐른다.
-            slot.amountText = UISeasonPassUIFactory.CreateFittedText(
-                "Amount", root.transform, "0", 43f, 24f, TextAlignmentOptions.Center, Color.white, font);
-            UISeasonPassUIFactory.SetRect(slot.amountText.rectTransform, new Vector2(166f, 56f), new Vector2(1f, -44.5f));
 
             TMP_Text doneText = UISeasonPassUIFactory.CreateText(
                 "Done", root.transform, "완료", 43f, TextAlignmentOptions.Center, Color.white, font);

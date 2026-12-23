@@ -57,6 +57,8 @@ namespace OJ.IdleReward
         [SerializeField] private Sprite filledSlotSprite;
         [SerializeField] private Sprite emptySlotSprite;
 
+        private readonly List<UIRewardElement> rewardCells = new List<UIRewardElement>();
+
 
         [SerializeField] private Button autoClaimButton;
 
@@ -150,38 +152,27 @@ namespace OJ.IdleReward
                 return;
 
             rewardSignature = signature;
-            for (int i = autoRewardRoot.childCount - 1; i >= 0; i--)
-                Destroy(autoRewardRoot.GetChild(i).gameObject);
+            // 프리팹에 구워 둔 빈 칸을 그대로 쓰고 모자라면 늘린다.
+            if (rewardCells.Count == 0)
+                autoRewardRoot.GetComponentsInChildren(true, rewardCells);
+            if (rewardCells.Count == 0)
+                return;
 
             int count = Mathf.Max(MinSlotCount, Mathf.CeilToInt(rewards.Count / 5f) * 5);
-            for (int i = 0; i < count; i++)
+            while (rewardCells.Count < count)
+                rewardCells.Add(Instantiate(rewardCells[0], autoRewardRoot));
+
+            for (int i = 0; i < rewardCells.Count; i++)
             {
+                UIRewardElement cell = rewardCells[i];
+                cell.gameObject.SetActive(i < count);
+
                 bool filled = i < rewards.Count;
-                GameObject cell = CreateRect("Slot", autoRewardRoot);
-
-                // 칸 그림(x3, 192)은 격자 칸(148x150)보다 크다 — 시안의 칸 사이 간격이 그림 여백이다.
-                Image slot = CreateImage("Bg", cell.transform, Color.white);
-                slot.sprite = filled ? filledSlotSprite : emptySlotSprite;
-                slot.color = filled ? Color.white : EmptySlotTint;
-                slot.raycastTarget = false;
-                SetRect(slot.rectTransform, new Vector2(192f, 192f), Vector2.zero);
-
-                if (!filled)
-                    continue;
-
-                PointRewardEntry reward = rewards[i];
-                Image icon = CreateImage("Icon", cell.transform, Color.white);
-                icon.sprite = PointRewardUtility.GetPointIcon(reward.PointType);
-                icon.enabled = icon.sprite != null;
-                icon.preserveAspect = true;
-                icon.raycastTarget = false;
-                // 칸 그림은 오른쪽·아래 여백이 1px(x3) 넓다. 그만큼 왼쪽 위가 프레임 한가운데다.
-                SetRect(icon.rectTransform, new Vector2(84f, 84f), new Vector2(-1.5f, 1.5f));
-                OJ.Bag.ItemInfoTap.Attach(icon, reward.PointType);
-
-                TMP_Text amount = CreateText("Amount", cell.transform, "x" + reward.Amount.ToString("#,##0"), 28f,
-                    TextAlignmentOptions.Center, Color.white);
-                SetRect(amount.rectTransform, new Vector2(140f, 38f), new Vector2(0f, -44f));
+                cell.SetFrame(filled ? filledSlotSprite : emptySlotSprite, filled ? Color.white : EmptySlotTint);
+                if (filled)
+                    cell.BindPoint(rewards[i].PointType, rewards[i].Amount);
+                else
+                    cell.BindEmpty();
             }
         }
 
@@ -359,9 +350,11 @@ namespace OJ.IdleReward
             autoRewardRoot.sizeDelta = Vector2.zero;
 
             GridLayoutGroup grid = content.AddComponent<GridLayoutGroup>();
-            grid.padding = new RectOffset(30, 30, 15, 15);
-            grid.cellSize = new Vector2(148.5f, 150f);
-            grid.spacing = Vector2.zero;
+            // 칸 그림(x3, 192)은 칸 간격(148.5 x 150)보다 크다 — 시안의 칸 사이 간격이 그림 여백이다.
+            // 그래서 음수 간격으로 겹치고, 위아래 여백도 튀어나온 만큼(21) 줄인다.
+            grid.padding = new RectOffset(0, 0, -6, -6);
+            grid.cellSize = new Vector2(192f, 192f);
+            grid.spacing = new Vector2(148.5f - 192f, 150f - 192f);
             grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
             grid.constraintCount = 5;
             grid.childAlignment = TextAnchor.UpperCenter;
@@ -378,12 +371,9 @@ namespace OJ.IdleReward
             // 굽는 시점의 모습: 빈 칸 3줄. 런타임 Refresh 가 실제 보상으로 다시 채운다.
             for (int i = 0; i < MinSlotCount; i++)
             {
-                GameObject cell = CreateRect("Slot", autoRewardRoot);
-                Image slot = CreateImage("Bg", cell.transform, Color.white);
-                slot.sprite = emptySlotSprite;
-                slot.color = EmptySlotTint;
-                slot.raycastTarget = false;
-                SetRect(slot.rectTransform, new Vector2(192f, 192f), Vector2.zero);
+                UIRewardElement cell = OJ.Mission.UIMissionUIFactory.RewardCell(
+                    autoRewardRoot, "Slot", "ItemSlot/Itme_Slot_0", 192f, Vector2.zero);
+                cell.SetFrameColor(EmptySlotTint);
             }
         }
 

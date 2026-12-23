@@ -3,6 +3,7 @@ using System.Globalization;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using OJ.Hunting;
 using OJ.Point;
 using OJ.UI;
 
@@ -29,9 +30,9 @@ namespace OJ.SeasonPass
         [SerializeField] private TMP_Text priceText;
         [SerializeField] private Button buyButton;
         [SerializeField] private RectTransform rewardGrid;
-        [SerializeField] private UISeasonPassRewardCell rewardTemplate;
+        [SerializeField] private UIRewardElement rewardTemplate;
 
-        private readonly List<UISeasonPassRewardCell> cells = new List<UISeasonPassRewardCell>();
+        private readonly List<UIRewardElement> cells = new List<UIRewardElement>();
 
         protected override void OnLoad()
         {
@@ -107,7 +108,7 @@ namespace OJ.SeasonPass
 
             while (cells.Count < shown && rewardTemplate != null && rewardGrid != null)
             {
-                UISeasonPassRewardCell cell = Instantiate(rewardTemplate, rewardGrid);
+                UIRewardElement cell = Instantiate(rewardTemplate, rewardGrid);
                 cells.Add(cell);
             }
 
@@ -116,7 +117,7 @@ namespace OJ.SeasonPass
                 bool active = i < shown;
                 cells[i].gameObject.SetActive(active);
                 if (active)
-                    cells[i].Bind(merged[i]);
+                    cells[i].BindPoint(merged[i].PointType, merged[i].Amount);
             }
         }
 
@@ -215,15 +216,17 @@ namespace OJ.SeasonPass
             GameObject grid = UISeasonPassUIFactory.CreateRect("RewardGrid", p);
             UISeasonPassUIFactory.SetRect(grid.GetComponent<RectTransform>(), new Vector2(660f, 280f), UISeasonPassUIFactory.Pos(540f, 1310f));
             var layout = grid.AddComponent<GridLayoutGroup>();
-            layout.cellSize = new Vector2(165f, 140f);
-            layout.spacing = Vector2.zero;
+            // 칸 그림(192)은 보이는 프레임(135)보다 커서 음수 간격으로 겹친다.
+            layout.cellSize = new Vector2(192f, 192f);
+            layout.spacing = new Vector2(165f - 192f, 140f - 192f);
             layout.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
             layout.constraintCount = 4;
             // 가운데 정렬 — 보상 종류가 4개 이하면 한 줄이라 아래가 비어 보이지 않게 칸 영역 한가운데에 둔다.
             layout.childAlignment = TextAnchor.MiddleCenter;
             dialog.rewardGrid = grid.GetComponent<RectTransform>();
 
-            dialog.rewardTemplate = UISeasonPassRewardCell.Create(grid.transform, font);
+            dialog.rewardTemplate = OJ.Mission.UIMissionUIFactory.RewardCell(
+                grid.transform, "RewardCell", "ItemSlot/Itme_Slot_5", 192f, Vector2.zero);
         }
 
         /// <summary>혜택 한 줄 — SmallBox x4 어두운 금색, 보이는 820x86. 반환값은 글자.</summary>

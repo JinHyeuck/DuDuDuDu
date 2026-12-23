@@ -90,6 +90,17 @@ namespace OJ.Mission
             return image;
         }
 
+        /// <summary>공용 보상 칸. 화면마다 아이콘·수량을 따로 놓지 않는다 — 크기가 서로 달라진다.</summary>
+        internal static OJ.Hunting.UIRewardElement RewardCell(
+            Transform parent, string name, string framePath, float size, Vector2 position)
+        {
+#if UNITY_EDITOR
+            return OJ.Hunting.UIRewardElement.CreateNested(parent, name, LoadSprite(framePath), size, position);
+#else
+            throw new System.NotSupportedException("에디터 굽기 전용이다.");
+#endif
+        }
+
         /// <summary>9슬라이스 판. 테두리는 스프라이트 .meta 의 것을 쓰고 여기서는 배율만 준다.</summary>
         internal static Image Sliced(Transform parent, string name, string path, float pixelScale,
             Vector2 size, Vector2 position, Color color)

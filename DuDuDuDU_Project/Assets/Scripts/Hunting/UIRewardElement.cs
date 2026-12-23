@@ -17,6 +17,14 @@ namespace OJ.Hunting
     /// </summary>
     public class UIRewardElement : MonoBehaviour
     {
+        /// <summary>
+        /// 아이콘 크기 / 칸 그림 크기. <b>모든 보상 화면의 아이콘 크기가 이 값 하나로 정해진다.</b>
+        /// 칸 그림은 64px 중 45px 만 보이므로 45/64 가 보이는 프레임의 100% 다(2026-12-23 확정, 71% 는 작아서 물렸다).
+        /// 값을 바꾸면 메뉴 "OJ/개발/공용 보상 칸/비율 맞추기" 로 프리팹에 다시 적는다.
+        /// </summary>
+        public const float IconRatio = 45f / 64f;
+
+        [SerializeField] private Image frameImage;
         [SerializeField] private Image iconImage;
         [SerializeField] private TMP_Text amountText;
 
@@ -111,6 +119,62 @@ namespace OJ.Hunting
             fallbackLabel.SetText(fallbackName);
         }
 
+        /// <summary>
+        /// 재화 한 칸을 한 번에 그린다 — 그림(없으면 이름), 수량, 무작위 다이스 순환, 누르면 설명 창.
+        /// <paramref name="info"/> 가 false 면 누름을 받지 않는다: 칸이 <b>수령 버튼 위</b>에 있고 지금 받을 수 있을 때 쓴다.
+        /// </summary>
+        public void BindPoint(OJ.PointType pointType, int amount, bool info = true)
+        {
+            Bind(OJ.Point.PointRewardUtility.GetPointIcon(pointType), amount, null,
+                OJ.Point.PointRewardUtility.GetPointName(pointType));
+            CycleRandom(pointType);
+            if (info)
+                SetInfo(pointType);
+        }
+
+        /// <summary>프레임만 있는 빈 칸.</summary>
+        public void BindEmpty()
+        {
+            ResetVisual();
+
+            if (iconImage != null)
+                iconImage.enabled = false;
+
+            SetAmountVisible(false);
+            pendingAmount = 0;
+            pendingFormat = null;
+        }
+
+        /// <summary>프레임 그림과 색. 상태(받을 수 있음·잠김)는 화면이 안다.</summary>
+        public void SetFrame(Sprite sprite, Color color)
+        {
+            if (frameImage == null)
+                return;
+
+            frameImage.sprite = sprite;
+            frameImage.color = color;
+        }
+
+        public void SetFrameColor(Color color)
+        {
+            if (frameImage != null)
+                frameImage.color = color;
+        }
+
+        /// <summary>아이콘을 누르는 색(받은 칸). <b>Bind 뒤에</b> 부른다 — Bind 가 되돌린다.</summary>
+        public void TintIcon(Color tint)
+        {
+            if (iconImage != null)
+                iconImage.color *= tint;
+        }
+
+        /// <summary>수량 자리에 화면이 "완료" 같은 다른 글자를 놓을 때 끈다.</summary>
+        public void SetAmountVisible(bool visible)
+        {
+            if (amountText != null)
+                amountText.gameObject.SetActive(visible);
+        }
+
         /// <summary>재화 한 칸. 다이스로 쓰였던 칸이 재사용될 수 있어 <b>상태를 되돌린다.</b></summary>
         public void Bind(Sprite iconSprite, int amount, string amountFormat)
         {
@@ -134,7 +198,9 @@ namespace OJ.Hunting
             if (amountText == null)
                 return;
 
-            amountText.SetText(string.IsNullOrEmpty(pendingFormat) ? "x{0:#,##0}" : pendingFormat, value);
+            // TMP 의 SetText(format, 숫자) 는 쉼표 자리를 무시해 "x10000" 이 된다. 문자열로 만들어 넘긴다.
+            amountText.SetText(string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                string.IsNullOrEmpty(pendingFormat) ? "x{0:#,##0}" : pendingFormat, value));
         }
 
         /// <summary>
@@ -315,6 +381,7 @@ namespace OJ.Hunting
                 // 칸은 재사용된다. 보석처럼 재화가 아닌 것을 그릴 때 앞 재화의 설명이 뜨지 않게 뗀다.
                 OJ.Bag.ItemInfoTap.Attach(iconImage, default, false);
 
+                iconImage.enabled = true;
                 iconImage.color = Color.white;
 
                 // 앞 번에 돌던 그림이 이번 그림을 덮어쓰지 않게 멈춘다.
@@ -328,5 +395,46 @@ namespace OJ.Hunting
             if (fallbackLabel != null)
                 fallbackLabel.gameObject.SetActive(false);
         }
+
+#if UNITY_EDITOR
+        // ── 굽기 ───────────────────────────────────────────────────────
+
+        public const string PrefabPath = "Assets/Prefab/Hunting/UIRewardElement.prefab";
+
+        /// <summary>
+        /// 화면 프리팹 안에 이 칸을 <b>프리팹 연결을 유지한 채</b> 넣는다. 화면마다 다른 것은 자리·크기·프레임 그림뿐이고,
+        /// 아이콘·수량의 배치는 원본 프리팹을 따라간다.
+        /// </summary>
+        /// <param name="size">칸 <b>그림</b> 크기. 보이는 프레임은 그 45/64 다.</param>
+        public static UIRewardElement CreateNested(
+            Transform parent, string name, Sprite frame, float size, Vector2 position)
+        {
+            var prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
+            if (prefab == null)
+                throw new System.InvalidOperationException("[굽기] 공용 보상 칸이 없다: " + PrefabPath);
+
+            var go = (GameObject)UnityEditor.PrefabUtility.InstantiatePrefab(prefab, parent);
+            go.name = name;
+            go.SetActive(true); // 원본은 목록 견본이라 꺼져 있다.
+
+            var element = go.GetComponent<UIRewardElement>();
+            element.frameImage.sprite = frame;
+            element.frameImage.raycastTarget = false;
+
+            var rect = (RectTransform)go.transform;
+            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.sizeDelta = new Vector2(size, size);
+            rect.anchoredPosition = position;
+
+            // Itme_Slot 그림은 오른쪽·아래 여백이 1px 넓다. 그 반만큼 왼쪽 위가 보이는 프레임의 한가운데다.
+            element.iconImage.rectTransform.anchoredPosition = new Vector2(-size / 128f, size / 128f);
+
+            UnityEditor.PrefabUtility.RecordPrefabInstancePropertyModifications(go);
+            UnityEditor.PrefabUtility.RecordPrefabInstancePropertyModifications(element.frameImage);
+            UnityEditor.PrefabUtility.RecordPrefabInstancePropertyModifications(rect);
+            UnityEditor.PrefabUtility.RecordPrefabInstancePropertyModifications(element.iconImage.rectTransform);
+            return element;
+        }
+#endif
     }
 }

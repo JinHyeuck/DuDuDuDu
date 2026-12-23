@@ -2,7 +2,7 @@ using System;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
-using OJ.Point;
+using OJ.Hunting;
 
 namespace OJ.Mission
 {
@@ -25,9 +25,7 @@ namespace OJ.Mission
         private static readonly Color LockedTint = new Color(0.78f, 0.78f, 0.82f, 1f);
         private static readonly Color ClaimableTint = new Color(1f, 0.93f, 0.62f, 1f);
 
-        [SerializeField] private Image box;
-        [SerializeField] private Image rewardIcon;
-        [SerializeField] private TMP_Text rewardAmountText;
+        [SerializeField] private UIRewardElement rewardCell;
         [SerializeField] private TMP_Text countText;
         [SerializeField] private Button claimButton;
         [SerializeField] private GameObject doneMark;
@@ -67,36 +65,24 @@ namespace OJ.Mission
 
             bool claimable = unlocked && !claimed;
 
-            if (box != null)
-            {
-                box.color = claimed
-                    ? UIMissionUIFactory.DoneTint
-                    : (claimable ? ClaimableTint : LockedTint);
-            }
-
             if (claimButton != null)
                 claimButton.gameObject.SetActive(claimable);
 
             if (doneMark != null)
                 doneMark.SetActive(claimed);
 
-            bool has = tier.rewards != null && tier.rewards.Count > 0;
+            if (rewardCell == null)
+                return;
 
-            if (rewardIcon != null)
-            {
-                Sprite icon = has ? PointRewardUtility.GetPointIcon(tier.rewards[0].pointType) : null;
-                rewardIcon.sprite = icon;
-                rewardIcon.color = claimed ? UIMissionUIFactory.DoneTint : Color.white;
-                rewardIcon.enabled = icon != null;
-                if (has)
-                    RandomDiceIconCycle.Attach(rewardIcon, tier.rewards[0].pointType);
+            // 받을 수 있을 때는 칸을 누르면 받아야 한다.
+            if (tier.rewards != null && tier.rewards.Count > 0)
+                rewardCell.BindPoint(tier.rewards[0].pointType, tier.rewards[0].amount, !claimable);
+            else
+                rewardCell.BindEmpty();
 
-                // 받을 수 있을 때는 칸을 누르면 받아야 한다.
-                OJ.Bag.ItemInfoTap.Attach(rewardIcon, has ? tier.rewards[0].pointType : default, has && !claimable);
-            }
-
-            if (rewardAmountText != null)
-                rewardAmountText.SetText(has ? "x" + tier.rewards[0].amount.ToString() : string.Empty);
+            rewardCell.SetFrameColor(claimed ? UIMissionUIFactory.DoneTint : claimable ? ClaimableTint : LockedTint);
+            if (claimed)
+                rewardCell.TintIcon(UIMissionUIFactory.DoneTint);
         }
 
         // ── 굽기 ───────────────────────────────────────────────────────
@@ -113,23 +99,8 @@ namespace OJ.Mission
             var item = root.AddComponent<UIMissionTierItem>();
 
             // 슬롯 — Itme_Slot_0 x3, 보이는 135(시안 134).
-            Image box = UIMissionUIFactory.Picture(
-                root.transform, "Slot", "ItemSlot/Itme_Slot_0", new Vector2(192f, 192f), Vector2.zero);
-            item.box = box;
-
-            Image icon = UIMissionUIFactory.CreateImage("RewardIcon", root.transform, Color.white);
-            UIMissionUIFactory.SetRect(icon.rectTransform, new Vector2(96f, 96f), new Vector2(-1.5f, 1.5f));
-            icon.raycastTarget = false;
-            icon.preserveAspect = true;
-            icon.enabled = false;
-            item.rewardIcon = icon;
-
-            // 수량은 슬롯 오른쪽 아래(시안 35pt). 자릿수가 데이터에 달려 자동 축소를 건다.
-            item.rewardAmountText = UIMissionUIFactory.CreateFittedText(
-                "RewardAmount", root.transform, "0", 35f, 20f,
-                TextAlignmentOptions.Right, Color.white, font);
-            UIMissionUIFactory.SetRect(
-                item.rewardAmountText.rectTransform, new Vector2(100f, 44f), new Vector2(15f, -32f));
+            item.rewardCell = UIMissionUIFactory.RewardCell(
+                root.transform, "RewardCell", "ItemSlot/Itme_Slot_0", 192f, Vector2.zero);
 
             // 문턱 숫자는 슬롯 밑(시안 35pt).
             item.countText = UIMissionUIFactory.CreateText(

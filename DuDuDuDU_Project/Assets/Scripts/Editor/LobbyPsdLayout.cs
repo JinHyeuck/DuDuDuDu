@@ -134,8 +134,8 @@ namespace OJ.EditorTools
             // 스크롤 창. 안쪽 판 위아래에서 한 줄 여백씩 뺀 자리.
             public const float ViewportTop = 392f, ViewportBottom = 1561f;
 
-            // 칸 안: 그림은 3배(64px -> 192), 칸 중심보다 22px 위. 수량 글자는 53px 아래.
-            public const float IconSize = 192f, IconUp = 22f;
+            // 칸 안: 그림은 보이는 칸의 100%(공용 보상 칸과 같은 비율), 칸 한가운데. 수량 글자는 53px 아래.
+            public const float IconSize = 188f, IconUp = 0f;
             public const float CountDown = 53f, CountSize = 35f, CountMin = 20f;
         }
 
