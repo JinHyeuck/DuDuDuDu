@@ -22,6 +22,9 @@ namespace OJ.EventMinigame
         [SerializeField] private Button button;
         [SerializeField] private TMP_Text nameText;
         [SerializeField] private TMP_Text timerText;
+
+        [Tooltip("지금 열린 이벤트의 재화 그림. UIReskinInstaller 가 잇는다.")]
+        [SerializeField] private Image icon;
         [SerializeField] private GameObject redDot;
 
         private float nextRefresh;
@@ -66,6 +69,8 @@ namespace OJ.EventMinigame
             EventKind kind = manager.OpenKind(now);
 
             nameText.text = EventMinigameText.EventName(kind);
+            if (icon != null)
+                icon.sprite = PointRewardUtility.GetPointIcon(EventMinigameRules.CurrencyOf(kind));
             timerText.text = EventMinigameText.Remaining(EventMinigameRules.OccurrenceEndUtc(now) - now);
 
             int held = PointManager.Instance != null ? PointManager.Instance.Get(EventMinigameRules.CurrencyOf(kind)) : 0;

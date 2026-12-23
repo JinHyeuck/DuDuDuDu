@@ -73,6 +73,11 @@ namespace OJ.EditorTools
                 dialog.dialogView = view;
                 dialog.UseBackBtn = true;
 
+                var so = new SerializedObject(dialog);
+                so.FindProperty("currencyItemPrefab").objectReferenceValue =
+                    AssetDatabase.LoadAssetAtPath<OJ.Point.UIPointItem>("Assets/Prefab/Point/UIPointItem.prefab");
+                so.ApplyModifiedPropertiesWithoutUndo();
+
                 PrefabUtility.SaveAsPrefabAsset(root, DialogPath, out bool ok);
                 return ok ? "  창 프리팹: " + DialogPath : "  창 프리팹: 저장 실패 " + DialogPath;
             }

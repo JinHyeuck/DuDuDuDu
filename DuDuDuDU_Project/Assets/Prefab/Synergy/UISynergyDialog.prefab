@@ -88,3 +88,4 @@ MonoBehaviour:
   openStyle: 0
   UseBackBtn: 1
   _exitBtn: []
+  currencyItemPrefab: {fileID: 2488948540861242330, guid: 5aae4de713b7841a79dd88562d4962aa, type: 3}

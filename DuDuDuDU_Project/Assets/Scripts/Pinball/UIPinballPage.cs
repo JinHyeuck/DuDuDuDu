@@ -48,9 +48,6 @@ namespace OJ.Pinball
         [SerializeField] private TMP_Text gaugeText;
 
         [Header("아트 — 시안의 HUD")]
-        [Tooltip("상단 재화 칩. 칩마다 종류와 글자를 꽂는다.")]
-        [SerializeField] private List<CurrencyChip> currencyChips = new List<CurrencyChip>();
-
         [Tooltip("하트 안의 숫자. 지금 열린 배율 단계(1~)가 찍힌다.")]
         [SerializeField] private TMP_Text levelText;
 
@@ -144,17 +141,6 @@ namespace OJ.Pinball
 
             [Tooltip("선택 중임을 보여줄 테두리·체크 등. 비워도 된다.")]
             public GameObject selectedMark;
-        }
-
-        /// <summary>상단 재화 칩 하나. 값은 <c>PointManager</c> 가 정본이다.</summary>
-        [System.Serializable]
-        public sealed class CurrencyChip
-        {
-            public PointType pointType;
-            public TMP_Text text;
-
-            [Tooltip("칩 왼쪽의 재화 아이콘. 그림은 재화 표(PointMetadataDatabase)에서 가져온다. 비워도 된다.")]
-            public Image icon;
         }
 
         /// <summary>센터핀 상자 둘레의 막대 하나. 게이지가 <see cref="percent"/> 를 넘으면 켜진 그림으로 바뀐다.</summary>
@@ -649,10 +635,7 @@ namespace OJ.Pinball
         private void HandlePointChanged(PointType pointType, int amount)
         {
             if (pointType != PointType.PinballTicket)
-            {
-                RefreshChips();
                 return;
-            }
 
             ClampSelectedMultiplier();
             Refresh();
@@ -1464,7 +1447,6 @@ namespace OJ.Pinball
 
             RefreshLaunchButton(manager, multiplier);
             RefreshMultiplierButtons(manager, multiplier);
-            RefreshChips();
             RefreshLevelGauge(manager);
             RefreshTicketGauge(manager, multiplier);
 
@@ -1492,27 +1474,6 @@ namespace OJ.Pinball
             // 시안에 잠긴 버튼 그림이 없다. SpriteSwap 은 비활성 그림이 비면 평소 그림을 그대로 보여 주므로 색으로 구별한다.
             if (launchButton.targetGraphic != null)
                 launchButton.targetGraphic.color = canShoot ? Color.white : launchDisabledTint;
-        }
-
-        private void RefreshChips()
-        {
-            PointManager points = PointManager.Instance;
-            if (points == null)
-                return;
-
-            for (int i = 0; i < currencyChips.Count; i++)
-            {
-                CurrencyChip chip = currencyChips[i];
-                if (chip == null)
-                    continue;
-
-                if (chip.text != null)
-                    chip.text.text = points.Get(chip.pointType).ToString("N0");
-
-                if (chip.icon != null && chip.icon.sprite == null)
-                    chip.icon.sprite = PointRewardUtility.GetPointIcon(chip.pointType);
-                OJ.Bag.ItemInfoTap.Attach(chip.icon, chip.pointType);
-            }
         }
 
         /// <summary>

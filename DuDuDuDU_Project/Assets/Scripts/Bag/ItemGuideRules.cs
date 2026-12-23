@@ -202,11 +202,11 @@ namespace OJ.Bag
             switch (place)
             {
                 case ItemPlace.Stage: return "스테이지";
-                case ItemPlace.StageReward: return "클리어 보상";
+                case ItemPlace.StageReward: return "웨이브 보상";
                 case ItemPlace.IdleReward: return "방치 보상";
                 case ItemPlace.MeatFestival: return "고기 축제";
                 case ItemPlace.Sweep: return "소탕";
-                case ItemPlace.StageStar: return "별의 축제";
+                case ItemPlace.StageStar: return "별의 시련";
                 case ItemPlace.Tower: return "무한의 탑";
                 case ItemPlace.Quest: return "퀘스트";
                 case ItemPlace.Pinball: return "핀볼";

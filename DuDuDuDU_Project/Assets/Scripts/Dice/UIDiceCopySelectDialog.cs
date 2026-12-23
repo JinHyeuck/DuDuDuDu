@@ -25,6 +25,9 @@ namespace OJ.Dice
     {
         [SerializeField] private TMP_Text titleText;
         [SerializeField] private TMP_Text ticketText;
+
+        [Tooltip("다이스 줄 바탕. UIReskinInstaller 가 물린다. 비면 단색 사각형이다.")]
+        [SerializeField] private Sprite rowSprite;
         [SerializeField] private RectTransform listRoot;
         [SerializeField] private Button minusButton;
         [SerializeField] private Button plusButton;
@@ -45,9 +48,9 @@ namespace OJ.Dice
         private const float RowWidth = 900f;
         private const float GaugeWidth = 420f;
 
-        private static readonly Color RowColor = new Color(0.12f, 0.16f, 0.32f, 1f);
-        private static readonly Color RowSelectedColor = new Color(0.22f, 0.36f, 0.62f, 1f);
-        private static readonly Color GaugeBackColor = new Color(0.04f, 0.06f, 0.14f, 1f);
+        private static readonly Color RowColor = new Color(0.82f, 0.82f, 0.95f, 1f);
+        private static readonly Color RowSelectedColor = new Color(1f, 0.86f, 0.35f, 1f);
+        private static readonly Color GaugeBackColor = new Color(0f, 0f, 0f, 1f);
         private static readonly Color GaugeOwnedColor = new Color(0.36f, 0.86f, 0.46f, 1f);
         private static readonly Color GaugePreviewColor = new Color(0.36f, 0.86f, 0.46f, 0.42f);
         private static readonly Color MutedColor = new Color(0.78f, 0.84f, 0.94f, 1f);
@@ -272,6 +275,13 @@ namespace OJ.Dice
                 SetRect(back.rectTransform, new Vector2(RowWidth, RowHeight), new Vector2(0f, top - i * (RowHeight + RowGap)));
                 back.rectTransform.anchorMin = back.rectTransform.anchorMax = new Vector2(0.5f, 1f);
                 back.raycastTarget = true;
+                if (rowSprite != null)
+                {
+                    back.sprite = rowSprite;
+                    back.type = Image.Type.Sliced;
+                    back.pixelsPerUnitMultiplier = 1f / 3f;
+                }
+
                 Button button = back.gameObject.AddComponent<Button>();
                 button.targetGraphic = back;
                 button.transition = Selectable.Transition.None;
