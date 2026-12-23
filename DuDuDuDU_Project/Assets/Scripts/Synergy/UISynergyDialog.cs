@@ -10,76 +10,121 @@ using UnityEngine.UI;
 namespace OJ.Synergy
 {
     /// <summary>
-    /// 시너지 리롤 화면. 사용자 스케치(2026-10-28): 계열 4패널, 패널마다 프리셋 1~4 탭, 조건 줄·효과 3줄에 자물쇠,
-    /// 안 열린 효과 줄은 "스테이지 20/60", 아래에 리롤 버튼과 비용, 오른쪽 위에 확률표 버튼.
+    /// 시너지 리롤 화면. 위쪽 아이콘 탭으로 계열을 고르고 아래에 <b>고른 계열 하나만</b> 크게 보여 준다
+    /// (사용자 확정 2026-12-23. 예전에는 카드 네 장을 한 화면에 쌓아 글자가 26pt 아래로 줄었다).
     ///
-    /// <b>Best 보정을 잘 보이게.</b> 사용자 요청이다 — 패널마다 "BEST 확률 x.xx% / 30%" 와 게이지를 두고,
-    /// Best 수치인 줄은 금색 + (BEST) 로 표시한다.
+    /// <b>Best 보정을 잘 보이게.</b> 사용자 요청이다 — "BEST 확률 x.xx% / 30%" 와 게이지를 두고,
+    /// Best 수치인 줄은 금색 판 + BEST 로 표시한다.
     ///
-    /// <b>프리팹은 뼈대만 굽는다.</b> 뿌리·dialogView·닫기 버튼만 프리팹에 있고 안의 내용은 <see cref="OnLoad"/> 에서
-    /// 코드로 만든다. 확정 콘텐츠가 아니라서(사용자: "완전 픽스된 컨텐츠가 아니니") 시안이 나오면 갈아엎을 화면이고,
-    /// 그때까지 배치를 코드 한 곳에서 고치려는 것이다. 굽기는 <c>SynergyInstaller</c> 가 한다.
+    /// <b>프리팹은 뼈대만 굽는다.</b> 뿌리·dialogView 만 프리팹에 있고 안의 내용은 <see cref="OnLoad"/> 에서
+    /// 코드로 만든다. 좌표는 1080x1920 시안의 왼쪽 위 기준이다. 굽기는 <c>SynergyInstaller</c> 가 한다.
     /// </summary>
     public sealed class UISynergyDialog : DialogBase
     {
-        private const float PanelWidth = 1000f;
-        private const float CardWidth = 960f;
-        private const float CardHeight = 470f;
-        private const float CardGap = 22f;
-        private const float LineHeight = 58f;
+        private const float PageWidth = 1080f;
+        private const float PageHeight = 1920f;
+        private const float LineTextSize = 44f;
+        private const float BestFlashSeconds = 1.2f;
 
-        private static readonly Color DimColor = new Color(0f, 0f, 0f, 0.78f);
-        private static readonly Color PanelColor = new Color(0.12f, 0.1f, 0.17f, 1f);
-        private static readonly Color CardColor = new Color(0.19f, 0.16f, 0.26f, 1f);
-        private static readonly Color LineColor = new Color(0.09f, 0.08f, 0.13f, 1f);
-        private static readonly Color LockedLineColor = new Color(0.07f, 0.07f, 0.09f, 1f);
-        private static readonly Color TabColor = new Color(0.28f, 0.25f, 0.36f, 1f);
+        private static readonly Color BackColor = new Color(0.094f, 0.082f, 0.141f, 1f);
+        private static readonly Color PlateColor = new Color(0.42f, 0.4f, 0.52f, 1f);
+        private static readonly Color ClosedPlateColor = new Color(0.22f, 0.21f, 0.27f, 1f);
+        private static readonly Color BestPlateColor = new Color(0.62f, 0.46f, 0.16f, 1f);
+        private static readonly Color FlashPlateColor = new Color(1f, 0.85f, 0.3f, 1f);
+        private static readonly Color LockedPlateColor = new Color(1f, 0.8f, 0.25f, 1f);
         private static readonly Color BestColor = new Color(1f, 0.83f, 0.25f, 1f);
-        private static readonly Color MutedText = new Color(0.62f, 0.6f, 0.7f, 1f);
-        private static readonly Color RerollColor = new Color(0.3f, 0.72f, 0.38f, 1f);
-        private static readonly Color DisabledColor = new Color(0.32f, 0.32f, 0.36f, 1f);
+        private static readonly Color MutedText = new Color(0.71f, 0.68f, 0.8f, 1f);
+        private static readonly Color ClosedIconColor = new Color(0.32f, 0.32f, 0.38f, 1f);
+
+        /// <summary>나눠 늘리는 판 그림. 원본의 투명 여백(왼·위·오른·아래 px)만큼 바깥으로 넓혀 보이는 크기를 맞춘다.</summary>
+        private readonly struct Plate
+        {
+            public readonly string Path;
+            public readonly Vector4 Pad;
+
+            public Plate(string path, float left, float top, float right, float bottom)
+            {
+                Path = path;
+                Pad = new Vector4(left, top, right, bottom);
+            }
+        }
+
+        private static readonly Plate DarkPlate = new Plate("InfinityMode/Infinity_Popup_Bg_Dark", 3f, 3f, 3f, 3f);
+        private static readonly Plate LightPlate = new Plate("InfinityMode/Infinity_Popup_Bg_Light", 3f, 3f, 3f, 3f);
+        /// <summary>밝은 회보라 판. 색을 곱해 계열 색·잠금 색을 낸다.</summary>
+        private static readonly Plate TintPlate = new Plate("InfinityMode/Infinity_Popup_Number_Normal", 3f, 3f, 3f, 3f);
+        private static readonly Plate YellowButton = new Plate("Ingame/Big_Btn_Yellow", 4f, 6f, 4f, 2f);
+        private static readonly Plate GrayButton = new Plate("Ingame/Btn_Gray", 4f, 6f, 4f, 2f);
+        private static readonly Plate BackButton = new Plate("Main/Menu_Btn", 14f, 13f, 15f, 13f);
+
+        private sealed class TabView
+        {
+            public Image Plate;
+            public Image Icon;
+            public TMP_Text Name;
+            public GameObject Lock;
+        }
 
         private sealed class LineView
         {
             public Image Back;
             public TMP_Text Text;
-            public Button LockButton;
-            public Image LockImage;
-            public TMP_Text LockText;
+            public GameObject ClosedMark;
+            public GameObject LockRoot;
+            public Image LockPlate;
+            public Image LockIcon;
         }
 
-        private sealed class CardView
-        {
-            public SynergyCategory Category;
-            public RectTransform Root;
-            public readonly List<Image> Tabs = new List<Image>();
-            public LineView Condition;
-            public readonly List<LineView> Effects = new List<LineView>();
-            public TMP_Text BestText;
-            public Image BestFill;
-            public Button RerollButton;
-            public Image RerollImage;
-            public TMP_Text RerollText;
-            public GameObject LockedCover;
-            public TMP_Text LockedText;
-            public float FlashLeft;
-            public int FlashLine = -2;
-        }
+        private readonly TabView[] tabs = new TabView[SynergyRules.CategoryCount];
+        private readonly List<Image> presetPlates = new List<Image>();
+        private readonly List<LineView> effects = new List<LineView>();
+        private LineView condition;
 
-        private readonly CardView[] cards = new CardView[SynergyRules.CategoryCount];
+        private SynergyCategory selected = SynergyCategory.Dice;
+        private int flashLine = NoFlash;
+        private float flashLeft;
+        private const int NoFlash = -2;
+
+        private RectTransform page;
+        private RectTransform options;
+        private GameObject openRoot;
+        private GameObject closedRoot;
+        private Image headIcon;
+        private TMP_Text headName;
+        private TMP_Text headInfo;
+        private Image closedIcon;
+        private TMP_Text closedHint;
+        private TMP_Text bestText;
+        private RectTransform bestFill;
+        private Button rerollButton;
+        private Image rerollPlate;
+        private TMP_Text rerollLabel;
+        private GameObject costTicketIcon;
+        private TMP_Text costTicketText;
+        private GameObject costGoldIcon;
+        private TMP_Text costGoldText;
+
         private TMP_Text ticketText;
         private GameObject oddsPanel;
-        private TMP_Text oddsText;
+        private TMP_Text oddsLabel;
         private TMP_Text toastText;
         private float toastLeft;
 
         // ── 가이드가 짚는 자리 ─────────────────────────────────
 
-        /// <summary>그 계열 카드의 리롤 버튼. 로비 가이드(<c>LobbyUnlockDirector</c>)가 가리킨다.</summary>
-        public Button RerollButtonOf(SynergyCategory category) => cards[(int)category]?.RerollButton;
+        /// <summary>그 계열을 펼치고 리롤 버튼을 돌려준다. 로비 가이드(<c>LobbyUnlockDirector</c>)가 가리킨다.</summary>
+        public Button RerollButtonOf(SynergyCategory category)
+        {
+            Select(category);
+            return rerollButton;
+        }
 
-        /// <summary>그 계열 카드 전체.</summary>
-        public RectTransform CardRectOf(SynergyCategory category) => cards[(int)category]?.Root;
+        /// <summary>그 계열을 펼치고 조건·효과 줄 묶음을 돌려준다.</summary>
+        public RectTransform OptionsRectOf(SynergyCategory category)
+        {
+            Select(category);
+            return options;
+        }
 
         // ── 수명 ───────────────────────────────────────────────
 
@@ -95,7 +140,8 @@ namespace OJ.Synergy
             if (PointManager.Instance != null)
                 PointManager.Instance.OnPointChanged += OnPointChanged;
 
-            oddsPanel.SetActive(false);
+            FitPage();
+            SetOdds(false);
             Refresh();
         }
 
@@ -109,7 +155,8 @@ namespace OJ.Synergy
 
         private void OnPointChanged(PointType type, int value)
         {
-            if (type == PointType.SynergyTicket)
+            // 모자란 티켓은 골드로 메꾸므로 골드가 바뀌어도 비용 표기가 달라진다.
+            if (type == PointType.SynergyTicket || type == PointType.Gold)
                 Refresh();
         }
 
@@ -122,221 +169,232 @@ namespace OJ.Synergy
                 toastText.gameObject.SetActive(toastLeft > 0f);
             }
 
-            foreach (CardView card in cards)
+            if (flashLeft > 0f)
             {
-                if (card == null || card.FlashLeft <= 0f)
-                    continue;
-
-                card.FlashLeft -= dt;
-                if (card.FlashLeft <= 0f)
+                flashLeft -= dt;
+                if (flashLeft <= 0f)
                 {
-                    card.FlashLine = -2;
+                    flashLine = NoFlash;
                     Refresh();
                 }
             }
+        }
+
+        /// <summary>화면이 시안보다 짧거나 좁은 기기에서는 통째로 줄여 버튼이 잘리지 않게 한다.</summary>
+        private void FitPage()
+        {
+            Rect view = ((RectTransform)dialogView.transform).rect;
+            if (view.width <= 0f || view.height <= 0f)
+                return;
+
+            float scale = Mathf.Min(1f, view.width / PageWidth, view.height / PageHeight);
+            page.localScale = new Vector3(scale, scale, 1f);
         }
 
         // ── 만들기 ─────────────────────────────────────────────
 
         private void Build(RectTransform view)
         {
-            Image dim = NewImage("Dim", view, null, DimColor);
-            Stretch(dim.rectTransform);
+            Image back = NewImage("Back", view, null, BackColor);
+            back.raycastTarget = true;
+            Stretch(back.rectTransform);
 
-            Image panel = NewImage("Panel", view, null, PanelColor);
-            panel.rectTransform.anchorMin = new Vector2(0.5f, 0f);
-            panel.rectTransform.anchorMax = new Vector2(0.5f, 1f);
-            panel.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-            panel.rectTransform.sizeDelta = new Vector2(PanelWidth, -120f);
-            panel.rectTransform.anchoredPosition = Vector2.zero;
-            RectTransform p = panel.rectTransform;
+            page = (RectTransform)NewRect("Page", view).transform;
+            page.anchorMin = page.anchorMax = page.pivot = new Vector2(0.5f, 0.5f);
+            page.sizeDelta = new Vector2(PageWidth, PageHeight);
 
-            // 머리줄 — 제목, 보유 티켓, 확률표, 닫기.
-            TMP_Text title = NewText("Title", p, "시너지", 54f, Color.white, TextAlignmentOptions.Left);
-            TopRect(title.rectTransform, new Vector2(300f, 80f), new Vector2(40f + 150f, -60f));
-
-            Sprite ticketIcon = PointRewardUtility.GetPointIcon(PointType.SynergyTicket);
-            if (ticketIcon != null)
-            {
-                Image icon = NewImage("TicketIcon", p, ticketIcon, Color.white);
-                icon.preserveAspect = true;
-                TopRect(icon.rectTransform, new Vector2(56f, 56f), new Vector2(330f, -60f));
-            }
-
-            ticketText = NewText("Tickets", p, "0", 34f, Color.white, TextAlignmentOptions.Left);
-            TopRect(ticketText.rectTransform, new Vector2(360f, 60f), new Vector2(370f + 180f, -60f));
-
-            // 확률표는 오른쪽 위(스케치). 개발 빌드의 DEV 배지가 오른쪽 끝을 덮으므로 한 칸 안쪽에 둔다.
-            Button odds = NewButton("Odds", p, TabColor, "확률", 30f, out _);
-            TopRect((RectTransform)odds.transform, new Vector2(130f, 72f), new Vector2(PanelWidth - 230f, -60f));
-            odds.onClick.AddListener(() => oddsPanel.SetActive(!oddsPanel.activeSelf));
-
-            // 닫기는 아래 가운데. 오른쪽 위는 DEV 배지가 가린다.
-            Button close = NewButton("Close", p, new Color(0.42f, 0.38f, 0.52f, 1f), "닫기", 34f, out _);
-            var closeRect = (RectTransform)close.transform;
-            closeRect.anchorMin = closeRect.anchorMax = new Vector2(0.5f, 0f);
-            closeRect.pivot = new Vector2(0.5f, 0.5f);
-            closeRect.sizeDelta = new Vector2(320f, 84f);
-            closeRect.anchoredPosition = new Vector2(0f, 62f);
-            AddExitButton(close);
-            close.onClick.AddListener(Exit);
-
-            // 카드 목록 — 화면이 짧은 기기에서도 네 장이 다 보이게 스크롤로 감싼다.
-            GameObject viewportGo = NewRect("Viewport", p);
-            var viewport = (RectTransform)viewportGo.transform;
-            viewport.anchorMin = new Vector2(0f, 0f);
-            viewport.anchorMax = new Vector2(1f, 1f);
-            viewport.offsetMin = new Vector2(0f, 120f);
-            viewport.offsetMax = new Vector2(0f, -120f);
-            viewportGo.AddComponent<RectMask2D>();
-            Image hit = viewportGo.AddComponent<Image>();
-            hit.color = new Color(0f, 0f, 0f, 0f);
-
-            GameObject contentGo = NewRect("Content", viewport);
-            var content = (RectTransform)contentGo.transform;
-            content.anchorMin = new Vector2(0f, 1f);
-            content.anchorMax = new Vector2(1f, 1f);
-            content.pivot = new Vector2(0.5f, 1f);
-            content.sizeDelta = new Vector2(0f, SynergyRules.CategoryCount * (CardHeight + CardGap) + CardGap);
-            content.anchoredPosition = Vector2.zero;
-
-            var scroll = viewportGo.AddComponent<ScrollRect>();
-            scroll.content = content;
-            scroll.viewport = viewport;
-            scroll.horizontal = false;
-            scroll.movementType = ScrollRect.MovementType.Clamped;
-
+            BuildHeader(page);
             for (int c = 0; c < SynergyRules.CategoryCount; c++)
-                cards[c] = BuildCard((SynergyCategory)c, content, -CardGap - c * (CardHeight + CardGap));
+                tabs[c] = BuildTab((SynergyCategory)c, page, 40f + c * 252f);
 
-            BuildOdds(p);
+            BuildPanel(page);
+            BuildOdds(page);
 
-            toastText = NewText("Toast", view, string.Empty, 44f, BestColor, TextAlignmentOptions.Center);
-            SetRect(toastText.rectTransform, new Vector2(900f, 120f), new Vector2(0f, 0f));
+            RectTransform close = NewPlate("Close", page, BackButton, 4f, 40f, 1750f, 130f, 130f, Color.white, out Image closePlate);
+            NewIcon("Icon", close, Art("Main/Icon_Back"), 65f, 58f, 96f);
+            Button closeButton = AddButton(close, closePlate);
+            AddExitButton(closeButton);
+            closeButton.onClick.AddListener(Exit);
+
+            toastText = NewText("Toast", page, string.Empty, 56f, BestColor, TextAlignmentOptions.Center);
+            Place(toastText.rectTransform, 40f, 860f, 1000f, 200f);
             toastText.gameObject.SetActive(false);
         }
 
-        private CardView BuildCard(SynergyCategory category, RectTransform content, float top)
+        private void BuildHeader(RectTransform root)
         {
-            var card = new CardView { Category = category };
-            Color color = UISynergyHud.CategoryColor(category);
+            TMP_Text title = NewText("Title", root, "시너지", 64f, Color.white, TextAlignmentOptions.Left);
+            Place(title.rectTransform, 50f, 50f, 280f, 90f);
 
-            Image back = NewImage("Card_" + category, content, null, CardColor);
-            card.Root = back.rectTransform;
-            card.Root.anchorMin = card.Root.anchorMax = new Vector2(0.5f, 1f);
-            card.Root.pivot = new Vector2(0.5f, 1f);
-            card.Root.sizeDelta = new Vector2(CardWidth, CardHeight);
-            card.Root.anchoredPosition = new Vector2(0f, top);
+            // 개발 빌드의 DEV 배지가 오른쪽 끝을 덮으므로 확률표는 한 칸 안쪽에 둔다.
+            RectTransform ticket = NewPlate("Tickets", root, DarkPlate, 3f, 330f, 50f, 300f, 90f, Color.white, out _);
+            NewIcon("Icon", ticket, PointRewardUtility.GetPointIcon(PointType.SynergyTicket), 52f, 45f, 110f);
+            ticketText = NewText("Text", ticket, "0", LineTextSize, Color.white, TextAlignmentOptions.Right);
+            Place(ticketText.rectTransform, 100f, 0f, 175f, 90f);
+            ShrinkToFit(ticketText, 28f);
 
-            // 왼쪽 원 — 계열 이름(스케치의 "다이스" 동그라미).
-            Image badge = NewImage("Badge", card.Root, UISynergyHud.Circle, color);
-            TopLeftRect(badge.rectTransform, new Vector2(150f, 150f), new Vector2(95f, -120f));
-            TMP_Text badgeText = NewText("Name", badge.rectTransform, SynergyText.CategoryName(category), 38f, Color.white, TextAlignmentOptions.Center);
-            SetRect(badgeText.rectTransform, new Vector2(140f, 60f), Vector2.zero);
+            RectTransform odds = NewPlate("Odds", root, LightPlate, 3f, 650f, 50f, 200f, 90f, Color.white, out Image oddsPlate);
+            oddsLabel = NewText("Label", odds, "확률표", 38f, Color.white, TextAlignmentOptions.Center);
+            Stretch(oddsLabel.rectTransform);
+            AddButton(odds, oddsPlate).onClick.AddListener(() => SetOdds(!oddsPanel.activeSelf));
+        }
 
-            // 프리셋 탭 1~4. 누르면 그 프리셋을 보고 <b>장착한다</b> — 전투는 장착 프리셋을 쓴다.
+        private TabView BuildTab(SynergyCategory category, RectTransform root, float x)
+        {
+            var tab = new TabView();
+            RectTransform rect = NewPlate("Tab_" + category, root, TintPlate, 4f, x, 188f, 244f, 212f, PlateColor, out tab.Plate);
+            tab.Icon = NewIcon("Icon", rect, SynergyArt.Icon(category), 122f, 82f, SynergyArt.RectSize(category, 104f));
+            tab.Name = NewText("Name", rect, SynergyText.CategoryName(category), LineTextSize, Color.white, TextAlignmentOptions.Center);
+            Place(tab.Name.rectTransform, 0f, 142f, 244f, 54f);
+            // 파일 이름이 뒤바뀌어 있다 — Icon_Unlock 이 닫힌 자물쇠 그림이다.
+            tab.Lock = NewIcon("Lock", rect, Art("Upgrade/Icon_Unlock"), 202f, 44f, 54f).gameObject;
+            AddButton(rect, tab.Plate).onClick.AddListener(() => Select(category));
+            return tab;
+        }
+
+        private void BuildPanel(RectTransform root)
+        {
+            RectTransform panel = NewPlate("Panel", root, DarkPlate, 4f, 30f, 415f, 1020f, 1290f, Color.white, out _);
+
+            headIcon = NewIcon("Icon", panel, null, 105f, 105f, 0f);
+            headName = NewText("Name", panel, string.Empty, 56f, Color.white, TextAlignmentOptions.Left);
+            Place(headName.rectTransform, 195f, 38f, 780f, 74f);
+            headInfo = NewText("Info", panel, string.Empty, 36f, MutedText, TextAlignmentOptions.Left);
+            Place(headInfo.rectTransform, 195f, 112f, 780f, 52f);
+
+            RectTransform open = NewGroup("Open", panel, 0f, 0f, 1020f, 1290f);
+            openRoot = open.gameObject;
+
+            // 프리셋 1~4. 누르면 그 프리셋을 보고 <b>장착한다</b> — 전투는 장착 프리셋을 쓴다.
+            TMP_Text presetLabel = NewText("PresetLabel", open, "프리셋", 38f, MutedText, TextAlignmentOptions.Left);
+            Place(presetLabel.rectTransform, 40f, 197f, 130f, 86f);
             for (int i = 0; i < SynergyRules.PresetCount; i++)
             {
                 int index = i;
-                Button tab = NewButton("Preset" + (i + 1), card.Root, TabColor, (i + 1).ToString(), 30f, out Image tabImage);
-                TopLeftRect((RectTransform)tab.transform, new Vector2(84f, 56f), new Vector2(235f + i * 96f, -42f));
-                tab.onClick.AddListener(() => SynergyManager.Instance?.SetEquipped(category, index));
-                card.Tabs.Add(tabImage);
+                RectTransform preset = NewPlate("Preset" + (i + 1), open, TintPlate, 3f, 175f + i * 145f, 197f, 133f, 86f, PlateColor, out Image plate);
+                TMP_Text number = NewText("Label", preset, (i + 1).ToString(), LineTextSize, Color.white, TextAlignmentOptions.Center);
+                Stretch(number.rectTransform);
+                AddButton(preset, plate).onClick.AddListener(() => SynergyManager.Instance?.SetEquipped(selected, index));
+                presetPlates.Add(plate);
             }
 
-            TMP_Text equipHint = NewText("EquipHint", card.Root, "장착 프리셋", 22f, MutedText, TextAlignmentOptions.Left);
-            TopLeftRect(equipHint.rectTransform, new Vector2(200f, 40f), new Vector2(235f + 4 * 96f + 100f, -42f));
+            TMP_Text equipHint = NewText("EquipHint", open, "장착 중", 36f, BestColor, TextAlignmentOptions.Right);
+            Place(equipHint.rectTransform, 780f, 197f, 200f, 86f);
 
-            // 조건 줄.
-            float x = 190f + (CardWidth - 190f - 20f) * 0.5f;
-            float lineWidth = CardWidth - 190f - 20f;
-            card.Condition = BuildLine(card.Root, category, -1, new Vector2(x, -110f), lineWidth, true);
-
-            // 효과 3줄.
+            options = NewGroup("Options", open, 20f, 300f, 980f, 664f);
+            Heading(options, "조건", 0f);
+            condition = BuildLine(options, -1, 54f, 120f);
+            Heading(options, "효과", 184f);
             for (int i = 0; i < SynergyRules.EffectLineCount; i++)
-                card.Effects.Add(BuildLine(card.Root, category, i, new Vector2(x, -186f - i * (LineHeight + 6f)), lineWidth, false));
+                effects.Add(BuildLine(options, i, 238f + i * 142f, 134f));
 
-            // 아래 줄 — Best 확률 게이지 + 리롤 버튼.
-            card.BestText = NewText("Best", card.Root, string.Empty, 26f, BestColor, TextAlignmentOptions.Left);
-            TopLeftRect(card.BestText.rectTransform, new Vector2(520f, 40f), new Vector2(30f + 260f, -CardHeight + 78f));
-            Image bestTrack = NewImage("BestTrack", card.Root, null, LineColor);
-            TopLeftRect(bestTrack.rectTransform, new Vector2(520f, 18f), new Vector2(30f + 260f, -CardHeight + 44f));
+            TMP_Text bestLabel = NewText("Best", open, "BEST 확률", 42f, BestColor, TextAlignmentOptions.Left);
+            Place(bestLabel.rectTransform, 40f, 982f, 400f, 56f);
+            bestText = NewText("BestValue", open, string.Empty, 42f, Color.white, TextAlignmentOptions.Right);
+            Place(bestText.rectTransform, 440f, 982f, 540f, 56f);
+
+            Image frame = NewImage("BestFrame", open, null, Color.black);
+            Place(frame.rectTransform, 36f, 1046f, 948f, 40f);
+            Image track = NewImage("BestTrack", frame.rectTransform, null, new Color(0.19f, 0.17f, 0.26f, 1f));
+            Place(track.rectTransform, 6f, 6f, 936f, 28f);
             // Filled 이미지는 스프라이트가 없으면 채움 비율을 무시하고 꽉 찬다 — 오른쪽 앵커로 길이를 낸다.
-            card.BestFill = NewImage("BestFill", bestTrack.rectTransform, null, BestColor);
-            Stretch(card.BestFill.rectTransform);
+            bestFill = NewImage("BestFill", track.rectTransform, null, BestColor).rectTransform;
+            Stretch(bestFill);
 
-            card.RerollButton = NewButton("Reroll", card.Root, RerollColor, "리롤", 32f, out card.RerollImage);
-            TopLeftRect((RectTransform)card.RerollButton.transform, new Vector2(330f, 92f), new Vector2(CardWidth - 185f, -CardHeight + 60f));
-            card.RerollText = card.RerollButton.GetComponentInChildren<TMP_Text>();
-            card.RerollButton.onClick.AddListener(() => OnReroll(category));
+            BuildReroll(open);
 
-            // 안 열린 계열 덮개.
-            Image cover = NewImage("LockedCover", card.Root, null, new Color(0.05f, 0.05f, 0.07f, 0.88f));
-            Stretch(cover.rectTransform);
-            cover.raycastTarget = true;
-            card.LockedText = NewText("LockedText", cover.rectTransform, string.Empty, 34f, Color.white, TextAlignmentOptions.Center);
-            SetRect(card.LockedText.rectTransform, new Vector2(CardWidth - 80f, 200f), Vector2.zero);
-            card.LockedCover = cover.gameObject;
-
-            return card;
+            RectTransform closed = NewGroup("Closed", panel, 0f, 200f, 1020f, 1000f);
+            closedRoot = closed.gameObject;
+            closedIcon = NewIcon("Icon", closed, null, 510f, 260f, 0f);
+            NewIcon("Lock", closed, Art("Upgrade/Icon_Unlock"), 640f, 360f, 128f);
+            TMP_Text closedTitle = NewText("Title", closed, "아직 열리지 않았어요", 52f, Color.white, TextAlignmentOptions.Center);
+            Place(closedTitle.rectTransform, 40f, 480f, 940f, 80f);
+            closedHint = NewText("Hint", closed, string.Empty, LineTextSize, BestColor, TextAlignmentOptions.Center);
+            Place(closedHint.rectTransform, 40f, 570f, 940f, 70f);
+            ShrinkToFit(closedHint, 32f);
         }
 
-        private LineView BuildLine(RectTransform card, SynergyCategory category, int line, Vector2 center, float width, bool condition)
+        private void BuildReroll(RectTransform root)
+        {
+            RectTransform rect = NewPlate("Reroll", root, YellowButton, 4f, 160f, 1112f, 700f, 150f, Color.white, out rerollPlate);
+            rerollButton = AddButton(rect, rerollPlate);
+            rerollButton.onClick.AddListener(OnReroll);
+
+            // 글자와 재화를 한 줄로 가운데 모은다 — 골드로 메꿀 때는 뒤에 골드가 붙는다.
+            RectTransform row = NewGroup("Row", rect, 20f, 0f, 660f, 134f);
+            var layout = row.gameObject.AddComponent<HorizontalLayoutGroup>();
+            layout.childAlignment = TextAnchor.MiddleCenter;
+            layout.spacing = 10f;
+            layout.childControlWidth = layout.childControlHeight = true;
+            layout.childForceExpandWidth = layout.childForceExpandHeight = false;
+
+            rerollLabel = NewText("Label", row, "리롤", 60f, Color.white, TextAlignmentOptions.Center);
+            costTicketIcon = NewCostIcon("TicketIcon", row, PointType.SynergyTicket);
+            costTicketText = NewText("Ticket", row, string.Empty, 56f, Color.white, TextAlignmentOptions.Center);
+            costGoldIcon = NewCostIcon("GoldIcon", row, PointType.Gold);
+            costGoldText = NewText("Gold", row, string.Empty, 56f, Color.white, TextAlignmentOptions.Center);
+        }
+
+        private static GameObject NewCostIcon(string name, RectTransform row, PointType type)
+        {
+            // 재화 그림은 사방 여백이 1/5 쯤이다. 칸은 좁게 잡고 그림은 넘치게 둔다.
+            GameObject cell = NewRect(name, row);
+            var size = cell.AddComponent<LayoutElement>();
+            size.preferredWidth = size.preferredHeight = 88f;
+            Image icon = NewImage("Image", cell.transform, PointRewardUtility.GetPointIcon(type), Color.white);
+            icon.preserveAspect = true;
+            icon.rectTransform.anchorMin = icon.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+            icon.rectTransform.sizeDelta = new Vector2(134f, 134f);
+            return cell;
+        }
+
+        private LineView BuildLine(RectTransform root, int line, float y, float height)
         {
             var view = new LineView();
-            view.Back = NewImage(condition ? "Condition" : "Effect" + line, card, null, LineColor);
-            TopLeftRect(view.Back.rectTransform, new Vector2(width, condition ? 62f : LineHeight), center);
+            RectTransform rect = NewPlate(line < 0 ? "Condition" : "Effect" + line, root, TintPlate, 3f, 10f, y, 960f, height, PlateColor, out view.Back);
 
-            view.Text = NewText("Text", view.Back.rectTransform, string.Empty, condition ? 28f : 26f, Color.white, TextAlignmentOptions.Left);
-            view.Text.rectTransform.anchorMin = Vector2.zero;
-            view.Text.rectTransform.anchorMax = Vector2.one;
-            view.Text.rectTransform.offsetMin = new Vector2(18f, 0f);
-            view.Text.rectTransform.offsetMax = new Vector2(-84f, 0f);
-            view.Text.enableAutoSizing = true;
-            view.Text.fontSizeMin = 16f;
-            view.Text.fontSizeMax = condition ? 28f : 26f;
+            view.Text = NewText("Text", rect, string.Empty, LineTextSize, Color.white, TextAlignmentOptions.Left);
+            view.Text.textWrappingMode = TextWrappingModes.Normal;
+            ShrinkToFit(view.Text, 32f);
 
-            view.LockButton = NewButton("Lock", view.Back.rectTransform, TabColor, string.Empty, 22f, out view.LockImage);
-            var lockRect = (RectTransform)view.LockButton.transform;
-            lockRect.anchorMin = lockRect.anchorMax = new Vector2(1f, 0.5f);
-            lockRect.pivot = new Vector2(1f, 0.5f);
-            lockRect.sizeDelta = new Vector2(72f, 46f);
-            lockRect.anchoredPosition = new Vector2(-6f, 0f);
-            view.LockText = view.LockButton.GetComponentInChildren<TMP_Text>();
-            view.LockButton.onClick.AddListener(() => OnToggleLock(category, line));
+            view.ClosedMark = NewIcon("Closed", rect, Art("Upgrade/Icon_Unlock"), 70f, height * 0.5f, 60f).gameObject;
+            view.ClosedMark.GetComponent<Image>().color = new Color(0.6f, 0.6f, 0.65f, 1f);
+
+            RectTransform lockRect = NewPlate("Lock", rect, TintPlate, 3f, 846f, (height - 96f) * 0.5f, 100f, 96f, PlateColor, out view.LockPlate);
+            view.LockRoot = lockRect.gameObject;
+            view.LockIcon = NewIcon("Icon", lockRect, null, 50f, 48f, 60f);
+            AddButton(lockRect, view.LockPlate).onClick.AddListener(() => OnToggleLock(line));
             return view;
         }
 
-        private void BuildOdds(RectTransform panel)
+        private static void Heading(RectTransform root, string text, float y)
         {
-            Image back = NewImage("Odds", panel, null, new Color(0.06f, 0.05f, 0.1f, 0.98f));
-            back.rectTransform.anchorMin = new Vector2(0f, 0f);
-            back.rectTransform.anchorMax = new Vector2(1f, 1f);
-            back.rectTransform.offsetMin = new Vector2(20f, 120f);
-            back.rectTransform.offsetMax = new Vector2(-20f, -120f);
-            back.raycastTarget = true;
+            TMP_Text label = NewText("Heading", root, text, 40f, BestColor, TextAlignmentOptions.Left);
+            Place(label.rectTransform, 20f, y, 300f, 50f);
+        }
+
+        private void BuildOdds(RectTransform root)
+        {
+            RectTransform back = NewPlate("OddsPanel", root, DarkPlate, 4f, 30f, 180f, 1020f, 1525f, Color.white, out Image plate);
+            plate.raycastTarget = true;
             oddsPanel = back.gameObject;
 
-            GameObject viewportGo = NewRect("Viewport", back.rectTransform);
-            var viewport = (RectTransform)viewportGo.transform;
-            Stretch(viewport);
-            viewport.offsetMin = new Vector2(24f, 24f);
-            viewport.offsetMax = new Vector2(-24f, -24f);
-            viewportGo.AddComponent<RectMask2D>();
-            Image hit = viewportGo.AddComponent<Image>();
+            RectTransform viewport = NewGroup("Viewport", back, 40f, 36f, 940f, 1453f);
+            viewport.gameObject.AddComponent<RectMask2D>();
+            Image hit = viewport.gameObject.AddComponent<Image>();
             hit.color = new Color(0f, 0f, 0f, 0f);
 
-            oddsText = NewText("Text", viewport, string.Empty, 24f, Color.white, TextAlignmentOptions.TopLeft);
-            var textRect = oddsText.rectTransform;
+            TMP_Text text = NewText("Text", viewport, string.Empty, 32f, Color.white, TextAlignmentOptions.TopLeft);
+            RectTransform textRect = text.rectTransform;
             textRect.anchorMin = new Vector2(0f, 1f);
             textRect.anchorMax = new Vector2(1f, 1f);
             textRect.pivot = new Vector2(0.5f, 1f);
             textRect.anchoredPosition = Vector2.zero;
-            oddsText.textWrappingMode = TextWrappingModes.Normal;
-            oddsText.text = BuildOddsText();
-            textRect.sizeDelta = new Vector2(0f, oddsText.GetPreferredValues(oddsText.text, PanelWidth - 90f, 0f).y + 40f);
+            text.textWrappingMode = TextWrappingModes.Normal;
+            text.text = BuildOddsText();
+            textRect.sizeDelta = new Vector2(0f, text.GetPreferredValues(text.text, 940f, 0f).y + 40f);
 
-            var scroll = viewportGo.AddComponent<ScrollRect>();
+            var scroll = viewport.gameObject.AddComponent<ScrollRect>();
             scroll.content = textRect;
             scroll.viewport = viewport;
             scroll.horizontal = false;
@@ -345,11 +403,17 @@ namespace OJ.Synergy
             oddsPanel.SetActive(false);
         }
 
+        private void SetOdds(bool show)
+        {
+            oddsPanel.SetActive(show);
+            oddsLabel.text = show ? "닫기" : "확률표";
+        }
+
         /// <summary>확률표. 굴림과 같은 표(<see cref="SynergyCatalog"/>)를 읽는다 — 표기와 실제가 어긋날 수 없다.</summary>
         private static string BuildOddsText()
         {
             var sb = new StringBuilder();
-            sb.AppendLine("<size=34><color=#FFD440>BEST 보정</color></size>");
+            sb.AppendLine("<size=46><color=#FFD440>BEST 보정</color></size>");
             sb.Append("리롤에 쓴 티켓 1장마다 BEST 확률이 ")
                 .Append(SynergyRules.FormatBp(SynergyRules.BestChancePerTicketBp)).Append(" 오르고, 최대 ")
                 .Append(SynergyRules.FormatBp(SynergyRules.BestChanceCapBp)).Append("(티켓 ")
@@ -357,10 +421,10 @@ namespace OJ.Synergy
             sb.AppendLine("BEST 가 나오면 이번에 굴린 줄 중 1줄이 최고 수치가 되고, 확률은 0% 로 돌아갑니다.");
             sb.AppendLine("계열마다 따로 쌓이고, 같은 계열의 프리셋끼리는 공유합니다. 잠근 줄은 굴리지 않습니다.");
             sb.AppendLine();
-            sb.AppendLine("<size=34><color=#FFD440>리롤 비용</color></size>");
+            sb.AppendLine("<size=46><color=#FFD440>리롤 비용</color></size>");
             sb.Append("기본 ").Append(SynergyRules.BaseRerollCost).Append("장 + 잠근 효과 1줄마다 ")
-                .Append(SynergyRules.LockedEffectCostStep).Append("장, 조건을 잠그면 ×")
-                .Append(SynergyRules.LockedConditionCostMultiplier).AppendLine(".");
+                .Append(SynergyRules.LockedEffectCostStep).Append("장, 조건을 잠그면 ")
+                .Append(SynergyRules.LockedConditionCostMultiplier).AppendLine("배.");
             sb.Append("티켓이 모자라면 모자란 티켓 1장마다 골드 ").Append(SynergyRules.GoldPerTicket)
                 .AppendLine("으로 메꿀 수 있고, 결과는 같습니다.");
             sb.AppendLine();
@@ -371,7 +435,7 @@ namespace OJ.Synergy
                 List<SynergyOption> conditions = SynergyCatalog.Pool(category, true);
                 List<SynergyOption> effects = SynergyCatalog.Pool(category, false);
 
-                sb.Append("<size=34><color=#").Append(ColorUtility.ToHtmlStringRGB(UISynergyHud.CategoryColor(category)))
+                sb.Append("<size=46><color=#").Append(ColorUtility.ToHtmlStringRGB(UISynergyHud.CategoryColor(category)))
                     .Append('>').Append(SynergyText.CategoryName(category)).AppendLine(" 시너지</color></size>");
                 sb.Append("<color=#A09CB3>조건 (각 ").Append(Percent(conditions.Count)).AppendLine(")</color>");
                 foreach (SynergyOption option in conditions)
@@ -398,116 +462,191 @@ namespace OJ.Synergy
 
         // ── 갱신 ───────────────────────────────────────────────
 
+        private void Select(SynergyCategory category)
+        {
+            if (selected != category)
+            {
+                selected = category;
+                flashLine = NoFlash;
+                flashLeft = 0f;
+            }
+
+            Refresh();
+        }
+
         private void Refresh()
         {
             SynergyManager manager = SynergyManager.Instance;
-            if (manager == null || cards[0] == null)
+            if (manager == null || page == null)
                 return;
 
             int tickets = PointManager.Instance != null ? PointManager.Instance.Get(PointType.SynergyTicket) : 0;
-            ticketText.text = "<size=26><color=#A09CB3>시너지 티켓</color></size> " + tickets.ToString("N0");
             int gold = PointManager.Instance != null ? PointManager.Instance.Get(PointType.Gold) : 0;
+            ticketText.text = tickets.ToString("N0");
+
+            for (int c = 0; c < tabs.Length; c++)
+                RefreshTab(tabs[c], (SynergyCategory)c, manager.IsOpen((SynergyCategory)c));
+
+            Color accent = UISynergyHud.CategoryColor(selected);
+            bool open = manager.IsOpen(selected);
+            SetIcon(headIcon, selected, 124f, open);
+            headName.text = SynergyText.CategoryName(selected) + " 시너지";
+            headName.color = accent;
+            headInfo.text = SynergyText.CategoryInfo(selected);
+
+            openRoot.SetActive(open);
+            closedRoot.SetActive(!open);
+            if (open)
+            {
+                RefreshOpen(manager, accent, tickets, gold);
+                return;
+            }
+
+            SetIcon(closedIcon, selected, 220f, false);
+            closedHint.text = manager.UnlockHint(selected);
+        }
+
+        private void RefreshTab(TabView tab, SynergyCategory category, bool open)
+        {
+            bool on = category == selected;
+            tab.Plate.color = on ? UISynergyHud.CategoryColor(category) : PlateColor;
+            tab.Icon.color = open ? Color.white : ClosedIconColor;
+            tab.Name.color = open || on ? Color.white : MutedText;
+            tab.Lock.SetActive(!open);
+        }
+
+        private void RefreshOpen(SynergyManager manager, Color accent, int tickets, int gold)
+        {
             int openLines = manager.OpenEffectLines;
+            int equipped = manager.GetEquippedIndex(selected);
+            for (int i = 0; i < presetPlates.Count; i++)
+                presetPlates[i].color = i == equipped ? accent : PlateColor;
 
-            foreach (CardView card in cards)
-                RefreshCard(card, manager, openLines, tickets, gold);
-        }
-
-        private void RefreshCard(CardView card, SynergyManager manager, int openLines, int tickets, int gold)
-        {
-            bool open = manager.IsOpen(card.Category);
-            card.LockedCover.SetActive(!open);
-            if (!open)
+            SynergyPreset preset = manager.GetPreset(selected, equipped);
+            FillLine(condition, preset.Condition, true, flashLine == -1);
+            for (int i = 0; i < effects.Count; i++)
             {
-                card.LockedText.text = "잠김\n<size=26><color=#A09CB3>" + manager.UnlockHint(card.Category) + "</color></size>";
-                return;
+                if (i < openLines)
+                    FillLine(effects[i], preset.Effects[i], false, flashLine == i);
+                else
+                    FillClosedLine(effects[i], SynergyRules.EffectLineUnlockStage(i));
             }
 
-            int equipped = manager.GetEquippedIndex(card.Category);
-            Color accent = UISynergyHud.CategoryColor(card.Category);
-            for (int i = 0; i < card.Tabs.Count; i++)
-                card.Tabs[i].color = i == equipped ? accent : TabColor;
+            int bp = SynergyRules.BestChanceBp(manager.GetBestSpent(selected));
+            bestText.text = SynergyRules.FormatBp(bp) + " / " + SynergyRules.FormatBp(SynergyRules.BestChanceCapBp);
+            bestFill.anchorMax = new Vector2(bp / (float)SynergyRules.BestChanceCapBp, 1f);
 
-            SynergyPreset preset = manager.GetPreset(card.Category, equipped);
-            FillLine(card.Condition, preset.Condition, true, true, card.FlashLine == -1);
-            for (int i = 0; i < card.Effects.Count; i++)
-            {
-                bool lineOpen = i < openLines;
-                FillLine(card.Effects[i], preset.Effects[i], false, lineOpen, card.FlashLine == i);
-                if (!lineOpen)
-                    card.Effects[i].Text.text = "<color=#7A7690>잠김 - 스테이지 " + SynergyRules.EffectLineUnlockStage(i) + " 클리어 시 개방</color>";
-            }
-
-            int spent = manager.GetBestSpent(card.Category);
-            int bp = SynergyRules.BestChanceBp(spent);
-            card.BestText.text = "BEST 확률 " + SynergyRules.FormatBp(bp) + " / " + SynergyRules.FormatBp(SynergyRules.BestChanceCapBp)
-                                 + "  <size=20><color=#A09CB3>누적 " + Mathf.Min(spent, SynergyRules.TicketsToCap) + "/" + SynergyRules.TicketsToCap + "</color></size>";
-            card.BestFill.rectTransform.anchorMax = new Vector2(bp / (float)SynergyRules.BestChanceCapBp, 1f);
-
-            bool canRoll = SynergyRules.CanReroll(preset, openLines);
-            int cost = SynergyRules.RerollCost(preset, openLines);
-            bool affordable = SynergyRules.TryPay(cost, tickets, gold, out _, out _);
-            card.RerollImage.color = canRoll && affordable ? RerollColor : DisabledColor;
-            card.RerollText.text = canRoll ? "리롤  <size=24>" + SynergyText.RerollCostLabel(cost, tickets, gold) + "</size>" : "<size=26>모두 잠김</size>";
+            RefreshReroll(SynergyRules.CanReroll(preset, openLines), SynergyRules.RerollCost(preset, openLines), tickets, gold);
         }
 
-        private static void FillLine(LineView view, SynergyLine line, bool condition, bool open, bool flash)
+        private void RefreshReroll(bool canRoll, int cost, int tickets, int gold)
         {
-            view.Back.color = flash ? new Color(0.45f, 0.36f, 0.08f, 1f) : open ? LineColor : LockedLineColor;
-            view.LockButton.gameObject.SetActive(open && !line.IsEmpty);
-            if (!open)
-                return;
+            bool affordable = SynergyRules.TryPay(cost, tickets, gold, out int ticketsUsed, out int goldUsed);
 
-            string text = SynergyText.Describe(line, condition);
+            // 못 내면 티켓 기준으로 보여 준다.
+            if (!affordable)
+                ticketsUsed = cost;
+
+            Plate plate = canRoll && affordable ? YellowButton : GrayButton;
+            rerollPlate.sprite = Art(plate.Path);
+            rerollLabel.text = canRoll ? "리롤" : "모두 잠겨 있어요";
+
+            bool showTickets = canRoll && ticketsUsed > 0;
+            costTicketIcon.SetActive(showTickets);
+            costTicketText.gameObject.SetActive(showTickets);
+            costTicketText.text = ticketsUsed.ToString("N0");
+
+            bool showGold = canRoll && goldUsed > 0;
+            costGoldIcon.SetActive(showGold);
+            costGoldText.gameObject.SetActive(showGold);
+            costGoldText.text = goldUsed.ToString("N0");
+        }
+
+        private static void FillLine(LineView view, SynergyLine line, bool isCondition, bool flash)
+        {
+            bool best = !line.IsEmpty && SynergyRules.IsBest(line, isCondition);
+            view.Back.color = flash ? FlashPlateColor : best ? BestPlateColor : PlateColor;
+            view.ClosedMark.SetActive(false);
+            view.LockRoot.SetActive(!line.IsEmpty);
+            SetTextArea(view.Text, 40f, 130f);
+
+            string text = SynergyText.Describe(line, isCondition);
             if (string.IsNullOrEmpty(text))
-                text = "<color=#7A7690>리롤하면 옵션이 붙습니다</color>";
-            else if (SynergyRules.IsBest(line, condition))
-                text = "<color=#FFD440>" + text + " (BEST)</color>";
+            {
+                view.Text.color = MutedText;
+                view.Text.text = "리롤하면 옵션이 붙습니다";
+                return;
+            }
 
-            view.Text.text = text;
-            view.LockImage.color = line.Locked ? BestColor : TabColor;
-            view.LockText.text = line.Locked ? "<color=#2A2000>잠금</color>" : "잠금";
+            view.Text.color = Color.white;
+            view.Text.text = SynergyText.Emphasize(text) + (best ? " <color=" + SynergyText.EmphasisColor + ">BEST</color>" : string.Empty);
+            view.LockPlate.color = line.Locked ? LockedPlateColor : PlateColor;
+            view.LockIcon.sprite = Art(line.Locked ? "Upgrade/Icon_Unlock" : "Upgrade/Icon_lock");
+        }
+
+        private static void FillClosedLine(LineView view, int stage)
+        {
+            view.Back.color = ClosedPlateColor;
+            view.ClosedMark.SetActive(true);
+            view.LockRoot.SetActive(false);
+            SetTextArea(view.Text, 125f, 40f);
+            view.Text.color = MutedText;
+            view.Text.text = "스테이지 " + stage + " 클리어 시 개방";
+        }
+
+        private static void SetTextArea(TMP_Text text, float left, float right)
+        {
+            Stretch(text.rectTransform);
+            text.rectTransform.offsetMin = new Vector2(left, 6f);
+            text.rectTransform.offsetMax = new Vector2(-right, -6f);
+        }
+
+        private static void SetIcon(Image image, SynergyCategory category, float visible, bool open)
+        {
+            image.sprite = SynergyArt.Icon(category);
+            image.color = open ? Color.white : ClosedIconColor;
+            float size = SynergyArt.RectSize(category, visible);
+            image.rectTransform.sizeDelta = new Vector2(size, size);
         }
 
         // ── 조작 ───────────────────────────────────────────────
 
-        private void OnToggleLock(SynergyCategory category, int line)
+        private void OnToggleLock(int line)
         {
             SynergyManager manager = SynergyManager.Instance;
             if (manager == null)
                 return;
 
-            manager.ToggleLock(category, manager.GetEquippedIndex(category), line);
+            manager.ToggleLock(selected, manager.GetEquippedIndex(selected), line);
         }
 
-        private void OnReroll(SynergyCategory category)
+        private void OnReroll()
         {
             SynergyManager manager = SynergyManager.Instance;
             if (manager == null)
                 return;
 
-            int index = manager.GetEquippedIndex(category);
-            if (!manager.CanReroll(category, index))
+            int index = manager.GetEquippedIndex(selected);
+            if (!manager.CanReroll(selected, index))
             {
                 ShowToast("굴릴 줄이 없습니다. 잠금을 풀어 주세요.");
                 return;
             }
 
-            int cost = manager.GetRerollCost(category, index);
+            int cost = manager.GetRerollCost(selected, index);
             int tickets = PointManager.Instance != null ? PointManager.Instance.Get(PointType.SynergyTicket) : 0;
             int gold = PointManager.Instance != null ? PointManager.Instance.Get(PointType.Gold) : 0;
             if (!SynergyRules.TryPay(cost, tickets, gold, out _, out _))
             {
-                ShowToast("시너지 티켓이 부족합니다.\n<size=30>핀볼에서 얻거나, 모자란 만큼 골드로 낼 수 있어요.</size>");
+                ShowToast("시너지 티켓이 부족합니다.\n<size=38>핀볼에서 얻거나, 모자란 만큼 골드로 낼 수 있어요.</size>");
                 return;
             }
 
-            SynergyRerollResult result = manager.Reroll(category, index);
+            SynergyRerollResult result = manager.Reroll(selected, index);
             if (result.BestHit)
             {
-                CardView card = cards[(int)category];
-                card.FlashLine = result.BestLine;
-                card.FlashLeft = 1.2f;
+                flashLine = result.BestLine;
+                flashLeft = BestFlashSeconds;
                 ShowToast("BEST!");
             }
 
@@ -524,6 +663,8 @@ namespace OJ.Synergy
 
         // ── 모양 ───────────────────────────────────────────────
 
+        private static Sprite Art(string path) => Resources.Load<Sprite>("Art/" + path);
+
         private static GameObject NewRect(string name, Transform parent)
         {
             var go = new GameObject(name, typeof(RectTransform));
@@ -532,12 +673,42 @@ namespace OJ.Synergy
             return go;
         }
 
+        private static RectTransform NewGroup(string name, Transform parent, float x, float y, float width, float height)
+        {
+            var rect = (RectTransform)NewRect(name, parent).transform;
+            Place(rect, x, y, width, height);
+            return rect;
+        }
+
         private static Image NewImage(string name, Transform parent, Sprite sprite, Color color)
         {
             Image image = NewRect(name, parent).AddComponent<Image>();
             image.sprite = sprite;
             image.color = color;
             image.raycastTarget = false;
+            return image;
+        }
+
+        /// <summary>보이는 크기가 <paramref name="width"/> x <paramref name="height"/> 인 판. 그림은 <paramref name="scale"/> 배로 그린다.</summary>
+        private static RectTransform NewPlate(string name, Transform parent, Plate plate, float scale,
+            float x, float y, float width, float height, Color color, out Image image)
+        {
+            RectTransform rect = NewGroup(name, parent, x, y, width, height);
+            image = NewImage("Plate", rect, Art(plate.Path), color);
+            image.type = Image.Type.Sliced;
+            image.pixelsPerUnitMultiplier = 1f / scale;
+            Stretch(image.rectTransform);
+            image.rectTransform.offsetMin = new Vector2(-plate.Pad.x, -plate.Pad.w) * scale;
+            image.rectTransform.offsetMax = new Vector2(plate.Pad.z, plate.Pad.y) * scale;
+            return rect;
+        }
+
+        /// <summary>정사각 그림을 (<paramref name="cx"/>, <paramref name="cy"/>) 중심에 놓는다.</summary>
+        private static Image NewIcon(string name, Transform parent, Sprite sprite, float cx, float cy, float size)
+        {
+            Image image = NewImage(name, parent, sprite, Color.white);
+            image.preserveAspect = true;
+            Place(image.rectTransform, cx - size * 0.5f, cy - size * 0.5f, size, size);
             return image;
         }
 
@@ -558,34 +729,29 @@ namespace OJ.Synergy
             return label;
         }
 
-        private static Button NewButton(string name, Transform parent, Color color, string label, float size, out Image image)
+        private static void ShrinkToFit(TMP_Text text, float minSize)
         {
-            image = NewImage(name, parent, null, color);
-            image.raycastTarget = true;
-            var button = image.gameObject.AddComponent<Button>();
-            button.targetGraphic = image;
-            TMP_Text text = NewText("Label", image.rectTransform, label, size, Color.white, TextAlignmentOptions.Center);
-            Stretch(text.rectTransform);
+            text.fontSizeMax = text.fontSize;
+            text.fontSizeMin = minSize;
+            text.enableAutoSizing = true;
+        }
+
+        private static Button AddButton(RectTransform rect, Image plate)
+        {
+            plate.raycastTarget = true;
+            var button = rect.gameObject.AddComponent<Button>();
+            button.targetGraphic = plate;
             return button;
         }
 
-        private static void SetRect(RectTransform rect, Vector2 size, Vector2 position)
-        {
-            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
-            rect.sizeDelta = size;
-            rect.anchoredPosition = position;
-        }
-
-        /// <summary>부모 위쪽 가운데 기준. <paramref name="center"/> 의 x 는 부모 왼쪽에서의 거리다.</summary>
-        private static void TopRect(RectTransform rect, Vector2 size, Vector2 center)
+        /// <summary>부모 왼쪽 위에서의 거리로 놓는다. 회전·확대 기준은 가운데다.</summary>
+        private static void Place(RectTransform rect, float x, float y, float width, float height)
         {
             rect.anchorMin = rect.anchorMax = new Vector2(0f, 1f);
             rect.pivot = new Vector2(0.5f, 0.5f);
-            rect.sizeDelta = size;
-            rect.anchoredPosition = center;
+            rect.sizeDelta = new Vector2(width, height);
+            rect.anchoredPosition = new Vector2(x + width * 0.5f, -y - height * 0.5f);
         }
-
-        private static void TopLeftRect(RectTransform rect, Vector2 size, Vector2 center) => TopRect(rect, size, center);
 
         private static void Stretch(RectTransform rect)
         {

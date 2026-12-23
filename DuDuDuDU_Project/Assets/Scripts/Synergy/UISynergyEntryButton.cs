@@ -16,7 +16,10 @@ namespace OJ.Synergy
     {
         [SerializeField] private Button button;
         [SerializeField] private TMP_Text titleText;
-        [SerializeField] private TMP_Text progressText;
+        /// <summary>계열 순서대로 네 칸. 열린 계열은 그 계열 색, 안 열린 계열은 어둡게.</summary>
+        [SerializeField] private Image[] categoryPips;
+
+        private static readonly Color ClosedPipColor = new Color(0.27f, 0.26f, 0.36f, 1f);
 
         /// <summary>로비 가이드가 "눌렀는가" 를 듣는 버튼.</summary>
         public Button Button => button;
@@ -77,17 +80,15 @@ namespace OJ.Synergy
                 titleText.SetText("시너지");
 
             SynergyManager manager = SynergyManager.Instance;
-            if (progressText == null || manager == null)
+            if (categoryPips == null || manager == null)
                 return;
 
-            int open = 0;
-            for (int c = 0; c < SynergyRules.CategoryCount; c++)
+            for (int c = 0; c < categoryPips.Length && c < SynergyRules.CategoryCount; c++)
             {
-                if (manager.IsOpen((SynergyCategory)c))
-                    open++;
+                var category = (SynergyCategory)c;
+                if (categoryPips[c] != null)
+                    categoryPips[c].color = manager.IsOpen(category) ? UISynergyHud.CategoryColor(category) : ClosedPipColor;
             }
-
-            progressText.SetText(open + "/" + SynergyRules.CategoryCount + " 계열");
         }
 
         private void OnClick()
@@ -125,10 +126,34 @@ namespace OJ.Synergy
             entry.button = go.AddComponent<Button>();
             entry.button.targetGraphic = background;
 
-            entry.titleText = CreateText("Title", go.transform, "시너지", 34f, Color.white, font, new Vector2(0f, 22f), new Vector2(Width - 12f, 48f));
-            entry.progressText = CreateText("Progress", go.transform, "1/4 계열", 24f, new Color(1f, 0.85f, 0.4f, 1f), font,
-                new Vector2(0f, -30f), new Vector2(Width - 12f, 34f));
+            entry.titleText = CreateText("Title", go.transform, "시너지", 30f, Color.white, font, new Vector2(0f, -40f), new Vector2(Width - 12f, 42f));
+
+            // 그림과 계열 칸의 정확한 자리는 로비 시안 도구(LobbyReskinInstaller)가 맞춘다.
+            CreateImage(IconName, go.transform, new Vector2(0f, 20f), new Vector2(128f, 128f)).sprite = SynergyArt.Icon(SynergyCategory.Unified);
+            entry.categoryPips = new Image[SynergyRules.CategoryCount];
+            for (int i = 0; i < entry.categoryPips.Length; i++)
+                entry.categoryPips[i] = CreateImage(PipName(i), go.transform, new Vector2((i - 1.5f) * 30f, -92f), new Vector2(24f, 24f));
+
             return entry;
+        }
+
+        public const string IconName = "Icon";
+
+        public static string PipName(int index) => "Pip" + index;
+
+        /// <summary>에디터 전용. 구운 칸 네 개를 연결한다.</summary>
+        public void SetCategoryPips(Image[] pips) => categoryPips = pips;
+
+        private static Image CreateImage(string name, Transform parent, Vector2 position, Vector2 size)
+        {
+            var go = new GameObject(name, typeof(RectTransform));
+            go.layer = 5;
+            go.transform.SetParent(parent, false);
+            Image image = go.AddComponent<Image>();
+            image.raycastTarget = false;
+            image.rectTransform.sizeDelta = size;
+            image.rectTransform.anchoredPosition = position;
+            return image;
         }
 
         private static TMP_Text CreateText(string name, Transform parent, string text, float size, Color color,

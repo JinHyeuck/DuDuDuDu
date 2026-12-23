@@ -1047,7 +1047,7 @@ namespace OJ.ContentUnlock
                 string condition = SynergyText.Describe(preset.Condition, true);
                 string effect = SynergyText.Describe(preset.Effects[0], false);
 
-                RectTransform card = dialog.CardRectOf(SynergyCategory.Dice);
+                RectTransform card = dialog.OptionsRectOf(SynergyCategory.Dice);
                 overlay.SetFinger(null);
                 if (card != null)
                     overlay.SetDim(card);

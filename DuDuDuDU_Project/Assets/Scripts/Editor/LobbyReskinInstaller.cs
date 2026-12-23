@@ -5,9 +5,11 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using OJ.Core;
 using OJ.Lobby;
 using OJ.Point;
 using OJ.SeasonPass;
+using OJ.Synergy;
 using Kit = OJ.EditorTools.UiBakeKit;
 using L = OJ.EditorTools.LobbyPsdLayout.Lobby;
 using Object = UnityEngine.Object;
@@ -479,11 +481,51 @@ namespace OJ.EditorTools
             }
             else
             {
-                PlaceText(sp, Req(root, "Title").GetComponent<TMP_Text>(), "시너지", L.LeftLabelSize, null,
-                    HAlign.Center, cx, tileY + 42f);
-                PlaceText(sp, Req(root, "Progress").GetComponent<TMP_Text>(), null, 24f, null,
-                    HAlign.Center, cx, tileY + 84f);
+                BakeSynergy(sp, root, cx, tileY);
             }
+        }
+
+        /// <summary>시너지 칸: 퀘스트와 같은 그림 + 이름, 칸 아래에 열린 계열을 색으로 보여 주는 네 칸.</summary>
+        private static void BakeSynergy(DesignSpace sp, Transform root, float cx, float tileY)
+        {
+            // 예전 "1/4 계열" 글자. 색 칸이 대신한다.
+            Transform progress = root.Find("Progress");
+            if (progress != null)
+                Object.DestroyImmediate(progress.gameObject);
+
+            Image icon = EnsureImage(root, UISynergyEntryButton.IconName);
+            icon.transform.SetAsFirstSibling();
+            ApplyArt(sp, icon, Kit.LoadArt("Synergy/Icon_Synergy_Unified"), 2f, cx, tileY + 43f, false);
+
+            PlaceText(sp, Req(root, "Title").GetComponent<TMP_Text>(), "시너지", L.LeftLabelSize, null,
+                HAlign.Center, cx, tileY + 98f);
+
+            var pips = new Image[SynergyRules.CategoryCount];
+            for (int i = 0; i < pips.Length; i++)
+            {
+                pips[i] = EnsureImage(root, UISynergyEntryButton.PipName(i));
+                ApplyArt(sp, pips[i], Kit.LoadArt("Upgrade/Ui_Popup_BigBox"), 1.5f, cx + (i - 1.5f) * 30f, tileY + 146f, false);
+            }
+
+            var entry = root.GetComponent<UISynergyEntryButton>();
+            entry.SetCategoryPips(pips);
+            EditorUtility.SetDirty(entry);
+        }
+
+        /// <summary>시너지 입구 프리팹만 다시 굽는다. 로비 전체를 다시 구우면 씬의 다른 자리까지 되돌아간다.</summary>
+        [MenuItem("OJ/개발/시너지/입구 버튼만 굽기")]
+        private static void BakeSynergyEntryOnly()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode)
+            {
+                Debug.LogError("[로비] 플레이 중에는 굽지 않는다. 멈추고 다시 누를 것.");
+                return;
+            }
+
+            Kit.ClearCache();
+            EditPrefab(SynergyPrefab, SynergySpot, (sp, root) => BakeSmallTile(sp, root, L.SynergyTileY, false));
+            AssetDatabase.SaveAssets();
+            Debug.Log("[로비] 시너지 입구를 구웠다: " + SynergyPrefab);
         }
 
         private static void BakeTower(DesignSpace sp, Transform root)
