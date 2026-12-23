@@ -171,10 +171,11 @@ namespace OJ.Mission
                 rewardIcon.enabled = icon != null;
                 if (has)
                     RandomDiceIconCycle.Attach(rewardIcon, rewards[0].pointType);
+                OJ.Bag.ItemInfoTap.Attach(rewardIcon, has ? rewards[0].pointType : default, has);
             }
 
             if (rewardAmountText != null)
-                rewardAmountText.SetText(has ? rewards[0].amount.ToString() : string.Empty);
+                rewardAmountText.SetText(has ? "x" + rewards[0].amount.ToString() : string.Empty);
         }
 
         // ── 굽기 ───────────────────────────────────────────────────────
@@ -214,7 +215,7 @@ namespace OJ.Mission
                 t, "Slot", "ItemSlot/Itme_Slot_0", new Vector2(144f, 144f), new Vector2(-323f, 5.5f));
 
             Image icon = UIMissionUIFactory.CreateImage("RewardIcon", t, Color.white);
-            UIMissionUIFactory.SetRect(icon.rectTransform, new Vector2(80f, 80f), new Vector2(-323f, 8f));
+            UIMissionUIFactory.SetRect(icon.rectTransform, new Vector2(80f, 80f), new Vector2(-324f, 6.5f));
             icon.raycastTarget = false;
             icon.preserveAspect = true;
 

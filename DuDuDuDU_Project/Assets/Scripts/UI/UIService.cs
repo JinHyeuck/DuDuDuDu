@@ -65,6 +65,55 @@ namespace OJ.UI
                 dialog.Exit();
         }
 
+        /// <summary>떠 있는 팝업을 위에서부터 모두 닫는다. 로비 탭 내용물은 팝업이 아니라 그대로 둔다.</summary>
+        public void CloseAllPopups()
+        {
+            // 닫히면서 다음 창을 여는 것(보상 결과창의 닫기 콜백)이 있어 남은 것이 없을 때까지 본다. 횟수는 안전장치다.
+            for (int i = 0; i < 20; i++)
+            {
+                DialogBase top = TopPopup();
+                if (top == null)
+                    return;
+
+                top.Exit();
+            }
+
+            Debug.LogWarning("[UI] 팝업이 계속 다시 열려 다 닫지 못했다.");
+        }
+
+        /// <summary><paramref name="dialogType"/> 창이 떠 있으면 그 위의 팝업만 닫고 true. 안 떠 있으면 아무것도 안 한다.</summary>
+        public bool CloseAbove(Type dialogType)
+        {
+            if (!opened.TryGetValue(dialogType.Name, out DialogBase target) || target == null || !target.isEnter)
+                return false;
+
+            for (int i = 0; i < 20; i++)
+            {
+                DialogBase top = TopPopup();
+                if (top == null || top == target)
+                    break;
+
+                top.Exit();
+            }
+
+            return target.isEnter;
+        }
+
+        private DialogBase TopPopup()
+        {
+            DialogBase top = null;
+            foreach (DialogBase dialog in opened.Values)
+            {
+                if (dialog == null || !dialog.isEnter || dialog.transform.parent != root)
+                    continue;
+
+                if (top == null || dialog.transform.GetSiblingIndex() > top.transform.GetSiblingIndex())
+                    top = dialog;
+            }
+
+            return top;
+        }
+
         /// <summary>
         /// 인스턴스를 얻는다(띄우지는 않는다). 이미 만들어 뒀으면 그것을 준다.
         ///

@@ -45,6 +45,21 @@ namespace OJ.Point
                    || pointType == PointType.RandomRareKingCopy;
         }
 
+        /// <summary>레어 다이스인가(킹 포함 — 둘은 같은 위상이다). 레어가 나오는 무작위 표지도 true.</summary>
+        public static bool IsRare(PointType pointType)
+        {
+            return Array.IndexOf(RareKing, pointType) >= 0
+                   || pointType == PointType.RandomRareCopy
+                   || pointType == PointType.RandomKingCopy
+                   || pointType == PointType.RandomRareKingCopy;
+        }
+
+        /// <summary>일반(기본 5종) 다이스인가. 일반이 나오는 무작위 표지도 true.</summary>
+        public static bool IsBasic(PointType pointType)
+        {
+            return Array.IndexOf(Basic, pointType) >= 0 || pointType == PointType.RandomBasicCopy;
+        }
+
         /// <summary>그 표지가 풀릴 수 있는 구체적인 카피들. 표지가 아니면 빈 배열.</summary>
         public static IReadOnlyList<PointType> Candidates(PointType pointType)
         {

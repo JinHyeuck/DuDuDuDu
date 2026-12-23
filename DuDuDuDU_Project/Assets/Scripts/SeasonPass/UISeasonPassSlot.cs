@@ -71,7 +71,7 @@ namespace OJ.SeasonPass
             // 받은 칸은 수량 자리에 "완료" 를 적는다. 둘을 겹치면 어느 쪽도 안 읽힌다.
             if (amountText != null)
             {
-                amountText.SetText(first.amount.ToString());
+                amountText.SetText("x" + first.amount);
                 amountText.gameObject.SetActive(!view.Claimed);
             }
 
@@ -87,6 +87,9 @@ namespace OJ.SeasonPass
                 // 그것이 "아이콘 없음" 인지 "흰 아이콘" 인지 구분되지 않는다.
                 rewardIcon.enabled = icon != null;
                 RandomDiceIconCycle.Attach(rewardIcon, first.pointType);
+
+                // 받을 수 있을 때는 칸을 누르면 받아야 한다.
+                OJ.Bag.ItemInfoTap.Attach(rewardIcon, first.pointType, !view.Claimable);
             }
 
             if (background != null)
@@ -133,7 +136,7 @@ namespace OJ.SeasonPass
 
             // 아이콘 — PSD 다이아 보이는 79x72, 중심이 칸 중심보다 18 위. 64 그림의 x2.5
             Image icon = UISeasonPassUIFactory.CreateImage("Icon", root.transform, Color.white);
-            UISeasonPassUIFactory.SetRect(icon.rectTransform, new Vector2(160f, 160f), new Vector2(-0.5f, 18f));
+            UISeasonPassUIFactory.SetRect(icon.rectTransform, new Vector2(160f, 160f), Vector2.zero);
             icon.raycastTarget = false;
             icon.preserveAspect = true;
             icon.enabled = false;

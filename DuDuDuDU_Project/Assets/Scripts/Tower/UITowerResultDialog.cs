@@ -143,7 +143,7 @@ namespace OJ.Tower
         {
             data = resultData;
             returnToLobby = onReturnToLobby;
-            Enter();
+            UIRareDiceReveal.Play(data.Rewards, data.HasDiceReward ? new[] { data.DiceReward } : null, Enter);
         }
 
         protected override void OnEnter()
@@ -502,6 +502,7 @@ namespace OJ.Tower
                 {
                     PointRewardEntry reward = merged[i];
                     element.Bind(PointRewardUtility.GetPointIcon(reward.PointType), reward.Amount, "x{0:#,##0}");
+                    element.SetInfo(reward.PointType);
                     continue;
                 }
 
@@ -512,6 +513,7 @@ namespace OJ.Tower
                     element.BindDice(diceSprite,
                         PointRewardUtility.GetPointIcon(data.DiceReward.RefundCurrency),
                         data.DiceReward.RefundAmount);
+                element.SetInfo(PointManager.ToScrollType(data.DiceReward.DiceType));
             }
 
             return true;

@@ -51,7 +51,7 @@ namespace OJ.EditorTools
         /// 스테이지 마일스톤을 그리드로 바꿔 셀을 좁히면 바로 드러나는 문제다.
         /// 늘어나게 바꿔 두면 칸이 몇으로 줄든 안쪽이 따라간다.
         ///
-        /// 아래쪽에 숫자 자리를 남기고, 환급 아이콘은 그 위 가운데에 절반쯤 크기로 얹는다.
+        /// 아이콘은 프레임 한가운데에 둔다 — 숫자는 프레임 아래에 걸치므로 자리를 비울 필요가 없다. 환급 아이콘은 그 위에 절반쯤 크기로 얹는다.
         /// </summary>
         [MenuItem("OJ/개발/다이스 언락/보상 칸 안쪽 늘어나게 만들기")]
         private static void InstallRewardElementStretch()
@@ -77,13 +77,13 @@ namespace OJ.EditorTools
                 if (icon != null)
                 {
                     icon.preserveAspect = true;
-                    StretchWithPadding((RectTransform)icon.transform, 12f, 12f, 6f, 34f);
+                    StretchWithPadding((RectTransform)icon.transform, 12f, 12f, 20f, 20f);
                 }
 
                 if (overlay != null)
                 {
                     overlay.GetComponent<Image>().preserveAspect = true;
-                    StretchWithPadding((RectTransform)overlay, 60f, 60f, 30f, 58f);
+                    StretchWithPadding((RectTransform)overlay, 60f, 60f, 44f, 44f);
                 }
 
                 if (amount != null)

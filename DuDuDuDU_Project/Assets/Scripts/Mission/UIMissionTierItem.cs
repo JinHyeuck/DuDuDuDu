@@ -90,10 +90,13 @@ namespace OJ.Mission
                 rewardIcon.enabled = icon != null;
                 if (has)
                     RandomDiceIconCycle.Attach(rewardIcon, tier.rewards[0].pointType);
+
+                // 받을 수 있을 때는 칸을 누르면 받아야 한다.
+                OJ.Bag.ItemInfoTap.Attach(rewardIcon, has ? tier.rewards[0].pointType : default, has && !claimable);
             }
 
             if (rewardAmountText != null)
-                rewardAmountText.SetText(has ? tier.rewards[0].amount.ToString() : string.Empty);
+                rewardAmountText.SetText(has ? "x" + tier.rewards[0].amount.ToString() : string.Empty);
         }
 
         // ── 굽기 ───────────────────────────────────────────────────────
@@ -115,7 +118,7 @@ namespace OJ.Mission
             item.box = box;
 
             Image icon = UIMissionUIFactory.CreateImage("RewardIcon", root.transform, Color.white);
-            UIMissionUIFactory.SetRect(icon.rectTransform, new Vector2(96f, 96f), new Vector2(0f, 4f));
+            UIMissionUIFactory.SetRect(icon.rectTransform, new Vector2(96f, 96f), new Vector2(-1.5f, 1.5f));
             icon.raycastTarget = false;
             icon.preserveAspect = true;
             icon.enabled = false;

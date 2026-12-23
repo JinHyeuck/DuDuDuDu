@@ -244,9 +244,13 @@ namespace OJ.Dice
             // 받은 카피를 바로 쓰게 다이스 탭으로 보낸다. 가방과 그 설명 창은 그 위에 떠 있으니 닫는다.
             GameContainer.UI?.Hide<OJ.Bag.UIItemDetailPopup>();
             GameContainer.UI?.Hide<OJ.Bag.UIItemDialog>();
-            LobbyLayoutController lobby = FindFirstObjectByType<LobbyLayoutController>();
-            if (lobby != null)
-                lobby.ShowTab(LobbyTab.Bullet);
+            var received = new[] { new PointRewardEntry(PointManager.ToScrollType(dice), amount) };
+            UIRareDiceReveal.Play(received, null, () =>
+            {
+                LobbyLayoutController lobby = FindFirstObjectByType<LobbyLayoutController>();
+                if (lobby != null)
+                    lobby.ShowTab(LobbyTab.Bullet);
+            });
         }
 
         // ── 줄 (런타임) ─────────────────────────────────────────────────

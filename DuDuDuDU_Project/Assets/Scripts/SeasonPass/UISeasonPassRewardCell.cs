@@ -17,7 +17,7 @@ namespace OJ.SeasonPass
         public void Bind(PointRewardEntry reward)
         {
             if (amountText != null)
-                amountText.SetText(reward.Amount.ToString());
+                amountText.SetText("x" + reward.Amount);
 
             if (icon != null)
             {
@@ -25,6 +25,7 @@ namespace OJ.SeasonPass
                 icon.sprite = sprite;
                 icon.enabled = sprite != null;
                 RandomDiceIconCycle.Attach(icon, reward.PointType);
+                OJ.Bag.ItemInfoTap.Attach(icon, reward.PointType);
             }
         }
 
@@ -40,7 +41,7 @@ namespace OJ.SeasonPass
                 new Vector2(192f, 192f), new Vector2(1.5f, -1.5f));
 
             Image image = UISeasonPassUIFactory.CreateImage("Icon", root.transform, Color.white);
-            UISeasonPassUIFactory.SetRect(image.rectTransform, new Vector2(110f, 110f), new Vector2(0f, 14f));
+            UISeasonPassUIFactory.SetRect(image.rectTransform, new Vector2(110f, 110f), Vector2.zero);
             image.raycastTarget = false;
             image.preserveAspect = true;
             image.enabled = false;

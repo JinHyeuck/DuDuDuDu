@@ -54,7 +54,7 @@ namespace OJ.Bag
         public void SetAmount(int amount)
         {
             if (countText != null)
-                countText.text = "X" + amount;
+                countText.text = "x" + amount;
         }
 
         private void OnClick()

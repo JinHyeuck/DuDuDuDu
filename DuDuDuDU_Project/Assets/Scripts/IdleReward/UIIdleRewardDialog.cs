@@ -132,6 +132,7 @@ namespace OJ.IdleReward
                 ticketRateIcon.sprite = PointRewardUtility.GetPointIcon(PointType.PinballTicket);
             if (ticketRateIcon != null)
                 ticketRateIcon.enabled = ticketRateIcon.sprite != null;
+            OJ.Bag.ItemInfoTap.Attach(ticketRateIcon, PointType.PinballTicket);
 
             bool full = manager.GetAutoBattleProgress01() >= 1f;
             autoTimerText.SetText(full
@@ -174,7 +175,9 @@ namespace OJ.IdleReward
                 icon.enabled = icon.sprite != null;
                 icon.preserveAspect = true;
                 icon.raycastTarget = false;
-                SetRect(icon.rectTransform, new Vector2(84f, 84f), new Vector2(0f, 10f));
+                // 칸 그림은 오른쪽·아래 여백이 1px(x3) 넓다. 그만큼 왼쪽 위가 프레임 한가운데다.
+                SetRect(icon.rectTransform, new Vector2(84f, 84f), new Vector2(-1.5f, 1.5f));
+                OJ.Bag.ItemInfoTap.Attach(icon, reward.PointType);
 
                 TMP_Text amount = CreateText("Amount", cell.transform, "x" + reward.Amount.ToString("#,##0"), 28f,
                     TextAlignmentOptions.Center, Color.white);

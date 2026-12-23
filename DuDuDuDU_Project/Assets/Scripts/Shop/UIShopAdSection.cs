@@ -73,7 +73,7 @@ namespace OJ.Shop
             SetCount(goldCountText, goldRemaining, goldTotal, UIShopUIFactory.OnGoldText);
 
             if (goldAmountText != null)
-                goldAmountText.SetText(ShopText.FormatAmount(goldAmount));
+                goldAmountText.SetText("x" + ShopText.FormatAmount(goldAmount));
 
             if (adButton != null)
                 adButton.interactable = adRemaining > 0;

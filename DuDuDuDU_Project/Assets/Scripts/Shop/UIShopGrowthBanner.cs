@@ -137,10 +137,11 @@ namespace OJ.Shop
                     rewardIcons[i].sprite = sprite;
                     rewardIcons[i].enabled = sprite != null;
                     RandomDiceIconCycle.Attach(rewardIcons[i], reward.pointType);
+                    OJ.Bag.ItemInfoTap.Attach(rewardIcons[i], reward.pointType);
                 }
 
                 if (rewardAmounts != null && i < rewardAmounts.Length && rewardAmounts[i] != null)
-                    rewardAmounts[i].SetText(ShopText.FormatAmount(reward.amount));
+                    rewardAmounts[i].SetText("x" + ShopText.FormatAmount(reward.amount));
             }
         }
 

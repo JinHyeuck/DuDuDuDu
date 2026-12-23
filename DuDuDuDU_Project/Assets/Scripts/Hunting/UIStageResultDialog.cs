@@ -109,7 +109,7 @@ namespace OJ.Hunting
             SetNote(note);
 
             BindRewards(rewards);
-            Enter();
+            OJ.Dice.UIRareDiceReveal.Play(rewards, null, Enter);
         }
 
 
@@ -165,6 +165,7 @@ namespace OJ.Hunting
 
                 PointRewardEntry reward = mergedRewards[i];
                 rewardElement.Bind(PointRewardUtility.GetPointIcon(reward.PointType), reward.Amount);
+                rewardElement.SetInfo(reward.PointType);
             }
         }
 
@@ -190,7 +191,7 @@ namespace OJ.Hunting
         /// <b>왜 따로인가.</b> 재화 보상은 <c>PointRewardEntry</c> 로 오고 아이콘도 재화 표에서 찾는다.
         /// 다이스는 그 표에 없어서 같은 목록에 넣을 수 없다. 칸 모양은 같은 것을 쓴다.
         /// </summary>
-        public void AppendItemReward(Sprite icon, int amount)
+        public void AppendItemReward(Sprite icon, int amount, PointType infoType)
         {
             EnsureRewardElements(shownRewardCount + 1);
             if (shownRewardCount >= rewardElements.Count)
@@ -202,6 +203,7 @@ namespace OJ.Hunting
 
             element.gameObject.SetActive(true);
             element.Bind(icon, amount);
+            element.SetInfo(infoType);
             shownRewardCount++;
         }
 

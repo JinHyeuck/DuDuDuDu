@@ -122,10 +122,11 @@ namespace OJ.Shop
                     rewardIcons[i].sprite = sprite;
                     rewardIcons[i].enabled = sprite != null;
                     RandomDiceIconCycle.Attach(rewardIcons[i], reward.pointType);
+                    OJ.Bag.ItemInfoTap.Attach(rewardIcons[i], reward.pointType);
                 }
 
                 if (rewardTexts[i] != null)
-                    rewardTexts[i].SetText(reward.amount.ToString("N0", CultureInfo.InvariantCulture));
+                    rewardTexts[i].SetText("x" + reward.amount.ToString("N0", CultureInfo.InvariantCulture));
             }
 
             // 노란 버튼은 받을 수 있을 때만. 나머지는 어두운 판에 상태 글자 — 쌓임·미도래는 자물쇠까지.

@@ -1156,7 +1156,7 @@ namespace OJ.Pinball
 
                     PinballReward reward = rule.rewards[i];
                     string name = ShortRewardName(reward.pointType);
-                    builder.Append(name.Length > 0 ? name : reward.amount.ToString("N0"))
+                    builder.Append(name.Length > 0 ? name : "x" + reward.amount.ToString("N0"))
                            .Append(' ').Append(reward.chancePercent).Append('%');
                 }
 
@@ -1179,7 +1179,7 @@ namespace OJ.Pinball
                     if (i > 0)
                         builder.Append(" / ");
 
-                    builder.Append(shown[i].ToString("N0"));
+                    builder.Append('x').Append(shown[i].ToString("N0"));
                 }
 
                 return builder.ToString();
@@ -1190,7 +1190,7 @@ namespace OJ.Pinball
                 if (i > 0)
                     builder.Append('\n');
 
-                builder.Append(rule.rewards[i].amount.ToString("N0"));
+                builder.Append('x').Append(rule.rewards[i].amount.ToString("N0"));
             }
 
             return builder.ToString();
@@ -1276,7 +1276,7 @@ namespace OJ.Pinball
                     nameLabel.rectTransform.anchoredPosition = new Vector2(-42f, y);
                 }
 
-                string text = reward.amount.ToString("N0");
+                string text = "x" + reward.amount.ToString("N0");
                 if (!reward.IsGuaranteed)
                     text += "(" + reward.chancePercent + "%)";
 
@@ -1308,7 +1308,7 @@ namespace OJ.Pinball
                 if (i > 0)
                     builder.Append('\n');
 
-                builder.Append(rewards[i].amount.ToString("N0"));
+                builder.Append('x').Append(rewards[i].amount.ToString("N0"));
             }
 
             return builder.ToString();
@@ -1511,6 +1511,7 @@ namespace OJ.Pinball
 
                 if (chip.icon != null && chip.icon.sprite == null)
                     chip.icon.sprite = PointRewardUtility.GetPointIcon(chip.pointType);
+                OJ.Bag.ItemInfoTap.Attach(chip.icon, chip.pointType);
             }
         }
 

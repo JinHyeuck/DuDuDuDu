@@ -1,6 +1,8 @@
 using System.Collections.Generic;
+using Cysharp.Threading.Tasks;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
 using OJ.DI;
@@ -11,8 +13,19 @@ using OJ.UI;
 
 namespace OJ.StageReward
 {
-    public class UIStageRewardDialog : DialogBase
+    /// <summary>
+    /// 스테이지 진행 보상. 위의 깃발을 <b>좌우로 밀어</b> 이전·다음 보상을 넘겨 보고, 아래 판에 그 보상을 그린다.
+    ///
+    /// 드래그는 이 루트가 받는다 — 깃발과 좌우 버튼은 드래그를 안 받으므로 누름은 그쪽에, 밀기는 여기까지 올라온다.
+    /// </summary>
+    public class UIStageRewardDialog : DialogBase, IBeginDragHandler, IDragHandler, IEndDragHandler
     {
+        private const float SlideTime = 0.2f;
+        /// <summary>이만큼(캔버스 px) 밀면 손을 떼도 넘어간다.</summary>
+        private const float SwipeDistance = 110f;
+        private const float MaxCell = 210f;
+        private const float MinCellGap = 10f;
+
         [Header("Milestones")]
         [SerializeField] private RectTransform[] milestoneSlots;
         [SerializeField] private UIStageRewardMilestoneItem milestoneTemplate;
@@ -32,6 +45,13 @@ namespace OJ.StageReward
 
         private int selectedIndex = -1;
 
+        private Vector2[] slotHomes;
+        private float slotSpacing;
+        private float slideOffset;
+        private float dragStartX;
+        private bool dragging;
+        private int slideSequence;
+
         protected override void OnLoad()
         {
             base.OnLoad();
@@ -43,6 +63,12 @@ namespace OJ.StageReward
                 milestoneTemplate.gameObject.SetActive(false);
             if (rewardElementTemplate != null)
                 rewardElementTemplate.gameObject.SetActive(false);
+
+            // 칸은 줄 수에 맞춰 ArrangeRewards 가 직접 놓는다. 격자는 모자란 줄을 왼쪽으로 몰고 칸을 납작하게 만든다.
+            if (rewardRoot != null && rewardRoot.TryGetComponent(out GridLayoutGroup grid))
+                grid.enabled = false;
+
+            AddFarSlots();
 
             if (previousButton != null) previousButton.onClick.AddListener(SelectPrevious);
             if (nextButton != null) nextButton.onClick.AddListener(SelectNext);
@@ -80,6 +106,7 @@ namespace OJ.StageReward
             if (StageRewardManager.Instance != null)
                 StageRewardManager.Instance.OnChanged -= Refresh;
 
+            StopSlide();
             base.OnExit();
         }
 
@@ -93,12 +120,12 @@ namespace OJ.StageReward
 
         private void SelectPrevious()
         {
-            SelectIndex(selectedIndex - 1);
+            Slide(-1);
         }
 
         private void SelectNext()
         {
-            SelectIndex(selectedIndex + 1);
+            Slide(1);
         }
 
         private void SelectMilestone(UIStageRewardMilestoneItem item)
@@ -107,7 +134,151 @@ namespace OJ.StageReward
                 return;
 
             int index = StageRewardDatabaseProvider.GetDatabase().IndexOf(item.Milestone.StableId);
-            SelectIndex(index);
+            if (Mathf.Abs(index - selectedIndex) == 1)
+                Slide(index - selectedIndex);
+            else
+                SelectIndex(index);
+        }
+
+        // ── 좌우로 넘기기 ───────────────────────────────────────
+
+        /// <summary>양 끝에 한 칸씩 더 둔다. 없으면 넘기는 동안 새로 들어올 깃발 자리가 비어 있다가 갑자기 나타난다.</summary>
+        private void AddFarSlots()
+        {
+            int count = GetMilestoneSlotCount();
+            if (count < 2 || milestoneSlots[0] == null || milestoneSlots[count - 1] == null)
+                return;
+
+            slotSpacing = milestoneSlots[1].anchoredPosition.x - milestoneSlots[0].anchoredPosition.x;
+
+            var slots = new RectTransform[count + 2];
+            milestoneSlots.CopyTo(slots, 1);
+            slots[0] = NewFarSlot("Milestone_FarLeft", milestoneSlots[0], -slotSpacing);
+            slots[count + 1] = NewFarSlot("Milestone_FarRight", milestoneSlots[count - 1], slotSpacing);
+            milestoneSlots = slots;
+
+            slotHomes = new Vector2[slots.Length];
+            for (int i = 0; i < slots.Length; i++)
+                slotHomes[i] = slots[i] != null ? slots[i].anchoredPosition : Vector2.zero;
+        }
+
+        private static RectTransform NewFarSlot(string name, RectTransform source, float offset)
+        {
+            var go = new GameObject(name, typeof(RectTransform));
+            go.layer = source.gameObject.layer;
+            var rect = (RectTransform)go.transform;
+            rect.SetParent(source.parent, false);
+            rect.SetSiblingIndex(source.GetSiblingIndex());
+            rect.anchorMin = source.anchorMin;
+            rect.anchorMax = source.anchorMax;
+            rect.pivot = source.pivot;
+            rect.sizeDelta = source.sizeDelta;
+            rect.anchoredPosition = source.anchoredPosition + new Vector2(offset, 0f);
+            return rect;
+        }
+
+        private bool CanSlide(int step)
+        {
+            int next = selectedIndex + step;
+            return selectedIndex >= 0 && next >= 0 && next < StageRewardDatabaseProvider.GetDatabase().Milestones.Count;
+        }
+
+        private void SetSlide(float offset)
+        {
+            slideOffset = offset;
+            if (slotHomes == null || slotSpacing <= 0f)
+                return;
+
+            for (int i = 0; i < slotHomes.Length; i++)
+            {
+                if (milestoneSlots[i] == null)
+                    continue;
+
+                float x = slotHomes[i].x + offset;
+                milestoneSlots[i].anchoredPosition = new Vector2(x, slotHomes[i].y);
+                if (i < milestoneItems.Count && milestoneItems[i] != null)
+                    milestoneItems[i].SetFocus(1f - Mathf.Clamp01(Mathf.Abs(x) / slotSpacing));
+            }
+        }
+
+        private void StopSlide()
+        {
+            slideSequence++;
+            dragging = false;
+            SetSlide(0f);
+        }
+
+        /// <summary><paramref name="step"/> 칸 넘긴다(+1 다음, -1 이전, 0 제자리로). 더 갈 데가 없으면 제자리로 돌아온다.</summary>
+        private void Slide(int step)
+        {
+            if (step != 0 && !CanSlide(step))
+                step = 0;
+
+            SlideAsync(step, ++slideSequence).Forget();
+        }
+
+        private async UniTaskVoid SlideAsync(int step, int mine)
+        {
+            // 고르는 것은 바로 바꾸고 그림만 뒤따라 미끄러지게 한다. 넘어가는 도중에 또 눌러도 한 칸씩 정확히 간다.
+            if (step != 0)
+            {
+                float carried = slideOffset + step * slotSpacing;
+                SelectIndex(selectedIndex + step);
+                SetSlide(Mathf.Clamp(carried, -slotSpacing, slotSpacing));
+                UIAppear.PlayChildren(rewardRoot);
+            }
+
+            float from = slideOffset;
+            for (float t = 0f; t < SlideTime;)
+            {
+                await UniTask.Yield(PlayerLoopTiming.Update);
+                if (this == null || mine != slideSequence)
+                    return;
+
+                t += Time.unscaledDeltaTime;
+                SetSlide(Mathf.Lerp(from, 0f, UIEase.OutCubic(Mathf.Clamp01(t / SlideTime))));
+            }
+        }
+
+        public void OnBeginDrag(PointerEventData eventData)
+        {
+            if (!TryGetLocalX(eventData, out float x))
+                return;
+
+            slideSequence++;
+            dragging = true;
+            dragStartX = x - slideOffset;
+        }
+
+        public void OnDrag(PointerEventData eventData)
+        {
+            if (!dragging || !TryGetLocalX(eventData, out float x))
+                return;
+
+            float offset = Mathf.Clamp(x - dragStartX, -slotSpacing, slotSpacing);
+
+            // 끝에서는 조금만 딸려 온다 — 더 없다는 것이 손에 느껴지게.
+            if (!CanSlide(offset < 0f ? 1 : -1))
+                offset *= 0.2f;
+
+            SetSlide(offset);
+        }
+
+        public void OnEndDrag(PointerEventData eventData)
+        {
+            if (!dragging)
+                return;
+
+            dragging = false;
+            Slide(slideOffset <= -SwipeDistance ? 1 : slideOffset >= SwipeDistance ? -1 : 0);
+        }
+
+        private bool TryGetLocalX(PointerEventData eventData, out float x)
+        {
+            bool hit = RectTransformUtility.ScreenPointToLocalPointInRectangle(
+                (RectTransform)transform, eventData.position, eventData.pressEventCamera, out Vector2 local);
+            x = local.x;
+            return hit;
         }
 
         private void SelectIndex(int nextIndex)
@@ -257,6 +428,7 @@ namespace OJ.StageReward
             int total = count + (dice != DiceType.Max ? 1 : 0);
 
             EnsureRewardElements(rewardElements, rewardElementTemplate, rewardRoot, total);
+            ArrangeRewards(total);
 
             for (int i = 0; i < rewardElements.Count; i++)
             {
@@ -274,10 +446,40 @@ namespace OJ.StageReward
                     StageRewardEntry reward = rewards[i];
                     rewardElement.Bind(PointRewardUtility.GetPointIcon(reward.pointType), reward.amount, "x{0:#,##0}");
                     rewardElement.CycleRandom(reward.pointType);
+                    rewardElement.SetInfo(reward.pointType);
                     continue;
                 }
 
                 BindDicePreview(rewardElement, dice);
+                rewardElement.SetInfo(PointManager.ToScrollType(dice));
+            }
+        }
+
+        /// <summary>
+        /// 보상 칸을 판 한가운데에 놓는다. 네 개까지는 한 줄, 그보다 많으면 두 줄로 나누고 <b>줄마다 가운데로</b> 맞춘다.
+        /// 칸은 늘 정사각형이고, 줄 수와 칸 수가 허락하는 만큼 키운다.
+        /// </summary>
+        private void ArrangeRewards(int total)
+        {
+            if (rewardRoot == null || total <= 0)
+                return;
+
+            int rows = total <= 4 ? 1 : 2;
+            int columns = (total + rows - 1) / rows;
+            Vector2 area = rewardRoot.rect.size;
+            float cell = Mathf.Min(MaxCell, area.y / rows, area.x / columns - MinCellGap);
+            float pitchX = Mathf.Min(area.x / columns, cell + 30f);
+
+            for (int i = 0; i < total && i < rewardElements.Count; i++)
+            {
+                int row = i / columns;
+                int inRow = Mathf.Min(columns, total - row * columns);
+                var rect = (RectTransform)rewardElements[i].transform;
+                rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
+                rect.sizeDelta = new Vector2(cell, cell);
+                rect.anchoredPosition = new Vector2(
+                    (i % columns - (inRow - 1) * 0.5f) * pitchX,
+                    ((rows - 1) * 0.5f - row) * (area.y / rows));
             }
         }
 

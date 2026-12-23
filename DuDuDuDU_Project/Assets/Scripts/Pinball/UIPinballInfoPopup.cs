@@ -69,6 +69,7 @@ namespace OJ.Pinball
                 if (icon != null)
                 {
                     icon.enabled = hasIcon;
+                    OJ.Bag.ItemInfoTap.Attach(icon, hasIcon ? row.IconTypes[0] : default, hasIcon);
                     icon.rectTransform.sizeDelta = Vector2.one * RowIconSize * SpriteVisibleScale.Of(icon.sprite);
                 }
 
