@@ -700,7 +700,7 @@ namespace OJ.Tower
 
         private const float PanelWidth = 980f;
         private const float PanelHeight = 1500f;
-        private const float GaugeWidth = 880f;
+        private const float GaugeWidth = 840f;
 
         /// <summary>에디터 굽기 전용.</summary>
         public static UITowerResultDialog Create(Transform parent, TMP_FontAsset font)

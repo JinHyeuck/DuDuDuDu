@@ -63,7 +63,7 @@ MonoBehaviour:
     requiredDiceLevel: 0
     requiresRunEnded: 1
     presentation: 2
-    displayName: "\uD074\uB9AC\uC5B4 \uBCF4\uC0C1"
+    displayName: "\uC6E8\uC774\uBE0C \uBCF4\uC0C1"
     description: "\uC6E8\uC774\uBE0C\uB97C \uAE70\uC218\uB85D\n\uBCF4\uC0C1\uC744
       \uBC1B\uC544\uC694."
     guideTapText: "\uC6E8\uC774\uBE0C\uB97C \uAE68\uBA74 \uBCF4\uC0C1\uC744 \uBC1B\uC544\uC694!\n\uB20C\uB7EC\uC11C
@@ -89,7 +89,7 @@ MonoBehaviour:
     requiredDiceLevel: 0
     requiresRunEnded: 0
     presentation: 0
-    displayName: "\uBCC4\uC758 \uCD95\uC81C"
+    displayName: "\uBCC4\uC758 \uC2DC\uB828"
     description: "\uBCC4\uC744 \uBAA8\uC73C\uBA74 \uBCF4\uC0C1\uC744 \uBC1B\uC544\uC694."
     guideTapText: 
     guideDetailText: 

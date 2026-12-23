@@ -351,13 +351,13 @@ namespace OJ.EditorTools
                 bonusSide.transform, font, bonusBoardPrefab, bonusSeedTable, bonusBoard);
 
             // 재화 칩과 뒤로. 뒤집히지 않는 바 위에 얹는다.
-            List<ChipWiring> chips = BuildChips(v, font);
+            BuildCurrencyBar(v);
             Button close = BuildBackButton(v);
 
             var page = root.AddComponent<UIPinballPage>();
             page.dialogView = view.gameObject;
             WirePage(page, playback, boardView, launch, close, session, levelText, levelFill, levelGaugeText,
-                     ticketFill, ticketGaugeText, options, chips, skins);
+                     ticketFill, ticketGaugeText, options, skins);
             WireFlip(page, pivot, pinballSide, bonusSide, bonusPanel, banner, bannerText);
 
             var pageSo = new SerializedObject(page);
@@ -1162,52 +1162,23 @@ namespace OJ.EditorTools
 
         // ──────────────────────────────────────────────── 위·아래 바
 
-        /// <summary>상단 재화 칩 하나에 필요한 참조 묶음.</summary>
-        private sealed class ChipWiring
+        /// <summary>상단 재화 줄. 로비 HUD 와 같은 칸을 쓴다. 핀볼에서 내는 것은 핀볼 티켓 하나다.</summary>
+        internal static void BuildCurrencyBar(Transform parent)
         {
-            public PointType type;
-            public TMP_Text text;
-            public Image icon;
-        }
+            var prefab = AssetDatabase.LoadAssetAtPath<OJ.Point.UIPointItem>("Assets/Prefab/Point/UIPointItem.prefab");
+            var go = new GameObject("CurrencyBar", typeof(RectTransform));
+            go.layer = parent.gameObject.layer;
+            go.transform.SetParent(parent, false);
+            var rect = (RectTransform)go.transform;
+            rect.sizeDelta = Vector2.zero;
+            rect.anchoredPosition = new Vector2(-391.5f, 905f);
 
-        /// <summary>
-        /// 상단 재화 칩 셋. 시안에는 칩 틀과 숫자뿐이라 어떤 재화인지는 <b>추정</b>이다 —
-        /// 스태미나·골드·무료 보석. 아이콘은 재화 표의 것을 얹었다.
-        /// </summary>
-        private static List<ChipWiring> BuildChips(Transform parent, TMP_FontAsset font)
-        {
-            Art frame = LoadArt("Pinball/FromPsd/Pinball_Chip");
-            var database = AssetDatabase.LoadAssetAtPath<OJ.Point.PointMetadataDatabase>(PointDatabasePath);
-
-            PointType[] types = { PointType.Stamina, PointType.Gold, PointType.FreeGem };
-            float[] frameX = { 47f, 288f, 546f };
-            float[] textShift = { 21.5f, 28.5f, 21.5f };
-
-            var chips = new List<ChipWiring>();
-            for (int i = 0; i < types.Length; i++)
-            {
-                PlaceBox(parent, "Chip_" + types[i], frame, frameX[i], 27f, 203f, 56f, Vector2.zero);
-
-                Sprite iconSprite = database != null ? database.Get(types[i])?.icon : null;
-                Image icon = null;
-                if (iconSprite != null)
-                {
-                    // 시안의 고기 아이콘이 원본의 2배라서 같은 2배로 맞춘다. 보이는 중심이 칩 왼쪽 끝 위.
-                    icon = PlaceScaled(parent, "ChipIcon_" + types[i], Measure(iconSprite), 2f, 2f,
-                                       frameX[i] + 16f, 54f, Vector2.zero);
-                }
-                else
-                {
-                    Debug.LogWarning("[핀볼] 재화 표에 " + types[i] + " 아이콘이 없어 칩 아이콘을 만들지 않았다.");
-                }
-
-                TMP_Text text = NewArtText(parent, "ChipText_" + types[i], "0", 25f, Color.white, font,
-                                           frameX[i] + 101.5f + textShift[i], 56f, 140f, 36f, Vector2.zero);
-
-                chips.Add(new ChipWiring { type = types[i], text = text, icon = icon });
-            }
-
-            return chips;
+            var so = new SerializedObject(go.AddComponent<OJ.Point.UICurrencyBar>());
+            so.FindProperty("itemPrefab").objectReferenceValue = prefab;
+            SerializedProperty types = so.FindProperty("types");
+            types.arraySize = 1;
+            types.GetArrayElementAtIndex(0).intValue = (int)PointType.PinballTicket;
+            so.ApplyModifiedPropertiesWithoutUndo();
         }
 
         /// <summary>
@@ -1292,7 +1263,7 @@ namespace OJ.EditorTools
             Button launch, Button close, TMP_Text session,
             TMP_Text levelText, Image levelFill, TMP_Text levelGaugeText,
             Image ticketFill, TMP_Text ticketGaugeText,
-            List<MultiplierWiring> options, List<ChipWiring> chips, List<SkinWiring> skins)
+            List<MultiplierWiring> options, List<SkinWiring> skins)
         {
             var so = new SerializedObject(page);
             SetRef(so, "playback", playback);
@@ -1318,20 +1289,6 @@ namespace OJ.EditorTools
                     entry.FindPropertyRelative("label").objectReferenceValue = options[i].label;
                     entry.FindPropertyRelative("requirementLabel").objectReferenceValue = options[i].requirement;
                     entry.FindPropertyRelative("selectedMark").objectReferenceValue = options[i].selectedMark;
-                }
-            }
-
-            SerializedProperty chipList = FindList(so, "currencyChips");
-            if (chipList != null)
-            {
-                chipList.arraySize = chips.Count;
-                for (int i = 0; i < chips.Count; i++)
-                {
-                    SerializedProperty entry = chipList.GetArrayElementAtIndex(i);
-                    // PointType 값이 이어지지 않는 enum 이라 인덱스가 아니라 값 그대로 넣는다.
-                    entry.FindPropertyRelative("pointType").intValue = (int)chips[i].type;
-                    entry.FindPropertyRelative("text").objectReferenceValue = chips[i].text;
-                    entry.FindPropertyRelative("icon").objectReferenceValue = chips[i].icon;
                 }
             }
 

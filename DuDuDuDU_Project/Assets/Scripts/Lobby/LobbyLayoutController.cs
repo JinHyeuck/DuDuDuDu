@@ -62,6 +62,9 @@ namespace OJ.Lobby
 
         [SerializeField] private LobbyTab defaultTab = LobbyTab.Home;
 
+        [Tooltip("상단 재화 줄. 탭마다 그 탭에서 쓰는 재화로 바뀐다(LobbyCurrencyRules).")]
+        [SerializeField] private OJ.Point.UICurrencyBar currencyBar;
+
         /// <summary>스테이지 입장 버튼. 해금 가이드가 가이드 뒤에 손가락으로 가리킨다(<c>LobbyUnlockDirector</c>).</summary>
         public Button EnterStageButton => enterStageButton;
 
@@ -199,6 +202,9 @@ namespace OJ.Lobby
                 return;
 
             CurrentTab = tab;
+
+            if (currencyBar != null)
+                currencyBar.Show(LobbyCurrencyRules.Of(tab));
 
             SetPageActive<UIShopPage>(tab == LobbyTab.Shop);
             SetPageActive<UIEquipmentPage>(tab == LobbyTab.Equipment);

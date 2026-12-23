@@ -39,7 +39,7 @@ namespace OJ.Core.Tests
             CollectionAssert.IsEmpty(ContentUnlockRules.Validate(Defaults, 30));
         }
 
-        /// <summary>합의한 순서표(2026-11 재설계 — 튜토리얼 직후 다이스·고기 축제, 첫 판 종료에 클리어 보상, 1스테이지 클리어에 핀볼과 조용한 셋, 장비는 2-10). 숫자를 바꾸려면 이 테스트와 Docs 를 같이 고친다.</summary>
+        /// <summary>합의한 순서표(2026-11 재설계 — 튜토리얼 직후 다이스·고기 축제, 첫 판 종료에 웨이브 보상, 1스테이지 클리어에 핀볼과 조용한 셋, 장비는 2-10). 숫자를 바꾸려면 이 테스트와 Docs 를 같이 고친다.</summary>
         [TestCase(ContentId.Dice, 0, UnlockPresentation.Guide)]
         [TestCase(ContentId.MeatFestival, 0, UnlockPresentation.Guide)]
         [TestCase(ContentId.Promotion, 0, UnlockPresentation.Guide)]
@@ -65,7 +65,7 @@ namespace OJ.Core.Tests
             Assert.AreEqual(presentation, d.presentation, id + " 알리는 방법");
         }
 
-        /// <summary>가이드가 열리는 조건. 다이스·고기 축제는 처음부터, 클리어 보상은 첫 판 종료, 승급은 다이스 Lv5, 장비는 2-10.</summary>
+        /// <summary>가이드가 열리는 조건. 다이스·고기 축제는 처음부터, 웨이브 보상은 첫 판 종료, 승급은 다이스 Lv5, 장비는 2-10.</summary>
         [Test]
         public void GuideOpeningConditions()
         {
@@ -77,7 +77,7 @@ namespace OJ.Core.Tests
             Assert.AreEqual(10, Get(ContentId.Equipment).requiredWave);
             Assert.AreEqual(2, Get(ContentId.Equipment).requiredWaveStage);
 
-            // 표 순서가 곧 나오는 순서다 — 다이스 → 고기 축제, 클리어 보상 → 핀볼 → 장비.
+            // 표 순서가 곧 나오는 순서다 — 다이스 → 고기 축제, 웨이브 보상 → 핀볼 → 장비.
             int dice = Defaults.FindIndex(d => d.contentId == ContentId.Dice);
             int meat = Defaults.FindIndex(d => d.contentId == ContentId.MeatFestival);
             int reward = Defaults.FindIndex(d => d.contentId == ContentId.StageReward);
@@ -103,7 +103,7 @@ namespace OJ.Core.Tests
             CollectionAssert.IsEmpty(ContentUnlockRules.VisitQueue(Defaults, 0, seen));
         }
 
-        /// <summary>첫 판이 끝나면 몇 웨이브에서 죽었든(0 이든) 클리어 보상 가이드가 나온다.</summary>
+        /// <summary>첫 판이 끝나면 몇 웨이브에서 죽었든(0 이든) 웨이브 보상 가이드가 나온다.</summary>
         [TestCase(0)]
         [TestCase(1)]
         [TestCase(4)]
@@ -129,7 +129,7 @@ namespace OJ.Core.Tests
             CollectionAssert.AreEqual(new[] { ContentId.StageReward }, Ids(ContentUnlockRules.VisitQueue(Defaults, 0, seen, W(2), runEnded: false)));
         }
 
-        /// <summary><b>1스테이지를 클리어하기 전에는 몇 웨이브를 깼든 클리어 보상 말고는 아무것도 안 열린다.</b></summary>
+        /// <summary><b>1스테이지를 클리어하기 전에는 몇 웨이브를 깼든 웨이브 보상 말고는 아무것도 안 열린다.</b></summary>
         [Test]
         public void Stage1WavesOpenNothingBeyondStageReward()
         {
@@ -141,7 +141,7 @@ namespace OJ.Core.Tests
             }
         }
 
-        /// <summary>1스테이지를 깨면 핀볼 가이드 하나. 방치 보상·별의 축제·이벤트는 연출 없이 바로 보인다.</summary>
+        /// <summary>1스테이지를 깨면 핀볼 가이드 하나. 방치 보상·별의 시련·이벤트는 연출 없이 바로 보인다.</summary>
         [Test]
         public void FirstClearShowsPinballAndQuietEntries()
         {
@@ -154,7 +154,7 @@ namespace OJ.Core.Tests
                 Assert.IsTrue(ContentUnlockRules.IsVisible(Get(quiet), 1, seen), quiet + " 은 클리어하면 바로 보인다");
             }
 
-            // 한 번도 안 지고 깼으면 클리어 보상 가이드가 먼저다.
+            // 한 번도 안 지고 깼으면 웨이브 보상 가이드가 먼저다.
             CollectionAssert.AreEqual(new[] { ContentId.StageReward },
                 Ids(ContentUnlockRules.VisitQueue(Defaults, 1, new HashSet<ContentId> { ContentId.Dice, ContentId.MeatFestival })));
         }

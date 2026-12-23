@@ -171,7 +171,7 @@ namespace OJ.ContentUnlock
 
         /// <summary>
         /// 조용한 입구는 가이드 없이 나타나므로, 열렸는데 아직 한 번도 안 눌렀으면 레드닷을 띄워 "새로 생겼다" 를 알린다
-        /// (2026-11 재설계: 방치 보상·별의 축제·이벤트 …). 입구 자신의 레드닷(받을 것 있음)과는 따로다.
+        /// (2026-11 재설계: 방치 보상·별의 시련·이벤트 …). 입구 자신의 레드닷(받을 것 있음)과는 따로다.
         /// </summary>
         private void ApplyNewDots(ContentUnlockManager manager)
         {

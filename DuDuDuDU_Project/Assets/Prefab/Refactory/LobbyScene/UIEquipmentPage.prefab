@@ -277,8 +277,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 1}
   m_AnchorMax: {x: 0.5, y: 1}
-  m_AnchoredPosition: {x: 14.9, y: -570.6}
-  m_SizeDelta: {x: 2042, y: 2042}
+  m_AnchoredPosition: {x: 14.9, y: -526}
+  m_SizeDelta: {x: 2230, y: 2230}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &3680648470520550189
 CanvasRenderer:
@@ -496,7 +496,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Empty Gem
+  m_text: "\uBCF4\uC720\uD55C \uBCF4\uC11D\uC774 \uC5C6\uC2B5\uB2C8\uB2E4"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 1319e6ce8b2025544ba5e48e37767109, type: 2}
   m_sharedMaterial: {fileID: 6938651417726590924, guid: 1319e6ce8b2025544ba5e48e37767109, type: 2}
@@ -661,7 +661,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &6038511793125240631
 RectTransform:
   m_ObjectHideFlags: 0
@@ -2146,6 +2146,10 @@ PrefabInstance:
     - target: {fileID: 259410275909170117, guid: 43fd18af950b772489ecc357aa58b9fa, type: 3}
       propertyPath: m_IsActive
       value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 760892018446171584, guid: 43fd18af950b772489ecc357aa58b9fa, type: 3}
+      propertyPath: m_text
+      value: "\uB808\uBCA8 \uC5C5"
       objectReference: {fileID: 0}
     - target: {fileID: 7424339129263596618, guid: 43fd18af950b772489ecc357aa58b9fa, type: 3}
       propertyPath: m_Pivot.x

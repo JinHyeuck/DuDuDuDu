@@ -403,17 +403,17 @@ namespace OJ.Core
                     requiredDiceLevel: PromotionGuideDiceLevel),
 
                 // 1스테이지 — <b>이 순서가 곧 나오는 순서다</b>(표 순서 = VisitQueue 순서).
-                // 첫 판이 끝난 뒤(몇 웨이브에서 죽었든) 클리어 보상 가이드가 나오고, 진 판이면 시너지 가이드가 이어진다(표 밖, 디렉터가 건다).
-                // 1스테이지를 깨면 핀볼 가이드(첫 판은 대박까지 고정, 킹 노멀 지급). 방치 보상·별의 축제·이벤트는 입구만 보이고 레드닷.
+                // 첫 판이 끝난 뒤(몇 웨이브에서 죽었든) 웨이브 보상 가이드가 나오고, 진 판이면 시너지 가이드가 이어진다(표 밖, 디렉터가 건다).
+                // 1스테이지를 깨면 핀볼 가이드(첫 판은 대박까지 고정, 킹 노멀 지급). 방치 보상·별의 시련·이벤트는 입구만 보이고 레드닷.
                 new ContentUnlockDefinition(ContentId.StageReward, 1, UnlockPresentation.Guide,
-                    "클리어 보상", "웨이브를 깰수록\n보상을 받아요.",
+                    "웨이브 보상", "웨이브를 깰수록\n보상을 받아요.",
                     "웨이브를 깨면 보상을 받아요!\n눌러서 확인해 봐요.",
                     "웨이브를 많이 깰수록\n더 좋은 보상이 열려요.",
                     requiresRunEnded: true),
                 new ContentUnlockDefinition(ContentId.IdleReward, 1, UnlockPresentation.Quiet,
                     "방치 보상", "게임을 꺼 둬도 보상이 쌓여요.\n자주 받으러 와요!"),
                 new ContentUnlockDefinition(ContentId.StageStar, 1, UnlockPresentation.Quiet,
-                    "별의 축제", "별을 모으면 보상을 받아요."),
+                    "별의 시련", "별을 모으면 보상을 받아요."),
                 new ContentUnlockDefinition(ContentId.EventMinigame, 1, UnlockPresentation.Quiet,
                     "이벤트", "핀볼에서 모은 재화로\n이벤트를 즐겨요."),
                 new ContentUnlockDefinition(ContentId.Pinball, 1, UnlockPresentation.Guide,

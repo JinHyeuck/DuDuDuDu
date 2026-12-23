@@ -125,7 +125,7 @@ namespace OJ.Synergy
         private GameObject costGoldIcon;
         private TMP_Text costGoldText;
 
-        private TMP_Text ticketText;
+        [SerializeField] private UIPointItem currencyItemPrefab;
         private GameObject oddsPanel;
         private TMP_Text oddsLabel;
         private TMP_Text oddsText;
@@ -278,7 +278,7 @@ namespace OJ.Synergy
             page.anchorMin = page.anchorMax = page.pivot = new Vector2(0.5f, 0.5f);
             page.sizeDelta = new Vector2(PageWidth, PageHeight);
 
-            // 별의 축제·로비와 같은 바닥 띠.
+            // 별의 시련·로비와 같은 바닥 띠.
             Image floor = NewImage("Floor", page, Art("Main/Main_Bottom_Bg"), Color.white);
             floor.type = Image.Type.Sliced;
             floor.pixelsPerUnitMultiplier = 1f / 3f;
@@ -341,14 +341,11 @@ namespace OJ.Synergy
             Place(title.rectTransform, 50f, 50f, 280f, 90f);
 
             // 개발 빌드의 DEV 배지가 오른쪽 끝을 덮으므로 확률표는 한 칸 안쪽에 둔다.
-            RectTransform ticket = NewPlate("Tickets", root, DarkPlate, 3f, 330f, 50f, 300f, 90f, Color.white, out _);
-            OJ.Bag.ItemInfoTap.Attach(
-                NewIcon("Icon", ticket, PointRewardUtility.GetPointIcon(PointType.SynergyTicket), 52f, 45f, 110f), PointType.SynergyTicket);
-            ticketText = NewText("Text", ticket, "0", LineTextSize, Color.white, TextAlignmentOptions.Right);
-            Place(ticketText.rectTransform, 100f, 0f, 175f, 90f);
-            ShrinkToFit(ticketText, 28f);
+            // 리롤에 내는 둘. 티켓이 먼저고 모자란 만큼 골드가 나간다.
+            UICurrencyBar bar = UICurrencyBar.Create(root, currencyItemPrefab, PointType.SynergyTicket, PointType.Gold);
+            Place((RectTransform)bar.transform, 385f, 95f, 0f, 0f);
 
-            RectTransform odds = NewPlate("Odds", root, LightPlate, 3f, 650f, 50f, 200f, 90f, Color.white, out Image oddsPlate);
+            RectTransform odds = NewPlate("Odds", root, LightPlate, 3f, 745f, 50f, 180f, 90f, Color.white, out Image oddsPlate);
             oddsLabel = NewText("Label", odds, "확률표", 38f, Color.white, TextAlignmentOptions.Center);
             Stretch(oddsLabel.rectTransform);
             AddButton(odds, oddsPlate).onClick.AddListener(() => SetOdds(!oddsPanel.activeSelf));
@@ -618,7 +615,6 @@ namespace OJ.Synergy
 
             int tickets = PointManager.Instance != null ? PointManager.Instance.Get(PointType.SynergyTicket) : 0;
             int gold = PointManager.Instance != null ? PointManager.Instance.Get(PointType.Gold) : 0;
-            ticketText.text = tickets.ToString("N0");
 
             for (int c = 0; c < tabs.Length; c++)
                 RefreshTab(tabs[c], (SynergyCategory)c, manager.IsOpen((SynergyCategory)c));
