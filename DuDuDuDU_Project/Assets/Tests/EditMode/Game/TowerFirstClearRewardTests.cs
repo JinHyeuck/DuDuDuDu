@@ -6,17 +6,16 @@ using OJ.Tower;
 
 namespace OJ.Game.Tests
 {
-    /// <summary>탑 1층 첫 클리어는 킹 썬더 카피 3장을 준다(킹 썬더 강화 유도, 2026-10-20 신화석 10 → 2026-11 카피 개편).</summary>
+    /// <summary>탑 1층은 다이스를 주지 않고(2026-12-23), 구간 마지막 층이 레어 10종 무작위를 준다.</summary>
     public sealed class TowerFirstClearRewardTests
     {
         [Test]
-        public void FirstFloorFirstClearGivesKingThunderCopies()
+        public void FirstFloorGivesNoDice()
         {
             var rewards = TowerRunManager.BuildClearRewards(1, firstClear: true);
-            var copies = rewards.Where(r => r.PointType == PointType.KingThunderCopy).ToList();
 
-            Assert.AreEqual(1, copies.Count);
-            Assert.AreEqual(3, copies[0].Amount);
+            Assert.IsTrue(rewards.Any(r => r.PointType == PointType.Gold));
+            Assert.IsFalse(rewards.Any(r => r.PointType == PointType.KingThunderCopy || r.PointType == PointType.RandomRareKingCopy));
         }
 
         [Test]
@@ -26,10 +25,10 @@ namespace OJ.Game.Tests
         }
 
         [Test]
-        public void SecondFloorHasNoFirstFloorBonus()
+        public void BandLastFloorGivesRandomRareDice()
         {
-            var rewards = TowerRunManager.BuildClearRewards(2, firstClear: true);
-            Assert.IsFalse(rewards.Any(r => r.PointType == PointType.KingThunderCopy));
+            var rewards = TowerRunManager.BuildClearRewards(5, firstClear: true);
+            Assert.AreEqual(1, rewards.Single(r => r.PointType == PointType.RandomRareKingCopy).Amount);
         }
     }
 }

@@ -212,7 +212,7 @@ namespace OJ.Pinball
         /// 시드표는 재미있는 궤적을 골라 담아서 날것 궤적보다 특수 핀을 자주 맞힌다(날것으로 재면 대박핀 0.192). 장부는 실제 게임 기준으로 맞춘다.
         ///
         /// 5,000발 기준 완주 횟수 = 발당 적중 × 5,000 ÷ 필요 적중:
-        ///   1번  11회  → 164.2번 (완주마다 카피 1장: 레어·킹 17% / 기본 83% → 레어·킹 27.9장 + 기본 136.3장; 장부 27.5 / 140)
+        ///   1번  22회  → 84.9번 (완주마다 카피 1장: 레어·킹 17% / 기본 83% → 레어 14.4장 + 기본 70.5장)
         ///   2번 151회  → 12.0번 (일반 보석 뽑기권 12장; 장부 12)
         ///   3번 309회  → 10.0번 (Bonus 입장 10회, 500발당 1회; 장부 10)
         ///
@@ -223,7 +223,7 @@ namespace OJ.Pinball
         /// 한 번 들어가면 틀 안에서 여러 번 튀기 때문에 맞힌 공은 평균 2.7번 맞힌다. 게이지는 34/67/100% 에서 판이 하나씩 켜진다.
         /// 보너스 라운드의 입구는 이 핀 하나뿐이고 완주 보상도 그 라운드 하나다(확정 보상을 더 얹지 않는다 — 2026-11 사용자 결정).
         /// </summary>
-        public const int CopyPinRequiredHits = 11;
+        public const int CopyPinRequiredHits = 22; // 2026-12-23 사용자 결정: 다이스 지급이 과해 11 → 22(절반)
         public const int CopyPinRareKingPercent = 17;
         public const int CopyPinBasicPercent = 83;
         public const int GemTicketPinRequiredHits = 151;
@@ -281,7 +281,7 @@ namespace OJ.Pinball
             // 중간 핀 셋 (기본판의 태그 1·2·3). 필요 적중 수는 위 상수의 시뮬 측정에서 왔다.
             //
             // 1번 핀 = 카피핀: 완주 한 번에 <b>카피 1장</b> — 랜덤 레어·킹 카피 17% / 랜덤 기본 카피 83%(랜덤 1종 핀, chancePercent 가 가중치).
-            //   5,000발에 170번 완주 → 레어·킹 29.0장(3,500원) + 기본 141.5장(700원) ≈ 20.1만 원.
+            //   5,000발에 85번 완주 → 레어 14.4장(3,500원) + 기본 70.5장(700원) ≈ 10.0만 원.
             var copyPin = new PinballSpecialReward
             {
                 tag = 1, label = "다이스 핀", requiredHits = CopyPinRequiredHits, pickOneAtRandom = true,

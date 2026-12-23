@@ -373,7 +373,7 @@ namespace OJ.Core
 
                 // 1스테이지 — <b>이 순서가 곧 나오는 순서다</b>(표 순서 = VisitQueue 순서).
                 // 첫 판이 끝난 뒤(몇 웨이브에서 죽었든) 클리어 보상 가이드가 나오고, 진 판이면 시너지 가이드가 이어진다(표 밖, 디렉터가 건다).
-                // 1스테이지를 깨면 핀볼 가이드(첫 판은 대박까지 고정, 킹 썬더 지급). 방치 보상·별의 축제·이벤트는 입구만 보이고 레드닷.
+                // 1스테이지를 깨면 핀볼 가이드(첫 판은 대박까지 고정, 킹 노멀 지급). 방치 보상·별의 축제·이벤트는 입구만 보이고 레드닷.
                 new ContentUnlockDefinition(ContentId.StageReward, 1, UnlockPresentation.Guide,
                     "클리어 보상", "웨이브를 깰수록\n보상을 받아요.",
                     "웨이브를 깨면 보상을 받아요!\n눌러서 확인해 봐요.",
@@ -398,7 +398,7 @@ namespace OJ.Core
                     requiredWave: 10, requiredWaveStage: 2),
 
                 // 3클리어 — 클리어 직후 아랫줄이 봉인되고(TowerSealDirector) 탑 1층을 깨야 풀린다.
-                // 탑 가이드는 진행 방식만 말한다(킹 썬더는 핀볼 가이드가 이미 줬다). 연출(퀘스트)을 가이드(탑)보다 앞에 둔다.
+                // 탑 가이드는 진행 방식만 말한다(킹은 핀볼 가이드가 이미 줬다). 연출(퀘스트)을 가이드(탑)보다 앞에 둔다.
                 new ContentUnlockDefinition(ContentId.Quest, 3, UnlockPresentation.Announce,
                     "퀘스트", "미션을 깨고 보상을 받아요."),
                 new ContentUnlockDefinition(ContentId.Tower, 3, UnlockPresentation.Guide,

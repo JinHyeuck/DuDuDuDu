@@ -31,7 +31,7 @@ namespace OJ.Core.Tests
             Assert.AreEqual(expected, TowerGateRules.IsBottomRowLocked(stage, cleared));
         }
 
-        [TestCase(3, 0, true)]   // 킹 썬더가 열리는 스테이지: 4 부터 탑 1층을 요구한다
+        [TestCase(3, 0, true)]   // 4 부터 탑 1층을 요구한다
         [TestCase(3, 1, false)]
         [TestCase(2, 0, false)]  // 4 이전은 요구가 없다
         [TestCase(4, 0, false)]  // 이미 막혀 있는 중이라 반복하지 않는다

@@ -266,7 +266,7 @@ namespace OJ.ContentUnlock
             overlay.SetTalk(d.guideDetailText, tapToContinue: true, UITutorialOverlay.TalkPlacement.Top);
             await UniTask.WaitUntil(overlay.ConsumeTap, PlayerLoopTiming.Update, token);
 
-            // 핀볼 가이드는 설명으로 끝나지 않는다 — 한 발 쏘게 하고, 그 한 발이 센터핀을 맞혀 보상 라운드(대박)까지 간다. 거기서 킹 썬더를 준다.
+            // 핀볼 가이드는 설명으로 끝나지 않는다 — 한 발 쏘게 하고, 그 한 발이 센터핀을 맞혀 보상 라운드(대박)까지 간다. 거기서 킹 노멀을 준다.
             if (d.contentId == ContentId.Pinball && ShouldGuidePinballBonus())
                 await PinballBonusGuideAsync();
 
@@ -1080,22 +1080,28 @@ namespace OJ.ContentUnlock
             }
         }
 
-        // ── 핀볼 첫 가이드: 대박(보상 라운드)까지 → 킹 썬더 ──────────────────
+        // ── 핀볼 첫 가이드: 대박(보상 라운드)까지 → 킹 노멀 ──────────────────
 
-        /// <summary>핀볼 첫 가이드가 선물로 주는 킹 다이스.</summary>
-        private const DiceType PinballGuideKing = DiceType.KingThunder;
+        /// <summary>
+        /// 핀볼 첫 가이드가 선물로 주는 킹 다이스. 첫 시너지 조건이 "노멀 속성 다이스 공격"이라 노멀을 모으는 유저와 맞는다
+        /// (2026-12-23 사용자 결정, 예전 킹 썬더).
+        /// </summary>
+        private const DiceType PinballGuideKing = DiceType.KingNormal;
 
-        /// <summary>킹 썬더가 아직 없을 때만 — 이미 가진 세이브(옛 흐름에서 3스테이지로 받았다)는 설명으로 끝낸다.</summary>
+        /// <summary>
+        /// 킹 노멀이 이미 있어도 한다 — 바로 앞의 1스테이지 보상(레어 10종 무작위)에서 먼저 나올 수 있고, 그때 건너뛰면
+        /// 대박 체험을 못 본다. 가진 유저에게는 선물이 그 다이스 1장으로 바뀐다. 가이드는 해금 때 한 번뿐이라 반복되지 않는다.
+        /// </summary>
         private static bool ShouldGuidePinballBonus()
         {
             DiceOwnershipManager ownership = DiceOwnershipManager.Instance;
-            return ownership != null && PinballManager.Instance != null && !ownership.IsOwned(PinballGuideKing);
+            return ownership != null && PinballManager.Instance != null;
         }
 
         /// <summary>
         /// 발사 버튼을 누르게 한다. 그 한 발은 센터핀을 맞히는 궤적으로 정해지고 게이지가 한 번 남기고 채워져 있어
         /// 공이 다 떨어지면 판이 돌아 보상 라운드가 열린다(<see cref="UIPinballPage.GuideBonusNextShot"/>).
-        /// 라운드가 열리면 킹 썬더를 주고 알린 뒤, 라운드는 유저가 스스로 한다.
+        /// 라운드가 열리면 킹 노멀을 주고 알린 뒤, 라운드는 유저가 스스로 한다.
         /// </summary>
         private async UniTask PinballBonusGuideAsync()
         {
@@ -1150,29 +1156,56 @@ namespace OJ.ContentUnlock
             float settle = Time.unscaledTime + SettleSeconds;
             await UniTask.WaitUntil(() => Time.unscaledTime >= settle, PlayerLoopTiming.Update, token);
 
-            overlay.SetTalk("대박! 보너스 게임이 열렸어요!\n선물로 <b>킹 썬더</b>도 드려요.", tapToContinue: true, UITutorialOverlay.TalkPlacement.Top);
+            overlay.SetTalk("대박! 보너스 게임이 열렸어요!\n선물로 <b>킹 노멀</b>도 드려요.", tapToContinue: true, UITutorialOverlay.TalkPlacement.Top);
             await UniTask.WaitUntil(overlay.ConsumeTap, PlayerLoopTiming.Update, token);
 
             overlay.SetTalk("주사위를 굴려 족보가 좋을수록\n공이 많이 나가요. 직접 해 봐요!", tapToContinue: true, UITutorialOverlay.TalkPlacement.Top);
             await UniTask.WaitUntil(overlay.ConsumeTap, PlayerLoopTiming.Update, token);
         }
 
-        // ── 탑 1층 클리어 뒤: 킹 다이스 강화 ────────────────────────────
+        // ── 탑 1층 클리어 뒤: 레어 다이스 강화 ────────────────────────────
 
+        /// <summary>강화할 수 있는 레어가 있을 때만. 없으면 다음 로비 진입에서 다시 본다.</summary>
         private static bool ShouldGuideKingUpgrade()
         {
             TowerProgressManager tower = TowerProgressManager.Instance;
-            DiceOwnershipManager ownership = DiceOwnershipManager.Instance;
-            return tower != null && ownership != null && !tower.KingUpgradeGuideDone
-                && tower.HighestClearedFloor >= 1 && ownership.IsOwned(DiceType.KingThunder);
+            return tower != null && !tower.KingUpgradeGuideDone
+                && tower.HighestClearedFloor >= 1 && FindUpgradableRare() != DiceType.Max;
         }
 
-        /// <summary>1층 보상으로 받은 킹 썬더 카피로 킹 썬더를 강화해 보게 한다. 다이스 탭을 눌러 열고 한 마디 한다.</summary>
+        /// <summary>보유했고 지금 바로 강화할 수 있는 레어 다이스(레어·킹 10종). 없으면 <c>DiceType.Max</c>.</summary>
+        private static DiceType FindUpgradableRare()
+        {
+            DiceOwnershipManager ownership = DiceOwnershipManager.Instance;
+            DiceLevelManager levels = DiceLevelManager.Instance;
+            PointManager points = PointManager.Instance;
+            if (ownership == null || levels == null || points == null)
+                return DiceType.Max;
+
+            foreach (IReadOnlyList<DiceType> group in new[] { DiceEvolution.KingTypes, DiceEvolution.SpecialTypes })
+            {
+                foreach (DiceType type in group)
+                {
+                    if (!ownership.IsOwned(type))
+                        continue;
+
+                    (int goldCost, int scrollCost) = levels.GetNextUpgradeCost(type);
+                    if (UpgradeAffordability.CanUpgrade(levels.IsMaxLevel(type), points.Get(PointType.Gold),
+                            points.Get(PointManager.ToScrollType(type)), goldCost, scrollCost))
+                        return type;
+                }
+            }
+
+            return DiceType.Max;
+        }
+
+        /// <summary>모은 레어 다이스를 강화해 보게 한다. 다이스 탭을 눌러 열고 한 마디 한다.</summary>
         private async UniTask KingUpgradeGuideAsync()
         {
             Button tab = gate != null ? gate.ButtonOf(ContentId.Dice) : null;
             RectTransform target = gate != null ? gate.TargetOf(ContentId.Dice) : null;
-            if (tab == null || target == null)
+            DiceType rare = FindUpgradableRare();
+            if (tab == null || target == null || rare == DiceType.Max)
                 return;
 
             try
@@ -1186,7 +1219,7 @@ namespace OJ.ContentUnlock
                 overlay.Enter();
                 overlay.SetFinger(target);
                 overlay.SetDim(target);
-                overlay.SetTalk("탑 보상으로 <b>킹 썬더</b> 다이스를 받았어요!\n다이스에서 킹 썬더를 강화해 봐요.");
+                overlay.SetTalk("강화할 수 있는 <b>레어 다이스</b>가 있어요!\n다이스에서 강화해 봐요.");
 
                 bool clicked = false;
                 void OnClick() => clicked = true;
@@ -1208,10 +1241,10 @@ namespace OJ.ContentUnlock
                 float settle = Time.unscaledTime + SettleSeconds;
                 await UniTask.WaitUntil(() => Time.unscaledTime >= settle, PlayerLoopTiming.Update, token);
 
-                // 킹 썬더 카드를 짚어 한 번 눌러 보게 한다. 카드는 목록에서 바로 레벨업한다(못 올리면 정보 창이 열린다).
-                await KingCardStepAsync();
+                // 강화할 수 있는 레어 카드를 짚어 한 번 눌러 보게 한다. 카드는 목록에서 바로 레벨업한다(못 올리면 정보 창이 열린다).
+                await RareCardStepAsync(rare);
 
-                overlay.SetTalk("<b>킹 썬더</b>는 강화할수록\n탑과 전투에서 훨씬 강해져요!",
+                overlay.SetTalk("<b>레어 다이스</b>는 강화할수록\n탑과 전투에서 훨씬 강해져요!",
                     tapToContinue: true, UITutorialOverlay.TalkPlacement.Top);
                 await UniTask.WaitUntil(overlay.ConsumeTap, PlayerLoopTiming.Update, token);
 
@@ -1231,17 +1264,17 @@ namespace OJ.ContentUnlock
         }
 
         /// <summary>
-        /// 다이스 목록의 킹 썬더 카드를 보이게 스크롤하고 짚는다. 누르면 그 자리에서 1레벨 오르거나(재료가 있을 때),
+        /// 다이스 목록의 그 레어 카드를 보이게 스크롤하고 짚는다. 누르면 그 자리에서 1레벨 오르거나(재료가 있을 때),
         /// 정보 창이 열린다 — 정보 창이면 닫아 준다(뒤 한 마디가 목록 위에서 나오게). 카드를 못 찾으면 말로만 끝낸다.
         /// </summary>
-        private async UniTask KingCardStepAsync()
+        private async UniTask RareCardStepAsync(DiceType rare)
         {
             UIDiceGrowthItem item = null;
             for (int i = 0; i < 120 && item == null; i++)
             {
                 foreach (UIDiceGrowthItem candidate in UnityEngine.Object.FindObjectsByType<UIDiceGrowthItem>(FindObjectsSortMode.None))
                 {
-                    if (candidate.isActiveAndEnabled && candidate.DiceType == DiceType.KingThunder && candidate.Button != null)
+                    if (candidate.isActiveAndEnabled && candidate.DiceType == rare && candidate.Button != null)
                     {
                         item = candidate;
                         break;
@@ -1254,7 +1287,7 @@ namespace OJ.ContentUnlock
 
             if (item == null)
             {
-                Debug.LogError("[해금] 다이스 목록에서 킹 썬더를 못 찾아 카드 짚기를 건너뛴다.");
+                Debug.LogError("[해금] 다이스 목록에서 " + rare + " 을 못 찾아 카드 짚기를 건너뛴다.");
                 return;
             }
 
@@ -1269,7 +1302,7 @@ namespace OJ.ContentUnlock
             {
                 overlay.SetDim(itemRect);
                 overlay.SetFinger(itemRect);
-                overlay.SetTalk("<b>킹 썬더</b>를 눌러 강화해 봐요!");
+                overlay.SetTalk("이 <b>레어 다이스</b>를 눌러 강화해 봐요!");
                 await UniTask.WaitUntil(() => clicked, PlayerLoopTiming.Update, token);
             }
             finally

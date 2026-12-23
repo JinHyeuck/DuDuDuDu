@@ -49,7 +49,7 @@ MonoBehaviour:
       premiumRewards:
       - pointType: 1
         amount: 250
-      - pointType: 131
+      - pointType: 133
         amount: 1
     - freeRewards:
       - pointType: 0
@@ -83,10 +83,8 @@ MonoBehaviour:
       premiumRewards:
       - pointType: 1
         amount: 500
-      - pointType: 131
-        amount: 1
-      - pointType: 132
-        amount: 1
+      - pointType: 133
+        amount: 2
     - freeRewards:
       - pointType: 0
         amount: 11000
@@ -119,7 +117,7 @@ MonoBehaviour:
       premiumRewards:
       - pointType: 1
         amount: 750
-      - pointType: 131
+      - pointType: 133
         amount: 1
     - freeRewards:
       - pointType: 0
@@ -153,10 +151,8 @@ MonoBehaviour:
       premiumRewards:
       - pointType: 1
         amount: 1000
-      - pointType: 131
-        amount: 1
-      - pointType: 132
-        amount: 1
+      - pointType: 133
+        amount: 2
     - freeRewards:
       - pointType: 0
         amount: 21000
@@ -189,7 +185,7 @@ MonoBehaviour:
       premiumRewards:
       - pointType: 1
         amount: 1250
-      - pointType: 131
+      - pointType: 133
         amount: 1
     - freeRewards:
       - pointType: 0
@@ -223,10 +219,8 @@ MonoBehaviour:
       premiumRewards:
       - pointType: 1
         amount: 1500
-      - pointType: 131
-        amount: 1
-      - pointType: 132
-        amount: 1
+      - pointType: 133
+        amount: 2
   - id: 2026-11
     displayName: "\uC2DC\uC98C 2"
     levels:
@@ -262,7 +256,7 @@ MonoBehaviour:
       premiumRewards:
       - pointType: 1
         amount: 250
-      - pointType: 131
+      - pointType: 133
         amount: 1
     - freeRewards:
       - pointType: 0
@@ -296,10 +290,8 @@ MonoBehaviour:
       premiumRewards:
       - pointType: 1
         amount: 500
-      - pointType: 131
-        amount: 1
-      - pointType: 132
-        amount: 1
+      - pointType: 133
+        amount: 2
     - freeRewards:
       - pointType: 0
         amount: 11000
@@ -332,7 +324,7 @@ MonoBehaviour:
       premiumRewards:
       - pointType: 1
         amount: 750
-      - pointType: 131
+      - pointType: 133
         amount: 1
     - freeRewards:
       - pointType: 0
@@ -366,10 +358,8 @@ MonoBehaviour:
       premiumRewards:
       - pointType: 1
         amount: 1000
-      - pointType: 131
-        amount: 1
-      - pointType: 132
-        amount: 1
+      - pointType: 133
+        amount: 2
     - freeRewards:
       - pointType: 0
         amount: 21000
@@ -402,7 +392,7 @@ MonoBehaviour:
       premiumRewards:
       - pointType: 1
         amount: 1250
-      - pointType: 131
+      - pointType: 133
         amount: 1
     - freeRewards:
       - pointType: 0
@@ -436,10 +426,8 @@ MonoBehaviour:
       premiumRewards:
       - pointType: 1
         amount: 1500
-      - pointType: 131
-        amount: 1
-      - pointType: 132
-        amount: 1
+      - pointType: 133
+        amount: 2
   fallbackSeason:
     id: "\uAE30\uBCF8"
     displayName: "\uC2DC\uC98C (\uAE30\uBCF8 \uBCF4\uC0C1)"
@@ -476,7 +464,7 @@ MonoBehaviour:
       premiumRewards:
       - pointType: 1
         amount: 250
-      - pointType: 131
+      - pointType: 133
         amount: 1
     - freeRewards:
       - pointType: 0
@@ -510,10 +498,8 @@ MonoBehaviour:
       premiumRewards:
       - pointType: 1
         amount: 500
-      - pointType: 131
-        amount: 1
-      - pointType: 132
-        amount: 1
+      - pointType: 133
+        amount: 2
     - freeRewards:
       - pointType: 0
         amount: 11000
@@ -546,7 +532,7 @@ MonoBehaviour:
       premiumRewards:
       - pointType: 1
         amount: 750
-      - pointType: 131
+      - pointType: 133
         amount: 1
     - freeRewards:
       - pointType: 0
@@ -580,10 +566,8 @@ MonoBehaviour:
       premiumRewards:
       - pointType: 1
         amount: 1000
-      - pointType: 131
-        amount: 1
-      - pointType: 132
-        amount: 1
+      - pointType: 133
+        amount: 2
     - freeRewards:
       - pointType: 0
         amount: 21000
@@ -616,7 +600,7 @@ MonoBehaviour:
       premiumRewards:
       - pointType: 1
         amount: 1250
-      - pointType: 131
+      - pointType: 133
         amount: 1
     - freeRewards:
       - pointType: 0
@@ -650,7 +634,5 @@ MonoBehaviour:
       premiumRewards:
       - pointType: 1
         amount: 1500
-      - pointType: 131
-        amount: 1
-      - pointType: 132
-        amount: 1
+      - pointType: 133
+        amount: 2

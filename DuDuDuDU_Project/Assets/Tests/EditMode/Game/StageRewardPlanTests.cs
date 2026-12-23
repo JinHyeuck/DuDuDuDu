@@ -18,7 +18,7 @@ namespace OJ.Game.Tests
         // 그래서 시작 레벨을 3 으로 본다. 2스테이지의 "노멀 3" 몫은 이미 올라 있어 노멀 2장은 보너스다(필요량 0).
 
         // 1스테이지 15웨이브: 레어 다이스 두 개를 3레벨까지 — 한 개당 1+2 = 3장, 합 6장(랜덤 레어 카피).
-        private const int RareDiceCount = 2, RareDiceCopies = 3;
+        private const int RareDicePerStage = 1;
         private static readonly (int[] equip, (PointType scroll, int level)[] dice)[] Plan =
         {
             (new[] { 3, 2, 2, 2, 2, 2 }, new[] { (PointType.ThunderScroll, 2), (PointType.FireScroll, 2) }),
@@ -115,13 +115,12 @@ namespace OJ.Game.Tests
             foreach (PointType scroll in EquipScroll)
                 Assert.IsTrue(tier1.Contains(scroll), "10웨이브 보상에 " + scroll + " 이 없다.");
 
-            // 15웨이브: 랜덤 레어 카피가 레어 다이스 두 개를 3레벨까지 올릴 만큼.
+            // 15웨이브: 레어 다이스 무작위 1장.
             int copies = 0;
             foreach (StageRewardEntry e in StageRewardPlan.Build(1, 2))
-                if (e.pointType == PointType.RandomRareCopy)
+                if (e.pointType == PointType.RandomRareKingCopy)
                     copies += e.amount;
-            Assert.AreEqual(RareDiceCount * RareDiceCopies, copies);
-            Assert.AreEqual(DiceCopyCurve.CumulativeCopies(3), RareDiceCopies, "레어 다이스 하나를 Lv3 까지 올리는 장수");
+            Assert.AreEqual(RareDicePerStage, copies);
         }
 
         [Test]
@@ -129,7 +128,7 @@ namespace OJ.Game.Tests
         {
             var allowed = new HashSet<PointType>
             {
-                PointType.Gold, PointType.Stamina, PointType.PinballTicket, PointType.RandomRareCopy,
+                PointType.Gold, PointType.Stamina, PointType.PinballTicket, PointType.RandomRareKingCopy,
                 PointType.WeaponScroll, PointType.HelmetScroll, PointType.ArmorScroll, PointType.RingScroll,
                 PointType.ShoesScroll, PointType.NecklaceScroll,
                 PointType.NormalScroll, PointType.FireScroll, PointType.IceScroll, PointType.PoisonScroll, PointType.ThunderScroll,
@@ -147,16 +146,15 @@ namespace OJ.Game.Tests
             Assert.IsFalse(Totals(1).ContainsKey(PointType.PinballTicket));
             Assert.AreEqual(30, Totals(2)[PointType.Stamina]);
             Assert.AreEqual(30, Totals(2)[PointType.PinballTicket]);
-            Assert.AreEqual(1, Totals(2)[PointType.RandomRareCopy]);
-            Assert.AreEqual(1, Totals(3)[PointType.RandomRareCopy]);
+            Assert.AreEqual(1, Totals(2)[PointType.RandomRareKingCopy]);
+            Assert.AreEqual(1, Totals(3)[PointType.RandomRareKingCopy]);
         }
 
         [Test]
-        public void KingCopiesStartAtStageFour()
+        public void EveryEarlyStageGivesOneRareDice()
         {
-            Assert.IsFalse(Totals(3).ContainsKey(PointType.RandomKingCopy));
-            for (int stage = 4; stage <= 10; stage++)
-                Assert.AreEqual(2, Totals(stage)[PointType.RandomKingCopy]);
+            for (int stage = 1; stage <= 10; stage++)
+                Assert.AreEqual(RareDicePerStage, Totals(stage)[PointType.RandomRareKingCopy], stage + "스테이지");
         }
 
         /// <summary>옛 등급 공용 재화(레어석·신화석)는 보상표에서 완전히 빠졌다.</summary>

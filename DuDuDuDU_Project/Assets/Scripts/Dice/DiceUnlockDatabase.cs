@@ -286,8 +286,8 @@ namespace OJ.Dice
         /// <b>요구 별은 3의 배수여야 한다.</b> 별 보상이 3별 간격으로만 존재하기 때문이고,
         /// 어긋나면 그 다이스는 그 경로로 영영 안 열린다. <see cref="Validate"/> 가 잡는다.
         ///
-        /// <b>스테이지 3 은 KingThunder 다</b>(2026-10-20 개정, 전엔 14). 3성 썬더에서 바로 킹썬더로 진화할 수 있어
-        /// 4스테이지 유도(<c>KingThunderGuide</c>)가 그 길을 밟게 한다.
+        /// <b>스테이지가 여는 다이스는 없다</b>(2026-12-23 사용자 결정). 스테이지는 깰 때마다 레어 10종 무작위를 주고,
+        /// 첫 킹은 핀볼 첫 가이드가 주는 킹 노멀이다. 4스테이지 유도(<c>FirstKingGuide</c>)도 그 킹 노멀을 쓴다.
         /// </summary>
         public static List<DiceUnlockDefinition> BuildDefaults()
         {
@@ -301,7 +301,7 @@ namespace OJ.Dice
 
                 Make(DiceType.KingFire, price: 1, floor: 30),
                 Make(DiceType.KingIce, price: 1, floor: 100),
-                Make(DiceType.KingThunder, price: 1, stage: 3),
+                Make(DiceType.KingThunder, price: 1),
                 Make(DiceType.KingNormal, price: 1, floor: 190),
                 Make(DiceType.KingPoison, price: 1, floor: 250),
             };

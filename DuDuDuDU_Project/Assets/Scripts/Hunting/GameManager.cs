@@ -169,7 +169,34 @@ namespace OJ.Hunting
         /// <b><c>Time.timeScale</c> 을 읽지 않는다.</b> 확인 창이 떠 있는 동안 그 값은 0 이라,
         /// 되돌리기를 누른 시점에 물으면 언제나 0 이 돌아온다.
         /// </summary>
-        public float CurrentTimeSpeed => timeSpeed;
+        public float CurrentTimeSpeed
+        {
+            get
+            {
+#if UNITY_EDITOR || DEV_DEFINE
+                if (OJ.Dev.DevCheatFlags.BattleSpeed > 0f)
+                    return OJ.Dev.DevCheatFlags.BattleSpeed;
+#endif
+                return timeSpeed;
+            }
+        }
+
+#if UNITY_EDITOR || DEV_DEFINE
+        /// <summary>
+        /// 배속 치트를 바꾼 직후 지금 웨이브에 바로 건다. 확인 창으로 멈춰 있으면(0) 건드리지 않는다 —
+        /// 창이 닫힐 때 <see cref="CurrentTimeSpeed"/> 로 되살아난다.
+        /// </summary>
+        internal void DevApplyBattleSpeed()
+        {
+            if (inGameState != InGameState.Wave)
+                return;
+
+            if (Time.timeScale > 0f)
+                Time.timeScale = CurrentTimeSpeed;
+            SetSpeedText();
+        }
+#endif
+
         [SerializeField] private float returnToLobbyDelay = 1.0f;
 
         /// <summary>
@@ -499,11 +526,23 @@ namespace OJ.Hunting
         private void CancelRewind()
         {
             battle.Rewind.NotifyOfferClosed();
-            Time.timeScale = timeSpeed;
+            Time.timeScale = CurrentTimeSpeed;
         }
 
         public void OnClick_Speed()
         {
+#if UNITY_EDITOR || DEV_DEFINE
+            // 배속 치트가 켜져 있으면 이 버튼은 치트를 끄고 x1 로 되돌린다. 안 그러면 눌러도 아무 일이 없다.
+            if (OJ.Dev.DevCheatFlags.BattleSpeed > 0f)
+            {
+                OJ.Dev.DevCheatFlags.BattleSpeed = 0f;
+                timeSpeed = 1f;
+                Time.timeScale = timeSpeed;
+                SetSpeedText();
+                return;
+            }
+#endif
+
             if (timeSpeed == 1f)
                 timeSpeed = 1.5f;
             else if (timeSpeed == 1.5f)
@@ -511,14 +550,14 @@ namespace OJ.Hunting
             else
                 timeSpeed = 1f;
 
-            Time.timeScale = timeSpeed;
+            Time.timeScale = CurrentTimeSpeed;
 
             SetSpeedText();
         }
 
         private void SetSpeedText()
         {
-            SpeedText?.SetText(string.Format("x{0:0.#}", timeSpeed));
+            SpeedText?.SetText(string.Format("x{0:0.#}", CurrentTimeSpeed));
         }
 
         public void ChangeState(InGameState state)
@@ -596,7 +635,7 @@ namespace OJ.Hunting
                 themeFlow?.OnWaveStarted(CurrentWaveIndex);
                 Synergy?.NotifyWaveEntered();
                 battle.Spawner.PlayWave();
-                Time.timeScale = timeSpeed;
+                Time.timeScale = CurrentTimeSpeed;
                 WaveMonsterDeadCount = 0;
                 waveSpGranted = 0;
                 SetSpeedText();
@@ -895,7 +934,7 @@ namespace OJ.Hunting
         {
             deathRewindPromptOpen = false;
             battle.Rewind.NotifyOfferClosed();
-            Time.timeScale = timeSpeed;
+            Time.timeScale = CurrentTimeSpeed;
             FinalizeDefeat();
         }
 
@@ -1168,12 +1207,12 @@ namespace OJ.Hunting
                 initialSummonPoint: 0,
                 initialSummonCost: 0);
 
-            // 4스테이지 첫 진입이면 킹 썬더 유도를 건다. 매 판 정해서(끄는 쪽도) 지난 판의 대본이 남지 않게 한다.
+            // 4스테이지 첫 진입이면 첫 킹(킹 노멀) 유도를 건다. 매 판 정해서(끄는 쪽도) 지난 판의 대본이 남지 않게 한다.
             int guideBestGrade = StageProgressManager.Instance != null
                 ? (int)StageProgressManager.Instance.GetBestClearGrade(CurrentStageData.stageIndex)
                 : 0;
-            battle.Tutorial.SetKingThunderGuide(
-                KingThunderGuide.Applies(false, false, CurrentStageData.stageIndex, guideBestGrade));
+            battle.Tutorial.SetFirstKingGuide(
+                FirstKingGuide.Applies(false, false, CurrentStageData.stageIndex, guideBestGrade));
 
             battle.ElementUpgrade.ResetRunState();
             // 웨이브 범위 상태는 Run.BeginRun 이 못 지운다 — 매니저 안에 있기 때문이다.
@@ -1882,7 +1921,7 @@ namespace OJ.Hunting
             if (RelicManager.Instance != null)
                 normalRewards = RelicManager.Instance.ApplyStageClearRewardBonus(normalRewards);
 
-            // 이 스테이지가 여는 다이스(3스테이지 = 킹 썬더)는 클리어 즉시 준다. 이미 보유면 환급이 보상에 붙는다.
+            // 이 스테이지가 여는 다이스(DiceUnlockDatabase, 지금은 없다)는 클리어 즉시 준다. 이미 보유면 환급이 보상에 붙는다.
             StageRewardManager.Instance?.GrantStageClearDice(stageIndex, normalRewards);
             PointRewardUtility.GrantRewards(normalRewards);
 
@@ -1913,7 +1952,7 @@ namespace OJ.Hunting
                 return;
             }
 
-            // 진 판이 킹 썬더를 안 쓴 판이면 "킹을 만들어 보세요" 를 알려 준다(KingHintRules).
+            // 진 판이 킹을 안 쓴 판이면 "킹을 만들어 보세요" 를 알려 준다(KingHintRules).
             if (!isWin && ShouldShowKingHint(stageIndex))
             {
                 ShowKingHintThenLobby();
@@ -1926,7 +1965,7 @@ namespace OJ.Hunting
         private bool ShouldShowKingHint(int stageIndex)
         {
             DiceOwnershipManager ownership = DiceOwnershipManager.Instance;
-            bool owns = ownership != null && ownership.IsOwned(DiceType.KingThunder);
+            bool owns = ownership != null && ownership.IsOwned(DiceType.KingNormal);
 
             bool kingOnBoard = false;
             UIDice[] map = battle.Board != null ? battle.Board.diceMap : null;
@@ -1945,7 +1984,7 @@ namespace OJ.Hunting
 
         private void ShowKingHintThenLobby()
         {
-            int stones = DiceEvolution.GetEvolveCost(DiceType.Thunder);
+            int stones = DiceEvolution.GetEvolveCost(DiceType.Normal);
             UIConfirmDialog dialog = GameContainer.UI?.Get<UIConfirmDialog>();
             if (dialog == null)
             {
@@ -1954,8 +1993,8 @@ namespace OJ.Hunting
             }
 
             dialog.Open(
-                "킹 썬더를 써 보세요!",
-                "킹 썬더는 일반 다이스보다 훨씬 강해요.\n3성 번개를 진화할 때 킹 썬더를 골라 보세요.\n(마석 " + stones + "개)",
+                "킹 노멀을 써 보세요!",
+                "킹 노멀은 일반 다이스보다 훨씬 강해요.\n3성 노멀을 진화할 때 킹 노멀을 골라 보세요.\n(마석 " + stones + "개)",
                 "확인",
                 null,
                 () => SceneFlowManager.LoadLobby());

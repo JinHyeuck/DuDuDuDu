@@ -57,7 +57,7 @@ MonoBehaviour:
     enabled: 1
     rewards:
     - pointType: 100
-      amount: 5
+      amount: 1
   - id: daily_equipment_level
     action: 5
     subKey: 
@@ -124,7 +124,7 @@ MonoBehaviour:
   - requiredClearCount: 7
     rewards:
     - pointType: 6
-      amount: 3
+      amount: 36
   - requiredClearCount: 9
     rewards:
     - pointType: 1

@@ -16,6 +16,11 @@ namespace OJ.Dev
         /// <summary>벽이 피해를 받지 않는다. 전투 밖에서 미리 켜 둘 수 있다.</summary>
         internal static bool WallInvincible { get; set; }
 
+        /// <summary>
+        /// 웨이브 배속 치트(3·5·10). 0 이면 꺼짐 — 게임의 배속 버튼 값(1·1.5·2)을 그대로 쓴다.
+        /// 끄기 전까지 다음 판에도 이어진다. 전투 화면의 배속 버튼을 눌러도 꺼진다.
+        /// </summary>
+        internal static float BattleSpeed { get; set; }
     }
 }
 #endif

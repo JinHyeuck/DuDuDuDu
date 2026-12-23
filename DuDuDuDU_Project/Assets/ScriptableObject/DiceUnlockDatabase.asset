@@ -51,7 +51,7 @@ MonoBehaviour:
   - diceType: 203
     price: 1
     starRequirement: 0
-    stageRequirement: 3
+    stageRequirement: 0
     towerFloor: 0
   - diceType: 200
     price: 1
