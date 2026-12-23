@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using OJ.Core;
 
 namespace OJ.Synergy
@@ -8,21 +9,26 @@ namespace OJ.Synergy
     /// </summary>
     public static class SynergyText
     {
-        /// <summary>리롤 버튼의 비용 표기. 티켓이 모자라면 모자란 만큼 골드로 메꾼 모습을 보여 준다.</summary>
-        public static string RerollCostLabel(int cost, int tickets, int gold)
+        /// <summary>강조 색(금색). 수치와 BEST 표시에 쓴다.</summary>
+        public const string EmphasisColor = "#FFD440";
+
+        // "8초간" 같은 지속 시간은 뺀다 — 옵션의 세기는 그 뒤에 오는 수치다.
+        private static readonly Regex Amount = new Regex(@"\d+(?!\d*초)(%|회|발|번|마리|개|성)?", RegexOptions.CultureInvariant);
+
+        /// <summary>
+        /// 문구의 수치를 금색으로 칠하고, 줄이 낱말 중간에서 끊기지 않게 낱말마다 묶는다
+        /// (TMP 는 한글을 글자 단위로 끊는다).
+        /// </summary>
+        public static string Emphasize(string text)
         {
-            if (!SynergyRules.TryPay(cost, tickets, gold, out int ticketsUsed, out int goldUsed))
-            {
-                // 못 낸다 — 티켓 기준으로 보여 준다.
-                return "티켓 " + cost;
-            }
+            if (string.IsNullOrEmpty(text))
+                return string.Empty;
 
-            if (goldUsed == 0)
-                return "티켓 " + ticketsUsed;
+            string[] words = text.Split(' ');
+            for (int i = 0; i < words.Length; i++)
+                words[i] = "<nobr>" + Amount.Replace(words[i], "<color=" + EmphasisColor + ">$0</color>") + "</nobr>";
 
-            return ticketsUsed == 0
-                ? "골드 " + goldUsed.ToString("N0")
-                : "티켓 " + ticketsUsed + " + 골드 " + goldUsed.ToString("N0");
+            return string.Join(" ", words);
         }
 
         public static string CategoryName(SynergyCategory category)
@@ -34,6 +40,19 @@ namespace OJ.Synergy
                 case SynergyCategory.Action: return "행동";
                 case SynergyCategory.Unified: return "통합";
                 default: return category.ToString();
+            }
+        }
+
+        /// <summary>계열이 무엇으로 발동하는지 한 줄.</summary>
+        public static string CategoryInfo(SynergyCategory category)
+        {
+            switch (category)
+            {
+                case SynergyCategory.Dice: return "다이스가 공격할수록 발동";
+                case SynergyCategory.Combat: return "처치, 웨이브, 벽 피격으로 발동";
+                case SynergyCategory.Action: return "SP, 머지, 소환으로 발동";
+                case SynergyCategory.Unified: return "다른 시너지가 발동하면 발동";
+                default: return string.Empty;
             }
         }
 
