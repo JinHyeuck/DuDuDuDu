@@ -33,7 +33,6 @@ namespace OJ.EditorTools
 
         private const string BattleScene = "Assets/Scenes/BattleScene.unity";
         private const string ResultDialog = "Assets/Prefab/Refactory/BattleScene/UIStageResultDialog.prefab";
-        private const string RewardElement = "Assets/Prefab/Hunting/UIRewardElement.prefab";
         private const string CombatPower = "Assets/Prefab/Lobby/UICombatPowerDisplay.prefab";
 
         private enum Face { Hanna }
@@ -82,7 +81,7 @@ namespace OJ.EditorTools
             new Spec(ResultDialog, "View/BackButton/Text (TMP)", Face.Hanna, 40f, "ffffff", true, "(주석 40pt / 버튼)"),
 
             // ── 보상 칸 (그룹 보상) ────────────────────────────────────
-            new Spec(RewardElement, "AmountText", Face.Hanna, 35f, "ffffff", true, "보상/3,000"),
+            // 보상 수량은 칸 크기에 맞춰 자동으로 줄어든다 — RewardCellPrefabTool 이 정한다.
 
             // ── 전투력 알림 (그룹 강해졌을경우) — BM HANNA, 외곽선 없음 ──
             new Spec(CombatPower, "ToastRoot/PowerText", Face.Hanna, 60f, "ffd200", false, "130.00k"),

@@ -4,7 +4,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using OJ.Core;
-using OJ.Point;
+using OJ.Hunting;
 
 namespace OJ.Mission
 {
@@ -38,8 +38,7 @@ namespace OJ.Mission
         private const float GaugeWidth = GaugeOuterWidth - 2f * GaugeBorder;
 
         [SerializeField] private Image background;
-        [SerializeField] private Image rewardIcon;
-        [SerializeField] private TMP_Text rewardAmountText;
+        [SerializeField] private UIRewardElement rewardCell;
         [SerializeField] private TMP_Text titleText;
         [SerializeField] private Image gaugeFill;
         [SerializeField] private TMP_Text progressText;
@@ -158,24 +157,18 @@ namespace OJ.Mission
         /// </summary>
         private void BindReward(IReadOnlyList<MissionReward> rewards, bool done)
         {
-            bool has = rewards != null && rewards.Count > 0;
+            if (rewardCell == null)
+                return;
 
-            if (rewardIcon != null)
+            if (rewards == null || rewards.Count == 0)
             {
-                Sprite icon = has ? PointRewardUtility.GetPointIcon(rewards[0].pointType) : null;
-                rewardIcon.sprite = icon;
-                rewardIcon.color = done ? UIMissionUIFactory.DoneTint : Color.white;
-
-                // 스프라이트가 없으면 칸을 숨긴다. 켜 두면 흰 사각형이 남는데,
-                // 그것이 "아이콘이 없다" 인지 "아이콘이 흰색" 인지 구분되지 않는다.
-                rewardIcon.enabled = icon != null;
-                if (has)
-                    RandomDiceIconCycle.Attach(rewardIcon, rewards[0].pointType);
-                OJ.Bag.ItemInfoTap.Attach(rewardIcon, has ? rewards[0].pointType : default, has);
+                rewardCell.BindEmpty();
+                return;
             }
 
-            if (rewardAmountText != null)
-                rewardAmountText.SetText(has ? "x" + rewards[0].amount.ToString() : string.Empty);
+            rewardCell.BindPoint(rewards[0].pointType, rewards[0].amount);
+            if (done)
+                rewardCell.TintIcon(UIMissionUIFactory.DoneTint);
         }
 
         // ── 굽기 ───────────────────────────────────────────────────────
@@ -211,25 +204,8 @@ namespace OJ.Mission
             mark.color = UIMissionUIFactory.MailMarkTint;
 
             // 칸 — Itme_Slot_0 x2.25(실측: 보이는 45px 가 101px, 주석 2.3).
-            UIMissionUIFactory.Picture(
-                t, "Slot", "ItemSlot/Itme_Slot_0", new Vector2(144f, 144f), new Vector2(-323f, 5.5f));
-
-            Image icon = UIMissionUIFactory.CreateImage("RewardIcon", t, Color.white);
-            UIMissionUIFactory.SetRect(icon.rectTransform, new Vector2(80f, 80f), new Vector2(-324f, 6.5f));
-            icon.raycastTarget = false;
-            icon.preserveAspect = true;
-
-            // 그림이 없는 채로 켜 두면 흰 사각형이 칸을 덮는다. 굽기 상태에서는 끄고 Bind 가 켠다.
-            icon.enabled = false;
-            row.rewardIcon = icon;
-
-            // 수량은 자릿수가 데이터에 달렸다(50 부터 2000000 까지). 고정 크기로 두면
-            // 큰 값이 칸 밖으로 흘러 옆 줄 위에 겹쳐 찍힌다 — 실제로 30000 에서 그랬다.
-            row.rewardAmountText = UIMissionUIFactory.CreateFittedText(
-                "RewardAmount", t, "0", 28f, 14f,
-                TextAlignmentOptions.Right, Color.white, font);
-            UIMissionUIFactory.SetRect(
-                row.rewardAmountText.rectTransform, new Vector2(84f, 34f), new Vector2(-318f, -24f));
+            row.rewardCell = UIMissionUIFactory.RewardCell(
+                t, "RewardCell", "ItemSlot/Itme_Slot_0", 144f, new Vector2(-323f, 5.5f));
 
             // 제목 — 35pt, 왼쪽 끝 x 320(판 기준 -217.5).
             row.titleText = UIMissionUIFactory.CreateText(

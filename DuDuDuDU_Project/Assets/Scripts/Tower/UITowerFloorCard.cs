@@ -298,7 +298,7 @@ namespace OJ.Tower
             UITowerUIFactory.SetRect(rewardCaption.rectTransform, new Vector2(128f, 40f), new Vector2(0f, 38f));
 
             card.rewardIcon = UITowerUIFactory.CreateImage("Icon", box.transform, Color.white);
-            UITowerUIFactory.SetRect(card.rewardIcon.rectTransform, new Vector2(64f, 64f), new Vector2(0f, -8f));
+            UITowerUIFactory.SetRect(card.rewardIcon.rectTransform, new Vector2(91f, 91f), new Vector2(0f, -14f));
             card.rewardIcon.preserveAspect = true;
             card.rewardIcon.raycastTarget = false;
             card.rewardIcon.enabled = false;

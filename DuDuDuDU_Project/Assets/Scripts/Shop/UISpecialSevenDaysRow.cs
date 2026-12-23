@@ -4,7 +4,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using OJ.Core;
-using OJ.Point;
+using OJ.Hunting;
 using OJ.SeasonPass;
 
 namespace OJ.Shop
@@ -31,9 +31,7 @@ namespace OJ.Shop
         [SerializeField] private TMP_Text numberText;
         [SerializeField] private TMP_Text titleText;
         [SerializeField] private TMP_Text progressText;
-        [SerializeField] private GameObject[] rewardRoots = new GameObject[MaxRewards];
-        [SerializeField] private Image[] rewardIcons = new Image[MaxRewards];
-        [SerializeField] private TMP_Text[] rewardTexts = new TMP_Text[MaxRewards];
+        [SerializeField] private UIRewardElement[] rewardCells = new UIRewardElement[MaxRewards];
         [SerializeField] private Button claimButton;
         [SerializeField] private GameObject statusRoot;
         [SerializeField] private TMP_Text statusText;
@@ -110,23 +108,12 @@ namespace OJ.Shop
             for (int i = 0; i < MaxRewards; i++)
             {
                 bool has = view.Rewards != null && i < view.Rewards.Count && view.Rewards[i].amount > 0;
-                if (rewardRoots[i] != null)
-                    rewardRoots[i].SetActive(has);
-                if (!has)
+                if (rewardCells[i] == null)
                     continue;
 
-                ShopDatabase.Reward reward = view.Rewards[i];
-                if (rewardIcons[i] != null)
-                {
-                    Sprite sprite = PointRewardUtility.GetPointIcon(reward.pointType);
-                    rewardIcons[i].sprite = sprite;
-                    rewardIcons[i].enabled = sprite != null;
-                    RandomDiceIconCycle.Attach(rewardIcons[i], reward.pointType);
-                    OJ.Bag.ItemInfoTap.Attach(rewardIcons[i], reward.pointType);
-                }
-
-                if (rewardTexts[i] != null)
-                    rewardTexts[i].SetText("x" + reward.amount.ToString("N0", CultureInfo.InvariantCulture));
+                rewardCells[i].gameObject.SetActive(has);
+                if (has)
+                    rewardCells[i].BindPoint(view.Rewards[i].pointType, view.Rewards[i].amount);
             }
 
             // 노란 버튼은 받을 수 있을 때만. 나머지는 어두운 판에 상태 글자 — 쌓임·미도래는 자물쇠까지.
@@ -217,30 +204,12 @@ namespace OJ.Shop
             SetPlain(row.progressText, plainMaterial);
             UISeasonPassUIFactory.SetRect(row.progressText.rectTransform, new Vector2(300f, 50f), new Vector2(-191.5f, -18.5f));
 
-            // 보상 — 슬롯 x2(보이는 90), 아이콘 x1.5. 수량은 슬롯 아래 테두리에 걸친다(시안 주석).
+            // 보상 — 공용 칸 x2(보이는 90).
             // 첫 칸은 보라(Itme_Slot_3), 둘째 칸은 파랑(Itme_Slot_2) — 시안 그대로.
             string[] slots = { "ItemSlot/Itme_Slot_3", "ItemSlot/Itme_Slot_2" };
             for (int i = 0; i < MaxRewards; i++)
-            {
-                GameObject item = UISeasonPassUIFactory.CreateRect("Reward" + i, t);
-                UISeasonPassUIFactory.SetRect(item.GetComponent<RectTransform>(), new Vector2(90f, 90f),
-                    new Vector2(38.5f + i * 109f, 10.5f));
-                row.rewardRoots[i] = item;
-
-                UISeasonPassUIFactory.Picture(item.transform, "Slot", slots[i], new Vector2(128f, 128f), Vector2.zero);
-
-                Image icon = UISeasonPassUIFactory.CreateImage("Icon", item.transform, Color.white);
-                UISeasonPassUIFactory.SetRect(icon.rectTransform, new Vector2(96f, 96f), new Vector2(0f, 1.5f));
-                icon.raycastTarget = false;
-                icon.preserveAspect = true;
-                icon.enabled = false;
-                row.rewardIcons[i] = icon;
-
-                TMP_Text label = UISeasonPassUIFactory.CreateFittedText("Amount", item.transform, "300", 30f, 20f,
-                    TextAlignmentOptions.Center, Color.white, font);
-                UISeasonPassUIFactory.SetRect(label.rectTransform, new Vector2(108f, 40f), new Vector2(-1f, -41.5f));
-                row.rewardTexts[i] = label;
-            }
+                row.rewardCells[i] = OJ.Mission.UIMissionUIFactory.RewardCell(
+                    t, "RewardCell" + i, slots[i], 128f, new Vector2(38.5f + i * 109f, 10.5f));
 
             // 받기 버튼 — Big_Btn_Yellow x4, 보이는 227x100. 여백(위 6·아래 2·좌우 4) x4 → +32, 그림이 8 아래로 치우쳐 위로 8.
             Image claim = UISeasonPassUIFactory.Sliced(t, "ClaimButton", "Ingame/Big_Btn_Yellow", 4f,
