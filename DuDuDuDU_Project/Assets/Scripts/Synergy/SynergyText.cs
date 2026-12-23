@@ -75,20 +75,20 @@ namespace OJ.Synergy
             switch (dice)
             {
                 case DiceType.Normal: return "노멀";
-                case DiceType.Fire: return "불";
-                case DiceType.Ice: return "얼음";
-                case DiceType.Thunder: return "번개";
-                case DiceType.Poison: return "독";
+                case DiceType.Fire: return "파이어";
+                case DiceType.Ice: return "아이스";
+                case DiceType.Thunder: return "썬더";
+                case DiceType.Poison: return "포이즌";
                 case DiceType.Tornado: return "토네이도";
                 case DiceType.Stun: return "스턴";
                 case DiceType.ArmorBreak: return "아머브레이크";
                 case DiceType.Wind: return "윈드";
                 case DiceType.Time: return "타임";
                 case DiceType.KingNormal: return "킹 노멀";
-                case DiceType.KingFire: return "킹 불";
-                case DiceType.KingIce: return "킹 얼음";
-                case DiceType.KingThunder: return "킹 번개";
-                case DiceType.KingPoison: return "킹 독";
+                case DiceType.KingFire: return "킹 파이어";
+                case DiceType.KingIce: return "킹 아이스";
+                case DiceType.KingThunder: return "킹 썬더";
+                case DiceType.KingPoison: return "킹 포이즌";
                 default: return dice.ToString();
             }
         }

@@ -189,7 +189,7 @@ namespace OJ.Tower
             {
                 DiceUnlockDefinition next = progress.GetNextUnlock();
                 unlockGoalText.SetText(next != null
-                    ? next.towerFloor + "층 · " + next.diceType + " 해금"
+                    ? next.towerFloor + "층 · " + TowerDiceText.NameOf(next.diceType) + " 해금"
                     : "모든 다이스 사용 가능");
             }
 

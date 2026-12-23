@@ -15,7 +15,7 @@ MonoBehaviour:
   metas:
   - diceType: 0
     elementType: 00000000
-    displayName: Normal Dice
+    displayName: "\uB178\uBA40 \uB2E4\uC774\uC2A4"
     description: "\uAC00\uC7A5 \uAC00\uAE4C\uC6B4 \uC801 \uD558\uB098\uB97C \uACF5\uACA9\uD569\uB2C8\uB2E4.
       \uBD80\uAC00 \uD6A8\uACFC\uB294 \uC5C6\uC9C0\uB9CC \uCFE8\uD0C0\uC784\uC774
       \uC9E7\uC544 \uAFB8\uC900\uD788 \uD53C\uD574\uB97C \uC313\uC2B5\uB2C8\uB2E4."
@@ -53,7 +53,7 @@ MonoBehaviour:
       description: "\uCD5C\uC885 \uB300\uBBF8\uC9C0 30% \uC99D\uAC00"
   - diceType: 1
     elementType: 01000000
-    displayName: Fire Dice
+    displayName: "\uD30C\uC774\uC5B4 \uB2E4\uC774\uC2A4"
     description: "\uC801 \uD558\uB098\uB97C \uACF5\uACA9\uD558\uACE0 \uBA85\uC911
       \uC9C0\uC810 \uC8FC\uBCC0\uC73C\uB85C \uD3ED\uBC1C\uC744 \uC77C\uC73C\uD0B5\uB2C8\uB2E4.
       \uC801\uC774 \uBAB0\uB824 \uC788\uC744\uC218\uB85D \uAC15\uD574\uC9D1\uB2C8\uB2E4."
@@ -91,7 +91,7 @@ MonoBehaviour:
       description: "\uD3ED\uBC1C \uCD5C\uC885 \uD53C\uD574 30% \uC99D\uAC00"
   - diceType: 2
     elementType: 02000000
-    displayName: Ice Dice
+    displayName: "\uC544\uC774\uC2A4 \uB2E4\uC774\uC2A4"
     description: "\uC801 \uD558\uB098\uB97C \uACF5\uACA9\uD558\uACE0 \uB454\uD654\uB97C
       \uAC81\uB2C8\uB2E4. \uBCBD\uAE4C\uC9C0 \uC624\uB294 \uC2DC\uAC04\uC744 \uBC8C\uC5B4
       \uC8FC\uB294 \uBC29\uC5B4\uD615 \uB2E4\uC774\uC2A4\uC785\uB2C8\uB2E4."
@@ -129,7 +129,7 @@ MonoBehaviour:
         \uC99D\uAC00"
   - diceType: 3
     elementType: 03000000
-    displayName: Thunder Dice
+    displayName: "\uC36C\uB354 \uB2E4\uC774\uC2A4"
     description: "\uC801 \uD558\uB098\uB97C \uACF5\uACA9\uD558\uBA74 \uBC88\uAC1C\uAC00
       \uC8FC\uBCC0\uC73C\uB85C \uC804\uC774\uB429\uB2C8\uB2E4. \uB113\uAC8C \uD37C\uC9C4
       \uC801\uC744 \uD6D1\uB294 \uB370 \uC88B\uC2B5\uB2C8\uB2E4."
@@ -168,7 +168,7 @@ MonoBehaviour:
       description: "\uC804\uC774 \uD53C\uD574 30% \uC99D\uAC00"
   - diceType: 4
     elementType: 04000000
-    displayName: Poison Dice
+    displayName: "\uD3EC\uC774\uC98C \uB2E4\uC774\uC2A4"
     description: "\uC801 \uD558\uB098\uB97C \uACF5\uACA9\uD558\uACE0 \uC911\uB3C5\uC744
       \uAC81\uB2C8\uB2E4. \uC911\uB3C5\uC740 \uB0A8\uC740 \uCCB4\uB825\uC5D0 \uBE44\uB840\uD574
       \uD53C\uD574\uB97C \uC8FC\uBBC0\uB85C \uCCB4\uB825\uC774 \uB450\uAEBC\uC6B4
@@ -207,8 +207,8 @@ MonoBehaviour:
       description: "\uC911\uB3C5 \uC9C0\uC18D\uC2DC\uAC04 50% \uC99D\uAC00"
   - diceType: 100
     elementType: 00000000
-    displayName: Tornado Dice
-    description: "\uB178\uB9D0 \uB2E4\uC774\uC2A4\uAC00 \uC9C4\uD654\uD55C \uBAA8\uC2B5\uC785\uB2C8\uB2E4.
+    displayName: "\uD1A0\uB124\uC774\uB3C4 \uB2E4\uC774\uC2A4"
+    description: "\uB178\uBA40 \uB2E4\uC774\uC2A4\uAC00 \uC9C4\uD654\uD55C \uBAA8\uC2B5\uC785\uB2C8\uB2E4.
       \uC801\uC744 \uACF5\uACA9\uD558\uBA74\uC11C \uC8FC\uBCC0\uC758 \uC801\uB4E4\uC744
       \uBA85\uC911 \uC9C0\uC810\uC73C\uB85C \uB04C\uC5B4\uB2F9\uACA8, \uB4A4\uC774\uC5B4
       \uC624\uB294 \uAD11\uC5ED \uACF5\uACA9\uC774 \uD55C \uBC88\uC5D0 \uC4F8\uC5B4
@@ -242,7 +242,7 @@ MonoBehaviour:
       description: "\uCD5C\uC885 \uB300\uBBF8\uC9C0 30% \uC99D\uAC00"
   - diceType: 101
     elementType: 04000000
-    displayName: Stun Dice
+    displayName: "\uC2A4\uD134 \uB2E4\uC774\uC2A4"
     description: "\uD3EC\uC774\uC98C \uB2E4\uC774\uC2A4\uAC00 \uC9C4\uD654\uD55C
       \uBAA8\uC2B5\uC785\uB2C8\uB2E4. \uC801 \uD558\uB098\uB97C \uAC15\uD558\uAC8C
       \uB54C\uB9AC\uACE0 \uD655\uB960\uB85C \uAE30\uC808\uC2DC\uCF1C \uBC1C\uC744
@@ -277,7 +277,7 @@ MonoBehaviour:
         \uC99D\uAC00"
   - diceType: 102
     elementType: 01000000
-    displayName: Armor Break Dice
+    displayName: "\uC544\uBA38\uBE0C\uB808\uC774\uD06C \uB2E4\uC774\uC2A4"
     description: "\uD30C\uC774\uC5B4 \uB2E4\uC774\uC2A4\uAC00 \uC9C4\uD654\uD55C
       \uBAA8\uC2B5\uC785\uB2C8\uB2E4. \uC801\uC758 \uBC29\uC5B4\uB825\uC744 \uAE4E\uC544
       \uADF8 \uB4A4\uB85C \uB4E4\uC5B4\uAC00\uB294 \uBAA8\uB4E0 \uACF5\uACA9\uC744
@@ -311,7 +311,7 @@ MonoBehaviour:
         10% \uC99D\uAC00"
   - diceType: 103
     elementType: 02000000
-    displayName: Wind Dice
+    displayName: "\uC708\uB4DC \uB2E4\uC774\uC2A4"
     description: "\uC544\uC774\uC2A4 \uB2E4\uC774\uC2A4\uAC00 \uC9C4\uD654\uD55C
       \uBAA8\uC2B5\uC785\uB2C8\uB2E4. \uBCBD \uC55E\uC5D0 \uBAB0\uB9B0 \uC801\uB4E4\uC744
       \uD55C\uAEBC\uBC88\uC5D0 \uB54C\uB9AC\uACE0 \uD655\uB960\uB85C \uB4A4\uCABD\uAE4C\uC9C0
@@ -345,7 +345,7 @@ MonoBehaviour:
       description: "\uBC00\uC5B4\uB0B4\uB294 \uB300\uC0C1 +1"
   - diceType: 104
     elementType: 03000000
-    displayName: Time Dice
+    displayName: "\uD0C0\uC784 \uB2E4\uC774\uC2A4"
     description: "\uC36C\uB354 \uB2E4\uC774\uC2A4\uAC00 \uC9C4\uD654\uD55C \uBAA8\uC2B5\uC785\uB2C8\uB2E4.
       \uC801\uC744 \uACF5\uACA9\uD558\uB294 \uB3D9\uC2DC\uC5D0 \uB2E4\uB978 \uB2E4\uC774\uC2A4\uC758
       \uB0A8\uC740 \uCFE8\uD0C0\uC784\uC744 \uB2F9\uACA8, \uBCF4\uB4DC \uC804\uCCB4\uC758
@@ -377,8 +377,8 @@ MonoBehaviour:
       description: "\uCFE8\uD0C0\uC784 \uAC10\uC18C\uB7C9 10% \uCD94\uAC00 \uC99D\uAC00"
   - diceType: 200
     elementType: 00000000
-    displayName: King Normal
-    description: "\uB178\uB9D0 \uB2E4\uC774\uC2A4\uAC00 \uC9C4\uD654\uD55C \uB610
+    displayName: "\uD0B9 \uB178\uBA40"
+    description: "\uB178\uBA40 \uB2E4\uC774\uC2A4\uAC00 \uC9C4\uD654\uD55C \uB610
       \uD558\uB098\uC758 \uBAA8\uC2B5\uC785\uB2C8\uB2E4. \uC801\uACFC \uADF8 \uC8FC\uBCC0\uC744
       \uCCAB \uD0C0 70%, \uC774\uC5B4\uC11C 0.2\uCD08 \uAC04\uACA9\uC73C\uB85C 10%\uC529
       \uC138 \uBC88 \uB354 \uB450\uB4DC\uB9BD\uB2C8\uB2E4."
@@ -402,8 +402,8 @@ MonoBehaviour:
     scrollCostPerLevel: 6
     milestones:
     - level: 10
-      description: "\uC18C\uD658 \uC911\uC778 \uB3D9\uC548 NormalDice \uCD5C\uC885
-        \uB300\uBBF8\uC9C0 20% \uC99D\uAC00"
+      description: "\uC18C\uD658 \uC911\uC778 \uB3D9\uC548 \uB178\uBA40 \uB2E4\uC774\uC2A4
+        \uCD5C\uC885 \uB300\uBBF8\uC9C0 20% \uC99D\uAC00"
     - level: 20
       description: "\uC18C\uD658 \uC911\uC778 \uB3D9\uC548 \uBAA8\uB4E0 \uB2E4\uC774\uC2A4
         \uD06C\uB9AC\uD2F0\uCEEC \uD655\uB960 10% \uC99D\uAC00"
@@ -412,7 +412,7 @@ MonoBehaviour:
         \uD06C\uB9AC\uD2F0\uCEEC \uB300\uBBF8\uC9C0 20% \uC99D\uAC00"
   - diceType: 201
     elementType: 01000000
-    displayName: King Fire
+    displayName: "\uD0B9 \uD30C\uC774\uC5B4"
     description: "\uD30C\uC774\uC5B4 \uB2E4\uC774\uC2A4\uAC00 \uC9C4\uD654\uD55C
       \uB610 \uD558\uB098\uC758 \uBAA8\uC2B5\uC785\uB2C8\uB2E4. \uC77C\uBC18 \uD3ED\uBC1C\uBCF4\uB2E4
       \uD6E8\uC52C \uB113\uC740 \uAC15\uD654 \uD3ED\uBC1C\uB85C \uBB34\uB9AC\uB97C
@@ -437,8 +437,8 @@ MonoBehaviour:
     scrollCostPerLevel: 6
     milestones:
     - level: 10
-      description: "\uC18C\uD658 \uC911\uC778 \uB3D9\uC548 FireDice \uD3ED\uBC1C
-        \uBC94\uC704 20% \uC99D\uAC00"
+      description: "\uC18C\uD658 \uC911\uC778 \uB3D9\uC548 \uD30C\uC774\uC5B4 \uB2E4\uC774\uC2A4
+        \uD3ED\uBC1C \uBC94\uC704 20% \uC99D\uAC00"
     - level: 20
       description: "\uD3ED\uBC1C\uC774 30% \uD655\uB960\uB85C \uD55C \uBC88 \uB354
         \uBC1C\uC0DD"
@@ -446,7 +446,7 @@ MonoBehaviour:
       description: "\uD3ED\uBC1C \uCD5C\uC885 \uD53C\uD574 30% \uC99D\uAC00"
   - diceType: 202
     elementType: 02000000
-    displayName: King Ice
+    displayName: "\uD0B9 \uC544\uC774\uC2A4"
     description: "\uC544\uC774\uC2A4 \uB2E4\uC774\uC2A4\uAC00 \uC9C4\uD654\uD55C
       \uB610 \uD558\uB098\uC758 \uBAA8\uC2B5\uC785\uB2C8\uB2E4. \uC801\uACFC \uADF8
       \uC8FC\uBCC0\uC744 \uD568\uAED8 \uB54C\uB9AC\uACE0 \uAC15\uD55C \uB454\uD654\uB97C
@@ -471,7 +471,8 @@ MonoBehaviour:
     scrollCostPerLevel: 6
     milestones:
     - level: 10
-      description: "IceDice \uB454\uD654 \uC9C0\uC18D\uC2DC\uAC04 50% \uC99D\uAC00"
+      description: "\uC544\uC774\uC2A4 \uB2E4\uC774\uC2A4 \uB454\uD654 \uC9C0\uC18D\uC2DC\uAC04
+        50% \uC99D\uAC00"
     - level: 20
       description: "\uACF5\uACA9 \uC2DC \uBE59\uACB0 \uBD80\uC5EC"
     - level: 25
@@ -479,7 +480,7 @@ MonoBehaviour:
         \uC99D\uAC00"
   - diceType: 203
     elementType: 03000000
-    displayName: King Thunder
+    displayName: "\uD0B9 \uC36C\uB354"
     description: "\uC36C\uB354 \uB2E4\uC774\uC2A4\uAC00 \uC9C4\uD654\uD55C \uB610
       \uD558\uB098\uC758 \uBAA8\uC2B5\uC785\uB2C8\uB2E4. \uBC88\uAC1C\uAC00 \uB354
       \uB9CE\uC740 \uC801\uC5D0\uAC8C \uC804\uC774\uB418\uC5B4 \uB113\uAC8C \uD37C\uC9C4
@@ -505,15 +506,15 @@ MonoBehaviour:
     scrollCostPerLevel: 6
     milestones:
     - level: 10
-      description: "\uC18C\uD658 \uC911\uC778 \uB3D9\uC548 ThunderDice \uCD5C\uC885
-        \uB300\uBBF8\uC9C0 20% \uC99D\uAC00"
+      description: "\uC18C\uD658 \uC911\uC778 \uB3D9\uC548 \uC36C\uB354 \uB2E4\uC774\uC2A4
+        \uCD5C\uC885 \uB300\uBBF8\uC9C0 20% \uC99D\uAC00"
     - level: 20
       description: "30% \uD655\uB960\uB85C \uCD94\uAC00 1\uBA85\uC5D0\uAC8C 50% \uD53C\uD574"
     - level: 25
       description: "\uB9DE\uC740 \uC801\uC774 \uBC1B\uB294 \uD53C\uD574 15% \uC99D\uAC00"
   - diceType: 204
     elementType: 04000000
-    displayName: King Poison
+    displayName: "\uD0B9 \uD3EC\uC774\uC98C"
     description: "\uD3EC\uC774\uC98C \uB2E4\uC774\uC2A4\uAC00 \uC9C4\uD654\uD55C
       \uB610 \uD558\uB098\uC758 \uBAA8\uC2B5\uC785\uB2C8\uB2E4. \uC801 \uD558\uB098\uB97C
       \uB54C\uB9AC\uACE0 \uC911\uB3C5\uACFC \uB454\uD654\uB97C \uD568\uAED8 \uAC78\uC5B4
@@ -538,8 +539,8 @@ MonoBehaviour:
     scrollCostPerLevel: 6
     milestones:
     - level: 10
-      description: "\uC18C\uD658 \uC911\uC778 \uB3D9\uC548 PoisonDice \uC911\uB3C5
-        \uD53C\uD574\uB7C9 50% \uC99D\uAC00"
+      description: "\uC18C\uD658 \uC911\uC778 \uB3D9\uC548 \uD3EC\uC774\uC98C \uB2E4\uC774\uC2A4
+        \uC911\uB3C5 \uD53C\uD574\uB7C9 50% \uC99D\uAC00"
     - level: 20
       description: "\uC911\uB3C5 \uC801\uC6A9 \uC2DC 30% \uD655\uB960\uB85C \uC8FC\uBCC0
         \uC801 1\uBA85\uC5D0\uAC8C \uC804\uC774"

@@ -238,22 +238,22 @@ namespace OJ.Point
                 case PointType.PinballTicket: return "핀볼 티켓";
                 case PointType.SynergyTicket: return "시너지 티켓";
                 // 다이스 카피. 기본 5종은 예전 속성 스크롤(소환권)을 카피로 쓴다. 이름은 인게임
-                // 다이스 이름(영문)과 맞춘다 — 카피가 어느 다이스 것인지 이름만으로 읽혀야 한다.
-                case PointType.NormalScroll: return "Normal";
-                case PointType.FireScroll: return "Fire";
-                case PointType.IceScroll: return "Ice";
-                case PointType.PoisonScroll: return "Poison";
-                case PointType.ThunderScroll: return "Thunder";
-                case PointType.TornadoCopy: return "Tornado";
-                case PointType.StunCopy: return "Stun";
-                case PointType.ArmorBreakCopy: return "ArmorBreak";
-                case PointType.WindCopy: return "Wind";
-                case PointType.TimeCopy: return "Time";
-                case PointType.KingNormalCopy: return "King Normal";
-                case PointType.KingFireCopy: return "King Fire";
-                case PointType.KingIceCopy: return "King Ice";
-                case PointType.KingPoisonCopy: return "King Poison";
-                case PointType.KingThunderCopy: return "King Thunder";
+                // 다이스 이름(한글 발음 표기)과 맞춘다 — 카피가 어느 다이스 것인지 이름만으로 읽혀야 한다.
+                case PointType.NormalScroll: return "노멀 다이스";
+                case PointType.FireScroll: return "파이어 다이스";
+                case PointType.IceScroll: return "아이스 다이스";
+                case PointType.PoisonScroll: return "포이즌 다이스";
+                case PointType.ThunderScroll: return "썬더 다이스";
+                case PointType.TornadoCopy: return "토네이도 다이스";
+                case PointType.StunCopy: return "스턴 다이스";
+                case PointType.ArmorBreakCopy: return "아머브레이크 다이스";
+                case PointType.WindCopy: return "윈드 다이스";
+                case PointType.TimeCopy: return "타임 다이스";
+                case PointType.KingNormalCopy: return "킹 노멀";
+                case PointType.KingFireCopy: return "킹 파이어";
+                case PointType.KingIceCopy: return "킹 아이스";
+                case PointType.KingPoisonCopy: return "킹 포이즌";
+                case PointType.KingThunderCopy: return "킹 썬더";
                 case PointType.SelectTicket: return "다이스 선택권";
                 case PointType.RandomBasicCopy: return "무작위 일반 다이스";
                 case PointType.RandomRareCopy: return "무작위 레어 다이스";

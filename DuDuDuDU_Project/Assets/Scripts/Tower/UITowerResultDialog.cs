@@ -440,7 +440,7 @@ namespace OJ.Tower
             }
 
             if (unlockCaptionText != null)
-                unlockCaptionText.SetText(next.diceType + " 해금 진행도");
+                unlockCaptionText.SetText(TowerDiceText.NameOf(next.diceType) + " 해금 진행도");
 
             UITowerUIFactory.SetGauge(unlockGaugeFill, GaugeWidth,
                 TowerFormula.UnlockProgress01(progress.HighestClearedFloor, next.towerFloor));
@@ -585,18 +585,13 @@ namespace OJ.Tower
                 case PointType.RareStone: return "레어석";
                 case PointType.NormalGemTicket: return "일반 보석 상자 열쇠";
                 case PointType.PremiumGemTicket: return "최고급 보석 상자 열쇠";
-                case PointType.KingNormalCopy: return "King Normal";
-                case PointType.KingFireCopy: return "King Fire";
-                case PointType.KingIceCopy: return "King Ice";
-                case PointType.KingPoisonCopy: return "King Poison";
-                case PointType.KingThunderCopy: return "King Thunder";
                 case PointType.RandomKingCopy:
                 case PointType.RandomRareKingCopy: return "무작위 레어 다이스";
 
                 // 강화석 줄이 여기 있었다. 그 재화는 PointType 이 아니라
                 // BattlePointType 으로 갔다 — 결과창은 영구 재화만 그리므로
                 // 이제 이 스위치에 들어올 일 자체가 없다.
-                default: return pointType.ToString();
+                default: return PointRewardUtility.GetPointName(pointType);
             }
         }
 
@@ -802,7 +797,7 @@ namespace OJ.Tower
             UITowerUIFactory.SetRect(dialog.rewardText.rectTransform, new Vector2(880f, 40f), new Vector2(0f, 44f));
 
             dialog.unlockCaptionText = UITowerUIFactory.CreateText("UnlockCaption", rewardBox.transform,
-                "KingFire 해금 진행도", 26f, TextAlignmentOptions.Left, Color.white, font);
+                "다이스 해금 진행도", 26f, TextAlignmentOptions.Left, Color.white, font);
             UITowerUIFactory.SetRect(dialog.unlockCaptionText.rectTransform,
                 new Vector2(880f, 34f), new Vector2(0f, -6f));
 

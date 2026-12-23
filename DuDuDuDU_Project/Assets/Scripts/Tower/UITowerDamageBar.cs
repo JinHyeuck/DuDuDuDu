@@ -82,7 +82,7 @@ namespace OJ.Tower
             bar.icon.preserveAspect = true;
             bar.icon.raycastTarget = false;
 
-            bar.nameText = UITowerUIFactory.CreateText("Name", root.transform, "Normal", 24f,
+            bar.nameText = UITowerUIFactory.CreateText("Name", root.transform, "노멀 다이스", 24f,
                 TextAlignmentOptions.Left, Color.white, font);
             UITowerUIFactory.SetRect(bar.nameText.rectTransform,
                 new Vector2(NameWidth, 40f), new Vector2(left + IconSize + 16f + NameWidth * 0.5f, 0f));
