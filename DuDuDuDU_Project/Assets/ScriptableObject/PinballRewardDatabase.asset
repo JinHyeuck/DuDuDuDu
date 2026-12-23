@@ -60,7 +60,7 @@ MonoBehaviour:
   specialRewards:
   - tag: 1
     label: "\uB2E4\uC774\uC2A4 \uD540"
-    requiredHits: 11
+    requiredHits: 22
     pickOneAtRandom: 1
     rewards:
     - pointType: 133

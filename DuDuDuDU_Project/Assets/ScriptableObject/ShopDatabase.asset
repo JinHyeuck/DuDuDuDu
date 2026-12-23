@@ -31,7 +31,7 @@ MonoBehaviour:
     contents:
     - pointType: 5
       amount: 250
-    - pointType: 132
+    - pointType: 133
       amount: 3
   gemBoxes:
   - title: "\uC77C\uBC18 \uBCF4\uC11D \uC0C1\uC790"

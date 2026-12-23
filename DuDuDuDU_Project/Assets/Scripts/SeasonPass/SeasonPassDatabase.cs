@@ -247,9 +247,7 @@ namespace OJ.SeasonPass
                 // 유료 트랙 — 매 레벨 무료젬, 5레벨마다 레어석, 10레벨마다 신화석.
                 data.premiumRewards.Add(new SeasonPassReward(PointType.FreeGem, 50 * level));
                 if (level % 5 == 0)
-                    data.premiumRewards.Add(new SeasonPassReward(PointType.RandomRareCopy, 2));
-                if (level % 10 == 0)
-                    data.premiumRewards.Add(new SeasonPassReward(PointType.RandomKingCopy, 1));
+                    data.premiumRewards.Add(new SeasonPassReward(PointType.RandomRareKingCopy, level % 10 == 0 ? 3 : 2));
 
                 season.levels.Add(data);
             }

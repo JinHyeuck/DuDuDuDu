@@ -286,6 +286,16 @@ namespace OJ.Dev
                     "전투 밖이다. 아래 항목은 BattleScene 에서만 동작한다 - 모드 탭의 '전투로' 로 들어갈 수 있다.");
             }
 
+            DevCheatUI.CreateSectionTitle(root, "배속");
+            RectTransform speedRow = DevCheatUI.CreateRow(root);
+            BuildBattleSpeedButton(panel, speedRow, "끔", 0f);
+            BuildBattleSpeedButton(panel, speedRow, "x3", 3f);
+            BuildBattleSpeedButton(panel, speedRow, "x5", 5f);
+            BuildBattleSpeedButton(panel, speedRow, "x10", 10f);
+            DevCheatUI.CreateHelpText(root,
+                "웨이브 중에 바로 적용되고, 끌 때까지 다음 판에도 이어진다. 전투 화면의 배속 버튼을 눌러도 꺼진다.");
+
+            DevCheatUI.CreateSectionTitle(root, "몬스터");
             RectTransform hpRow = DevCheatUI.CreateRow(root);
             DevCheatUI.CreateLabel("HpLabel", hpRow, "몬스터 HP", 32f, DevCheatUI.MutedColor);
             var hpField = DevCheatUI.CreateNumberField(hpRow, panel.MonsterHp.ToString());
@@ -313,6 +323,19 @@ namespace OJ.Dev
             // 무적 토글은 전투 밖에서 미리 켜 둘 수 있다 — 값이 static 이라 전투가 시작되면
             // 그대로 적용된다. 그래서 여기는 MarkBattleOnly 를 걸지 않는다.
             DevCheatUI.CreateHelpText(root, "무적은 전투 밖에서 미리 켜 둘 수 있다. 다음 판에 그대로 적용된다.");
+        }
+
+        private static void BuildBattleSpeedButton(DevCheatPanel panel, Transform row, string label, float speed)
+        {
+            DevCheatUI.CreateToggleButton(
+                "Speed" + label, row, label, Mathf.Approximately(DevCheatFlags.BattleSpeed, speed),
+                () =>
+                {
+                    DevCheatFlags.BattleSpeed = speed;
+                    if (DevCheatPanel.IsBattle && GameContainer.Battle.Game != null)
+                        GameContainer.Battle.Game.DevApplyBattleSpeed();
+                    panel.Rebuild();
+                });
         }
 
         private static void SetMonsterHp(int hp)

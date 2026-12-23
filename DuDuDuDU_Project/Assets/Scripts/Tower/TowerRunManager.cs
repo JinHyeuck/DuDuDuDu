@@ -403,12 +403,6 @@ namespace OJ.Tower
 
             rewards.Add(new PointRewardEntry(PointType.Gold, TowerFormula.FirstClearGold(floor)));
 
-            // 1층 첫 클리어는 킹 썬더 카피를 얹는다. 3스테이지에서 킹 썬더를 받고 탑 1층에서 처음 써 본 직후,
-            // 그 킹을 키울 재료를 바로 쥐여 줘 "강화해 본다" 안내가 빈손이 되지 않게 한다.
-            // (카피 개편: 신화석 10 → 킹 썬더 카피 3 — Lv1→3 이 1+2 장이다.)
-            if (floor == 1)
-                rewards.Add(new PointRewardEntry(PointType.KingThunderCopy, TowerFormula.FirstFloorKingCopies));
-
             if (TowerFormula.IsBandLastFloor(floor))
             {
                 rewards.Add(new PointRewardEntry(PointType.FreeGem, TowerFormula.BandRewardDia(floor)));
@@ -424,7 +418,7 @@ namespace OJ.Tower
                 // 키울 재료도 주는 것이 한 줄로 읽힌다. 어느 킹인지는 랜덤 킹 카피가
                 // 지급 순간에 정한다(카피 개편 전에는 등급 공용 신화석이었다).
                 rewards.Add(new PointRewardEntry(
-                    PointType.RandomKingCopy, TowerFormula.BandRewardMaterial(floor)));
+                    PointType.RandomRareKingCopy, TowerFormula.BandRewardMaterial(floor)));
             }
 
             return rewards;

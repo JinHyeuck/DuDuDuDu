@@ -108,7 +108,7 @@ MonoBehaviour:
     titleFormat: "\uC77C\uBC18 \uB2E4\uC774\uC2A4 \uB808\uBCA8\uC5C5 {0}\uD68C"
     rewards:
     - pointType: 100
-      amount: 10
+      amount: 1
   - id: ach_dice_normal_50
     action: 4
     subKey: Normal
@@ -116,15 +116,15 @@ MonoBehaviour:
     titleFormat: "\uC77C\uBC18 \uB2E4\uC774\uC2A4 \uB808\uBCA8\uC5C5 {0}\uD68C"
     rewards:
     - pointType: 100
-      amount: 50
-  - id: ach_dice_normal_200
+      amount: 3
+  - id: ach_dice_normal_140
     action: 4
     subKey: Normal
-    requiredCount: 200
+    requiredCount: 140
     titleFormat: "\uC77C\uBC18 \uB2E4\uC774\uC2A4 \uB808\uBCA8\uC5C5 {0}\uD68C"
     rewards:
     - pointType: 100
-      amount: 200
+      amount: 10
   - id: ach_dice_rareking_15
     action: 4
     subKey: Rare
@@ -141,10 +141,10 @@ MonoBehaviour:
     rewards:
     - pointType: 133
       amount: 19
-  - id: ach_dice_rareking_300
+  - id: ach_dice_rareking_280
     action: 4
     subKey: Rare
-    requiredCount: 300
+    requiredCount: 280
     titleFormat: "\uB808\uC5B4/\uD0B9 \uB2E4\uC774\uC2A4 \uB808\uBCA8\uC5C5 {0}\uD68C"
     rewards:
     - pointType: 133

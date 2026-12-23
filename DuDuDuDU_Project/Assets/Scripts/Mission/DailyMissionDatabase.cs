@@ -274,7 +274,7 @@ namespace OJ.Mission
             {
                 MakeTier(3, new MissionReward(PointType.FreeGem, 100)),
                 MakeTier(5, new MissionReward(PointType.RelicTicket, 1)),
-                MakeTier(7, new MissionReward(PointType.PinballTicket, 3)),
+                MakeTier(7, new MissionReward(PointType.PinballTicket, 36)),
                 MakeTier(9, new MissionReward(PointType.FreeGem, 300)),
             };
         }

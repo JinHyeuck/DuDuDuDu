@@ -194,8 +194,8 @@ namespace OJ.StageReward
 
             AddDistinctRewards(rewards, ElementScrollTypes, new[] { 3, 3 }, stageIndex);
             AddDistinctRewards(rewards, EquipmentScrollTypes, new[] { 10, 10 }, stageIndex);
-            // 신화석 25 → 랜덤 킹 카피 4 (킹 곡선 비율 약 0.17, 반올림). 지급 때 킹 5종 중 하나씩으로 풀린다.
-            rewards.Add(new StageRewardEntry(PointType.RandomKingCopy, 4));
+            // 레어 10종 무작위. 2026-12-23 사용자 결정: 11~20 스테이지 합계 3장(1+2), 21 이후 5장(2+3).
+            rewards.Add(new StageRewardEntry(PointType.RandomRareKingCopy, stageIndex <= 20 ? 1 : 2));
             return rewards;
         }
 
@@ -208,7 +208,7 @@ namespace OJ.StageReward
 
             AddDistinctRewards(rewards, ElementScrollTypes, new[] { 3, 3, 3 }, stageIndex);
             rewards.Add(new StageRewardEntry(PointType.FreeGem, 300));
-            rewards.Add(new StageRewardEntry(PointType.RandomKingCopy, 7));
+            rewards.Add(new StageRewardEntry(PointType.RandomRareKingCopy, stageIndex <= 20 ? 2 : 3));
 
             return rewards;
         }

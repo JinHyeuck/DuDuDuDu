@@ -43,13 +43,13 @@ namespace OJ.StageReward
                 // 1스테이지 (시험 모드 — 5 · 10 · 15웨이브 보스, 웨이브로 해금):
                 //   5웨이브  = 다이스 재료만 (번개 1, 불 1 — 둘 다 1→2). 노멀 1→3 은 다이스 가이드가 재화를 채워 주며 올려 준다(LobbyUnlockDirector)
                 //   10웨이브 = 장비 재료 (무기 3, 투구·갑옷·반지·신발·목걸이 2) + 고기
-                //   15웨이브 = 랜덤 레어 카피 6장 — 레어 다이스 두 개를 3레벨까지 (3장씩: 1+2)
+                //   15웨이브 = 레어 다이스 무작위 1장 — 스테이지를 깰 때마다 1장씩 주는 작은 목표(2026-12-23 사용자 결정, 예전 6장)
                 case 1:
                     switch (tier)
                     {
                         case 0: list.AddRange(new[] { E(PointType.ThunderScroll, 1), E(PointType.FireScroll, 1) }); break;
                         case 1: list.AddRange(new[] { E(PointType.Gold, 787), E(PointType.WeaponScroll, 7), E(PointType.HelmetScroll, 2), E(PointType.ArmorScroll, 2), E(PointType.RingScroll, 3), E(PointType.ShoesScroll, 2), E(PointType.NecklaceScroll, 2), E(PointType.Stamina, 30) }); break;
-                        default: list.AddRange(new[] { E(PointType.RandomRareCopy, 6) }); break;
+                        default: list.AddRange(new[] { E(PointType.RandomRareKingCopy, 1) }); break;
                     }
                     break;
                 // 2스테이지: 투구 3, 갑옷 3, 반지 3, 신발 3, 목걸이 3, 독다이스 2 (노멀 3 은 이미 올라 있어 노멀 2장은 보너스)
@@ -58,7 +58,7 @@ namespace OJ.StageReward
                     {
                         case 0: list.AddRange(new[] { E(PointType.Gold, 261), E(PointType.HelmetScroll, 3), E(PointType.ArmorScroll, 3), E(PointType.RingScroll, 4), E(PointType.ShoesScroll, 3), E(PointType.NecklaceScroll, 3) }); break;
                         case 1: list.AddRange(new[] { E(PointType.Gold, 224), E(PointType.NormalScroll, 2), E(PointType.PoisonScroll, 1), E(PointType.Stamina, 30), E(PointType.PinballTicket, 30) }); break;
-                        default: list.AddRange(new[] { E(PointType.Gold, 260), E(PointType.RandomRareCopy, 1) }); break;
+                        default: list.AddRange(new[] { E(PointType.Gold, 260), E(PointType.RandomRareKingCopy, 1) }); break;
                     }
                     break;
                 // 3스테이지: 무기 4, 반지 4, 번개다이스 3, 얼음다이스 2
@@ -67,7 +67,7 @@ namespace OJ.StageReward
                     {
                         case 0: list.AddRange(new[] { E(PointType.Gold, 152), E(PointType.WeaponScroll, 5), E(PointType.RingScroll, 5) }); break;
                         case 1: list.AddRange(new[] { E(PointType.Gold, 131), E(PointType.ThunderScroll, 2), E(PointType.IceScroll, 1), E(PointType.Stamina, 30), E(PointType.PinballTicket, 20) }); break;
-                        default: list.AddRange(new[] { E(PointType.Gold, 152), E(PointType.RandomRareCopy, 1) }); break;
+                        default: list.AddRange(new[] { E(PointType.Gold, 152), E(PointType.RandomRareKingCopy, 1) }); break;
                     }
                     break;
                 // 4스테이지: 투구 4, 갑옷 4, 불다이스 3, 얼음다이스 3
@@ -76,7 +76,7 @@ namespace OJ.StageReward
                     {
                         case 0: list.AddRange(new[] { E(PointType.Gold, 137), E(PointType.HelmetScroll, 4), E(PointType.ArmorScroll, 4) }); break;
                         case 1: list.AddRange(new[] { E(PointType.Gold, 117), E(PointType.FireScroll, 2), E(PointType.IceScroll, 2), E(PointType.Stamina, 30), E(PointType.PinballTicket, 20) }); break;
-                        default: list.AddRange(new[] { E(PointType.Gold, 136), E(PointType.RandomRareCopy, 1), E(PointType.RandomKingCopy, 2) }); break;
+                        default: list.AddRange(new[] { E(PointType.Gold, 136), E(PointType.RandomRareKingCopy, 1) }); break;
                     }
                     break;
                 // 5스테이지: 신발 4, 목걸이 4, 독다이스 3, 노멀다이스 4
@@ -85,7 +85,7 @@ namespace OJ.StageReward
                     {
                         case 0: list.AddRange(new[] { E(PointType.Gold, 135), E(PointType.ShoesScroll, 4), E(PointType.NecklaceScroll, 4) }); break;
                         case 1: list.AddRange(new[] { E(PointType.Gold, 116), E(PointType.PoisonScroll, 2), E(PointType.NormalScroll, 4), E(PointType.Stamina, 30), E(PointType.PinballTicket, 20) }); break;
-                        default: list.AddRange(new[] { E(PointType.Gold, 134), E(PointType.RandomRareCopy, 1), E(PointType.RandomKingCopy, 2) }); break;
+                        default: list.AddRange(new[] { E(PointType.Gold, 134), E(PointType.RandomRareKingCopy, 1) }); break;
                     }
                     break;
                 // 6스테이지: 무기 5, 반지 5, 번개다이스 4, 불다이스 4
@@ -94,7 +94,7 @@ namespace OJ.StageReward
                     {
                         case 0: list.AddRange(new[] { E(PointType.Gold, 189), E(PointType.WeaponScroll, 6), E(PointType.RingScroll, 6) }); break;
                         case 1: list.AddRange(new[] { E(PointType.Gold, 162), E(PointType.ThunderScroll, 4), E(PointType.FireScroll, 4), E(PointType.Stamina, 30), E(PointType.PinballTicket, 20) }); break;
-                        default: list.AddRange(new[] { E(PointType.Gold, 189), E(PointType.RandomRareCopy, 1), E(PointType.RandomKingCopy, 2) }); break;
+                        default: list.AddRange(new[] { E(PointType.Gold, 189), E(PointType.RandomRareKingCopy, 1) }); break;
                     }
                     break;
                 // 7스테이지: 투구 5, 갑옷 5, 얼음다이스 4, 독다이스 4
@@ -103,7 +103,7 @@ namespace OJ.StageReward
                     {
                         case 0: list.AddRange(new[] { E(PointType.Gold, 172), E(PointType.HelmetScroll, 5), E(PointType.ArmorScroll, 5) }); break;
                         case 1: list.AddRange(new[] { E(PointType.Gold, 147), E(PointType.IceScroll, 4), E(PointType.PoisonScroll, 4), E(PointType.Stamina, 30), E(PointType.PinballTicket, 20) }); break;
-                        default: list.AddRange(new[] { E(PointType.Gold, 171), E(PointType.RandomRareCopy, 1), E(PointType.RandomKingCopy, 2) }); break;
+                        default: list.AddRange(new[] { E(PointType.Gold, 171), E(PointType.RandomRareKingCopy, 1) }); break;
                     }
                     break;
                 // 8스테이지: 신발 5, 목걸이 5, 노멀다이스 5, 불다이스 5
@@ -112,7 +112,7 @@ namespace OJ.StageReward
                     {
                         case 0: list.AddRange(new[] { E(PointType.Gold, 168), E(PointType.ShoesScroll, 5), E(PointType.NecklaceScroll, 5) }); break;
                         case 1: list.AddRange(new[] { E(PointType.Gold, 144), E(PointType.NormalScroll, 5), E(PointType.FireScroll, 5), E(PointType.Stamina, 30), E(PointType.PinballTicket, 20) }); break;
-                        default: list.AddRange(new[] { E(PointType.Gold, 168), E(PointType.RandomRareCopy, 1), E(PointType.RandomKingCopy, 2) }); break;
+                        default: list.AddRange(new[] { E(PointType.Gold, 168), E(PointType.RandomRareKingCopy, 1) }); break;
                     }
                     break;
                 // 9스테이지: 무기 6, 반지 6, 번개다이스 5, 얼음다이스 5
@@ -121,7 +121,7 @@ namespace OJ.StageReward
                     {
                         case 0: list.AddRange(new[] { E(PointType.Gold, 224), E(PointType.WeaponScroll, 7), E(PointType.RingScroll, 7) }); break;
                         case 1: list.AddRange(new[] { E(PointType.Gold, 192), E(PointType.ThunderScroll, 5), E(PointType.IceScroll, 5), E(PointType.Stamina, 30), E(PointType.PinballTicket, 20) }); break;
-                        default: list.AddRange(new[] { E(PointType.Gold, 224), E(PointType.RandomRareCopy, 1), E(PointType.RandomKingCopy, 2) }); break;
+                        default: list.AddRange(new[] { E(PointType.Gold, 224), E(PointType.RandomRareKingCopy, 1) }); break;
                     }
                     break;
                 // 10스테이지: 투구 6, 갑옷 6, 독다이스 5, 번개다이스 6
@@ -130,7 +130,7 @@ namespace OJ.StageReward
                     {
                         case 0: list.AddRange(new[] { E(PointType.Gold, 205), E(PointType.HelmetScroll, 6), E(PointType.ArmorScroll, 6) }); break;
                         case 1: list.AddRange(new[] { E(PointType.Gold, 176), E(PointType.PoisonScroll, 5), E(PointType.ThunderScroll, 7), E(PointType.Stamina, 30), E(PointType.PinballTicket, 20) }); break;
-                        default: list.AddRange(new[] { E(PointType.Gold, 204), E(PointType.RandomRareCopy, 1), E(PointType.RandomKingCopy, 2) }); break;
+                        default: list.AddRange(new[] { E(PointType.Gold, 204), E(PointType.RandomRareKingCopy, 1) }); break;
                     }
                     break;
             }

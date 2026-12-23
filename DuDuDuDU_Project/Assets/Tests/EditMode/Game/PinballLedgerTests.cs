@@ -74,14 +74,14 @@ namespace OJ.Game.Tests
             Assert.AreEqual(0, PinballRewardDatabase.EventCurrencyChancePercent);
         }
 
-        /// <summary>카피핀: 5,000발에 완주 약 164번, 완주마다 카피 1장(레어·킹 17% / 기본 83%) → 레어·킹 27.9장 + 기본 136.3장(장부 27.5 / 140).</summary>
+        /// <summary>카피핀: 5,000발에 완주 약 85번, 완주마다 1장(레어 17% / 기본 83%) → 레어 14.4장 + 기본 70.5장. 2026-12-23 에 옛 장부(27.5 / 140)의 절반으로 줄였다.</summary>
         [Test]
         public void 카피핀은_장부의_카피_수에_맞는다()
         {
             double completions = Tag1HitsPerBall * Balls / PinballRewardDatabase.CopyPinRequiredHits;
 
-            Assert.That(completions * PinballRewardDatabase.CopyPinRareKingPercent / 100.0, Is.EqualTo(27.5).Within(2.0), "레어·킹 카피");
-            Assert.That(completions * PinballRewardDatabase.CopyPinBasicPercent / 100.0, Is.EqualTo(140).Within(10), "기본 카피");
+            Assert.That(completions * PinballRewardDatabase.CopyPinRareKingPercent / 100.0, Is.EqualTo(14.4).Within(1.0), "레어·킹 카피");
+            Assert.That(completions * PinballRewardDatabase.CopyPinBasicPercent / 100.0, Is.EqualTo(70.5).Within(5), "기본 카피");
         }
 
         [Test]

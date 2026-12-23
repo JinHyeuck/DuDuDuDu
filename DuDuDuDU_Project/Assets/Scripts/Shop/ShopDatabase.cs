@@ -191,11 +191,11 @@ namespace OJ.Shop
             {
                 new DayRewards(new Reward(PointType.PaidGem, 300), new Reward(PointType.Gold, 5000)),
                 new DayRewards(new Reward(PointType.Gold, 10000), new Reward(PointType.Stamina, 180)),
-                new DayRewards(new Reward(PointType.PaidGem, 500), new Reward(PointType.RandomRareCopy, 10)),
-                new DayRewards(new Reward(PointType.Stamina, 360), new Reward(PointType.RandomRareCopy, 10)),
-                new DayRewards(new Reward(PointType.RandomRareCopy, 20), new Reward(PointType.Gold, 10000)),
-                new DayRewards(new Reward(PointType.Gold, 15000), new Reward(PointType.RandomKingCopy, 7)),
-                new DayRewards(new Reward(PointType.RandomKingCopy, 17), new Reward(PointType.Gold, 20000)),
+                new DayRewards(new Reward(PointType.PaidGem, 500), new Reward(PointType.RandomRareKingCopy, 10)),
+                new DayRewards(new Reward(PointType.Stamina, 360), new Reward(PointType.RandomRareKingCopy, 10)),
+                new DayRewards(new Reward(PointType.RandomRareKingCopy, 20), new Reward(PointType.Gold, 10000)),
+                new DayRewards(new Reward(PointType.Gold, 15000), new Reward(PointType.RandomRareKingCopy, 7)),
+                new DayRewards(new Reward(PointType.RandomRareKingCopy, 17), new Reward(PointType.Gold, 20000)),
             };
 
             [Tooltip("테두리를 강조할 일차(4.2-2 — 회수 구조의 핵심인 젬 줄).")]
@@ -284,7 +284,7 @@ namespace OJ.Shop
                     contents = new List<Reward>
                     {
                         new Reward(PointType.PaidGem, 250),
-                        new Reward(PointType.RandomKingCopy, 3),
+                        new Reward(PointType.RandomRareKingCopy, 3),
                     },
                 },
             };

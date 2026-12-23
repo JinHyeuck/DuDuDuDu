@@ -88,16 +88,17 @@ namespace OJ.Game.Tests
         }
 
         /// <summary>
-        /// 킹 5종은 컨텐츠 보상처를 하나씩 갖는다. 레어 5종은 <b>카피 1장으로만</b> 연다(사용자 결정 2026-11-30) —
-        /// 핀볼의 랜덤 레어·킹 카피로 자연히 열리고, 타임은 튜토리얼이 준다.
+        /// 킹 썬더를 뺀 킹 4종은 탑이 확정으로 준다. 레어 5종과 킹 썬더는 <b>무작위 지급으로만</b> 연다 —
+        /// 킹 썬더는 3스테이지 확정 지급을 없앴고(2026-12-23), 타임은 튜토리얼, 킹 노멀은 핀볼 첫 가이드가 먼저 준다.
         /// </summary>
         [Test]
-        public void 킹은_컨텐츠_보상처를_갖고_레어는_카피로만_연다()
+        public void 킹_썬더를_뺀_킹만_컨텐츠_보상처를_갖는다()
         {
             foreach (DiceUnlockDefinition definition in DiceUnlockDatabase.BuildDefaults())
             {
-                bool isKing = DiceEvolution.GetTier(definition.diceType) == DiceTier.King;
-                Assert.That(definition.HasContentSource, Is.EqualTo(isKing), definition.diceType.ToString());
+                bool expected = DiceEvolution.GetTier(definition.diceType) == DiceTier.King
+                                && definition.diceType != DiceType.KingThunder;
+                Assert.That(definition.HasContentSource, Is.EqualTo(expected), definition.diceType.ToString());
             }
         }
 
@@ -208,24 +209,12 @@ namespace OJ.Game.Tests
                 Is.Not.Empty);
         }
 
-        /// <summary>
-        /// 스테이지 3 은 KingThunder 다(2026-10-20 개정, 전엔 14) — 3성 썬더에서 바로 킹썬더로 진화할 수 있어
-        /// 3스테이지를 깨면 그 킹을 바로 체감시키려는 흐름이다.
-        /// </summary>
+        /// <summary>스테이지는 정해진 다이스를 열지 않는다(2026-12-23) — 깰 때마다 레어 10종 무작위를 준다.</summary>
         [Test]
-        public void 스테이지_3_은_Thunder_의_킹_갈래_KingThunder_다()
+        public void 스테이지가_여는_다이스는_없다()
         {
-            Assert.That(DiceEvolution.TryGetEvolveTargets(DiceType.Thunder, out _, out DiceType king), Is.True);
-
-            DiceUnlockDefinition atStage3 = null;
             foreach (DiceUnlockDefinition definition in DiceUnlockDatabase.BuildDefaults())
-            {
-                if (definition.stageRequirement == 3)
-                    atStage3 = definition;
-            }
-
-            Assert.That(atStage3, Is.Not.Null);
-            Assert.That(atStage3.diceType, Is.EqualTo(king));
+                Assert.That(definition.stageRequirement, Is.EqualTo(0), definition.diceType.ToString());
         }
 
         /// <summary>바깥 수치를 0 으로 넘기면 그 검사만 건너뛴다 — 나머지는 그대로 돈다.</summary>

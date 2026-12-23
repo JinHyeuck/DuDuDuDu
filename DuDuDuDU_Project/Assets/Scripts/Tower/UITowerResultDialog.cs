@@ -588,7 +588,8 @@ namespace OJ.Tower
                 case PointType.KingIceCopy: return "King Ice";
                 case PointType.KingPoisonCopy: return "King Poison";
                 case PointType.KingThunderCopy: return "King Thunder";
-                case PointType.RandomKingCopy: return "무작위 레어 다이스";
+                case PointType.RandomKingCopy:
+                case PointType.RandomRareKingCopy: return "무작위 레어 다이스";
 
                 // 강화석 줄이 여기 있었다. 그 재화는 PointType 이 아니라
                 // BattlePointType 으로 갔다 — 결과창은 영구 재화만 그리므로
