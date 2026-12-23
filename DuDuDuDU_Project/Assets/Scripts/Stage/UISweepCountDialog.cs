@@ -267,6 +267,7 @@ namespace OJ.Stage
                 costIcon.sprite = PointRewardUtility.GetPointIcon(PointType.Stamina);
             if (costIcon != null)
                 costIcon.enabled = costIcon.sprite != null;
+            OJ.Bag.ItemInfoTap.Attach(costIcon, PointType.Stamina);
 
             if (confirmButton != null)
                 confirmButton.interactable = canSweep;

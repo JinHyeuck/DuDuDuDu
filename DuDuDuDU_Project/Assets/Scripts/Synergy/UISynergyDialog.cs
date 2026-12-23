@@ -17,13 +17,23 @@ namespace OJ.Synergy
     /// Best 수치인 줄은 금색 판 + BEST 로 표시한다.
     ///
     /// <b>프리팹은 뼈대만 굽는다.</b> 뿌리·dialogView 만 프리팹에 있고 안의 내용은 <see cref="OnLoad"/> 에서
-    /// 코드로 만든다. 좌표는 1080x1920 시안의 왼쪽 위 기준이다. 굽기는 <c>SynergyInstaller</c> 가 한다.
+    /// 코드로 만든다. 좌표는 1080x1920 시안의 왼쪽 위 기준이다. 더 긴 화면에서는 <see cref="FitPage"/> 가 머리는 위, 뒤로 버튼은 아래에
+    /// 붙이고 그 사이를 패널이 채우게 늘린다(멤버십 화면의 Top·Bottom 과 같은 방식). 굽기는 <c>SynergyInstaller</c> 가 한다.
     /// </summary>
     public sealed class UISynergyDialog : DialogBase
     {
         private const float PageWidth = 1080f;
         private const float PageHeight = 1920f;
         private const float LineTextSize = 44f;
+
+        private const float PanelTop = 415f;
+        private const float PanelHeight = 1290f;
+        /// <summary>패널 아래 남는 높이. 뒤로 버튼과 바닥 띠가 들어간다.</summary>
+        private const float BottomArea = PageHeight - PanelTop - PanelHeight;
+        private const float OddsTop = 180f;
+        /// <summary>시안보다 이만큼 길어지면(9:21) 줄 글자가 <see cref="TallLineTextSize"/> 까지 커진다.</summary>
+        private const float TallExtra = 600f;
+        private const float TallLineTextSize = 48f;
         private const float BestFlashSeconds = 1.2f;
 
         private static readonly Color BackColor = new Color(0.094f, 0.082f, 0.141f, 1f);
@@ -67,6 +77,7 @@ namespace OJ.Synergy
 
         private sealed class LineView
         {
+            public RectTransform Rect;
             public Image Back;
             public TMP_Text Text;
             public GameObject ClosedMark;
@@ -86,7 +97,17 @@ namespace OJ.Synergy
         private const int NoFlash = -2;
 
         private RectTransform page;
+        private RectTransform panelRect;
+        private RectTransform presets;
         private RectTransform options;
+        private RectTransform effectHeading;
+        private RectTransform bestRoot;
+        private RectTransform rerollRect;
+        private RectTransform closedRect;
+        private RectTransform oddsRect;
+        private RectTransform closeRect;
+        private RectTransform floorRect;
+        private readonly List<Image> pattern = new List<Image>();
         private GameObject openRoot;
         private GameObject closedRoot;
         private Image headIcon;
@@ -107,6 +128,7 @@ namespace OJ.Synergy
         private TMP_Text ticketText;
         private GameObject oddsPanel;
         private TMP_Text oddsLabel;
+        private TMP_Text oddsText;
         private TMP_Text toastText;
         private float toastLeft;
 
@@ -180,15 +202,67 @@ namespace OJ.Synergy
             }
         }
 
-        /// <summary>화면이 시안보다 짧거나 좁은 기기에서는 통째로 줄여 버튼이 잘리지 않게 한다.</summary>
+        /// <summary>
+        /// 화면에 맞춘다. 시안(9:16)보다 짧거나 좁으면 통째로 줄이고, <b>길면 위아래 끝까지 쓴다</b> —
+        /// 가운데에 고정해 두면 9:21 에서 위아래가 비어 떠 보인다(2026-12-23 사용자 지적).
+        /// </summary>
         private void FitPage()
         {
             Rect view = ((RectTransform)dialogView.transform).rect;
             if (view.width <= 0f || view.height <= 0f)
                 return;
 
-            float scale = Mathf.Min(1f, view.width / PageWidth, view.height / PageHeight);
+            SafeAreaFitter.GetInsets(GetComponentInParent<Canvas>(), out float top, out float bottom);
+            float usable = view.height - top - bottom;
+            float scale = Mathf.Min(1f, view.width / PageWidth, usable / PageHeight);
+            float height = usable / scale;
+
             page.localScale = new Vector3(scale, scale, 1f);
+            page.sizeDelta = new Vector2(PageWidth, height);
+            page.anchoredPosition = new Vector2(0f, (bottom - top) * 0.5f);
+
+            Arrange(height, bottom / scale, view.width / scale);
+        }
+
+        /// <summary>페이지 높이에 맞춰 세로 자리를 정한다. 시안보다 긴 만큼은 줄 높이와 사이 간격이 나눠 갖는다.</summary>
+        private void Arrange(float height, float bottomInset, float viewWidth)
+        {
+            float extra = Mathf.Max(0f, height - PageHeight);
+            float panelHeight = PanelHeight + extra;
+
+            Place(panelRect, 30f, PanelTop, 1020f, panelHeight);
+            Place((RectTransform)openRoot.transform, 0f, 0f, 1020f, panelHeight);
+            Place(oddsRect, 30f, OddsTop, 1020f, height - OddsTop - BottomArea);
+            Place(closeRect, 40f, height - 170f, 130f, 130f);
+
+            // 바닥 띠는 노치 아래 화면 끝까지 깐다.
+            float floorHeight = 195f + bottomInset;
+            Place(floorRect, (PageWidth - viewWidth) * 0.5f, height - 195f, viewWidth, floorHeight);
+
+            Place(presets, 0f, 197f + extra * 0.07f, 1020f, 86f);
+
+            float conditionHeight = 120f + extra * 0.1f;
+            float effectHeight = 134f + extra * 0.15f;
+            float effectGap = 8f + extra * 0.04f;
+            float effectTop = 54f + conditionHeight + 10f + extra * 0.05f;
+            float optionsTop = 300f + extra * 0.13f;
+            float optionsHeight = effectTop + 54f + effectHeight * effects.Count + effectGap * (effects.Count - 1);
+
+            Place(options, 20f, optionsTop, 980f, optionsHeight);
+            Place(condition.Rect, 10f, 54f, 960f, conditionHeight);
+            Place(effectHeading, 20f, effectTop, 300f, 50f);
+            for (int i = 0; i < effects.Count; i++)
+                Place(effects[i].Rect, 10f, effectTop + 54f + i * (effectHeight + effectGap), 960f, effectHeight);
+
+            // 아래 묶음은 패널 바닥에서 잰다.
+            Place(rerollRect, 160f, panelHeight - 178f - extra * 0.03f, 700f, 150f);
+            Place(bestRoot, 0f, panelHeight - 308f - extra * 0.08f, 1020f, 104f);
+            Place(closedRect, 0f, 200f + extra * 0.4f, 1020f, 1000f);
+
+            float textSize = Mathf.Lerp(LineTextSize, TallLineTextSize, extra / TallExtra);
+            condition.Text.fontSizeMax = textSize;
+            foreach (LineView line in effects)
+                line.Text.fontSizeMax = textSize;
         }
 
         // ── 만들기 ─────────────────────────────────────────────
@@ -198,10 +272,17 @@ namespace OJ.Synergy
             Image back = NewImage("Back", view, null, BackColor);
             back.raycastTarget = true;
             Stretch(back.rectTransform);
+            BuildPattern(back.rectTransform);
 
             page = (RectTransform)NewRect("Page", view).transform;
             page.anchorMin = page.anchorMax = page.pivot = new Vector2(0.5f, 0.5f);
             page.sizeDelta = new Vector2(PageWidth, PageHeight);
+
+            // 별의 축제·로비와 같은 바닥 띠.
+            Image floor = NewImage("Floor", page, Art("Main/Main_Bottom_Bg"), Color.white);
+            floor.type = Image.Type.Sliced;
+            floor.pixelsPerUnitMultiplier = 1f / 3f;
+            floorRect = floor.rectTransform;
 
             BuildHeader(page);
             for (int c = 0; c < SynergyRules.CategoryCount; c++)
@@ -211,6 +292,7 @@ namespace OJ.Synergy
             BuildOdds(page);
 
             RectTransform close = NewPlate("Close", page, BackButton, 4f, 40f, 1750f, 130f, 130f, Color.white, out Image closePlate);
+            closeRect = close;
             NewIcon("Icon", close, Art("Main/Icon_Back"), 65f, 58f, 96f);
             Button closeButton = AddButton(close, closePlate);
             AddExitButton(closeButton);
@@ -221,6 +303,38 @@ namespace OJ.Synergy
             toastText.gameObject.SetActive(false);
         }
 
+        /// <summary>고른 계열의 아이콘을 엇갈리게 옅게 깐다. 단색 배경은 긴 화면에서 비어 보인다.</summary>
+        private void BuildPattern(RectTransform back)
+        {
+            const float stepX = 270f;
+            const float stepY = 210f;
+            for (int row = -7; row <= 7; row++)
+            {
+                for (int col = -3; col <= 3; col++)
+                {
+                    Image icon = NewImage("Pattern", back, null, Color.clear);
+                    icon.preserveAspect = true;
+                    RectTransform rect = icon.rectTransform;
+                    rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
+                    rect.anchoredPosition = new Vector2((col + (row & 1) * 0.5f) * stepX, row * stepY);
+                    rect.localRotation = Quaternion.Euler(0f, 0f, -12f);
+                    pattern.Add(icon);
+                }
+            }
+        }
+
+        private void RefreshPattern(Color accent)
+        {
+            accent.a = 0.1f;
+            float size = SynergyArt.RectSize(selected, 104f);
+            foreach (Image icon in pattern)
+            {
+                icon.sprite = SynergyArt.Icon(selected);
+                icon.color = accent;
+                icon.rectTransform.sizeDelta = new Vector2(size, size);
+            }
+        }
+
         private void BuildHeader(RectTransform root)
         {
             TMP_Text title = NewText("Title", root, "시너지", 64f, Color.white, TextAlignmentOptions.Left);
@@ -228,7 +342,8 @@ namespace OJ.Synergy
 
             // 개발 빌드의 DEV 배지가 오른쪽 끝을 덮으므로 확률표는 한 칸 안쪽에 둔다.
             RectTransform ticket = NewPlate("Tickets", root, DarkPlate, 3f, 330f, 50f, 300f, 90f, Color.white, out _);
-            NewIcon("Icon", ticket, PointRewardUtility.GetPointIcon(PointType.SynergyTicket), 52f, 45f, 110f);
+            OJ.Bag.ItemInfoTap.Attach(
+                NewIcon("Icon", ticket, PointRewardUtility.GetPointIcon(PointType.SynergyTicket), 52f, 45f, 110f), PointType.SynergyTicket);
             ticketText = NewText("Text", ticket, "0", LineTextSize, Color.white, TextAlignmentOptions.Right);
             Place(ticketText.rectTransform, 100f, 0f, 175f, 90f);
             ShrinkToFit(ticketText, 28f);
@@ -254,7 +369,8 @@ namespace OJ.Synergy
 
         private void BuildPanel(RectTransform root)
         {
-            RectTransform panel = NewPlate("Panel", root, DarkPlate, 4f, 30f, 415f, 1020f, 1290f, Color.white, out _);
+            RectTransform panel = NewPlate("Panel", root, DarkPlate, 4f, 30f, PanelTop, 1020f, PanelHeight, Color.white, out _);
+            panelRect = panel;
 
             headIcon = NewIcon("Icon", panel, null, 105f, 105f, 0f);
             headName = NewText("Name", panel, string.Empty, 56f, Color.white, TextAlignmentOptions.Left);
@@ -266,35 +382,37 @@ namespace OJ.Synergy
             openRoot = open.gameObject;
 
             // 프리셋 1~4. 누르면 그 프리셋을 보고 <b>장착한다</b> — 전투는 장착 프리셋을 쓴다.
-            TMP_Text presetLabel = NewText("PresetLabel", open, "프리셋", 38f, MutedText, TextAlignmentOptions.Left);
-            Place(presetLabel.rectTransform, 40f, 197f, 130f, 86f);
+            presets = NewGroup("Presets", open, 0f, 197f, 1020f, 86f);
+            TMP_Text presetLabel = NewText("PresetLabel", presets, "프리셋", 38f, MutedText, TextAlignmentOptions.Left);
+            Place(presetLabel.rectTransform, 40f, 0f, 130f, 86f);
             for (int i = 0; i < SynergyRules.PresetCount; i++)
             {
                 int index = i;
-                RectTransform preset = NewPlate("Preset" + (i + 1), open, TintPlate, 3f, 175f + i * 145f, 197f, 133f, 86f, PlateColor, out Image plate);
+                RectTransform preset = NewPlate("Preset" + (i + 1), presets, TintPlate, 3f, 175f + i * 145f, 0f, 133f, 86f, PlateColor, out Image plate);
                 TMP_Text number = NewText("Label", preset, (i + 1).ToString(), LineTextSize, Color.white, TextAlignmentOptions.Center);
                 Stretch(number.rectTransform);
                 AddButton(preset, plate).onClick.AddListener(() => SynergyManager.Instance?.SetEquipped(selected, index));
                 presetPlates.Add(plate);
             }
 
-            TMP_Text equipHint = NewText("EquipHint", open, "장착 중", 36f, BestColor, TextAlignmentOptions.Right);
-            Place(equipHint.rectTransform, 780f, 197f, 200f, 86f);
+            TMP_Text equipHint = NewText("EquipHint", presets, "장착 중", 36f, BestColor, TextAlignmentOptions.Right);
+            Place(equipHint.rectTransform, 780f, 0f, 200f, 86f);
 
             options = NewGroup("Options", open, 20f, 300f, 980f, 664f);
             Heading(options, "조건", 0f);
             condition = BuildLine(options, -1, 54f, 120f);
-            Heading(options, "효과", 184f);
+            effectHeading = Heading(options, "효과", 184f);
             for (int i = 0; i < SynergyRules.EffectLineCount; i++)
                 effects.Add(BuildLine(options, i, 238f + i * 142f, 134f));
 
-            TMP_Text bestLabel = NewText("Best", open, "BEST 확률", 42f, BestColor, TextAlignmentOptions.Left);
-            Place(bestLabel.rectTransform, 40f, 982f, 400f, 56f);
-            bestText = NewText("BestValue", open, string.Empty, 42f, Color.white, TextAlignmentOptions.Right);
-            Place(bestText.rectTransform, 440f, 982f, 540f, 56f);
+            bestRoot = NewGroup("BestRoot", open, 0f, 982f, 1020f, 104f);
+            TMP_Text bestLabel = NewText("Best", bestRoot, "BEST 확률", 42f, BestColor, TextAlignmentOptions.Left);
+            Place(bestLabel.rectTransform, 40f, 0f, 400f, 56f);
+            bestText = NewText("BestValue", bestRoot, string.Empty, 42f, Color.white, TextAlignmentOptions.Right);
+            Place(bestText.rectTransform, 440f, 0f, 540f, 56f);
 
-            Image frame = NewImage("BestFrame", open, null, Color.black);
-            Place(frame.rectTransform, 36f, 1046f, 948f, 40f);
+            Image frame = NewImage("BestFrame", bestRoot, null, Color.black);
+            Place(frame.rectTransform, 36f, 64f, 948f, 40f);
             Image track = NewImage("BestTrack", frame.rectTransform, null, new Color(0.19f, 0.17f, 0.26f, 1f));
             Place(track.rectTransform, 6f, 6f, 936f, 28f);
             // Filled 이미지는 스프라이트가 없으면 채움 비율을 무시하고 꽉 찬다 — 오른쪽 앵커로 길이를 낸다.
@@ -305,6 +423,7 @@ namespace OJ.Synergy
 
             RectTransform closed = NewGroup("Closed", panel, 0f, 200f, 1020f, 1000f);
             closedRoot = closed.gameObject;
+            closedRect = closed;
             closedIcon = NewIcon("Icon", closed, null, 510f, 260f, 0f);
             NewIcon("Lock", closed, Art("Upgrade/Icon_Unlock"), 640f, 360f, 128f);
             TMP_Text closedTitle = NewText("Title", closed, "아직 열리지 않았어요", 52f, Color.white, TextAlignmentOptions.Center);
@@ -317,6 +436,7 @@ namespace OJ.Synergy
         private void BuildReroll(RectTransform root)
         {
             RectTransform rect = NewPlate("Reroll", root, YellowButton, 4f, 160f, 1112f, 700f, 150f, Color.white, out rerollPlate);
+            rerollRect = rect;
             rerollButton = AddButton(rect, rerollPlate);
             rerollButton.onClick.AddListener(OnReroll);
 
@@ -352,25 +472,29 @@ namespace OJ.Synergy
         {
             var view = new LineView();
             RectTransform rect = NewPlate(line < 0 ? "Condition" : "Effect" + line, root, TintPlate, 3f, 10f, y, 960f, height, PlateColor, out view.Back);
+            view.Rect = rect;
 
             view.Text = NewText("Text", rect, string.Empty, LineTextSize, Color.white, TextAlignmentOptions.Left);
             view.Text.textWrappingMode = TextWrappingModes.Normal;
             ShrinkToFit(view.Text, 32f);
 
             view.ClosedMark = NewIcon("Closed", rect, Art("Upgrade/Icon_Unlock"), 70f, height * 0.5f, 60f).gameObject;
+            CenterVertically(view.ClosedMark.transform);
             view.ClosedMark.GetComponent<Image>().color = new Color(0.6f, 0.6f, 0.65f, 1f);
 
             RectTransform lockRect = NewPlate("Lock", rect, TintPlate, 3f, 846f, (height - 96f) * 0.5f, 100f, 96f, PlateColor, out view.LockPlate);
+            CenterVertically(lockRect);
             view.LockRoot = lockRect.gameObject;
             view.LockIcon = NewIcon("Icon", lockRect, null, 50f, 48f, 60f);
             AddButton(lockRect, view.LockPlate).onClick.AddListener(() => OnToggleLock(line));
             return view;
         }
 
-        private static void Heading(RectTransform root, string text, float y)
+        private static RectTransform Heading(RectTransform root, string text, float y)
         {
             TMP_Text label = NewText("Heading", root, text, 40f, BestColor, TextAlignmentOptions.Left);
             Place(label.rectTransform, 20f, y, 300f, 50f);
+            return label.rectTransform;
         }
 
         private void BuildOdds(RectTransform root)
@@ -378,13 +502,17 @@ namespace OJ.Synergy
             RectTransform back = NewPlate("OddsPanel", root, DarkPlate, 4f, 30f, 180f, 1020f, 1525f, Color.white, out Image plate);
             plate.raycastTarget = true;
             oddsPanel = back.gameObject;
+            oddsRect = back;
 
             RectTransform viewport = NewGroup("Viewport", back, 40f, 36f, 940f, 1453f);
+            Stretch(viewport);
+            viewport.offsetMin = new Vector2(40f, 36f);
+            viewport.offsetMax = new Vector2(-40f, -36f);
             viewport.gameObject.AddComponent<RectMask2D>();
             Image hit = viewport.gameObject.AddComponent<Image>();
             hit.color = new Color(0f, 0f, 0f, 0f);
 
-            TMP_Text text = NewText("Text", viewport, string.Empty, 32f, Color.white, TextAlignmentOptions.TopLeft);
+            TMP_Text text = NewText("Text", viewport, string.Empty, 38f, Color.white, TextAlignmentOptions.TopLeft);
             RectTransform textRect = text.rectTransform;
             textRect.anchorMin = new Vector2(0f, 1f);
             textRect.anchorMax = new Vector2(1f, 1f);
@@ -392,7 +520,7 @@ namespace OJ.Synergy
             textRect.anchoredPosition = Vector2.zero;
             text.textWrappingMode = TextWrappingModes.Normal;
             text.text = BuildOddsText();
-            textRect.sizeDelta = new Vector2(0f, text.GetPreferredValues(text.text, 940f, 0f).y + 40f);
+            oddsText = text;
 
             var scroll = viewport.gameObject.AddComponent<ScrollRect>();
             scroll.content = textRect;
@@ -407,13 +535,21 @@ namespace OJ.Synergy
         {
             oddsPanel.SetActive(show);
             oddsLabel.text = show ? "닫기" : "확률표";
+            if (!show)
+                return;
+
+            // 높이는 <b>켜진 뒤에</b> 잰다. 꺼진 채로 재면 TMP 가 아직 깨어나지 않아 실제의 1/10 쯤이 나오고,
+            // 내용이 뷰포트보다 작은 것이 되어 스크롤이 안 된다(2026-12-23 실제로 348 / 3247 이었다).
+            RectTransform content = oddsText.rectTransform;
+            content.sizeDelta = new Vector2(0f, oddsText.GetPreferredValues(oddsText.text, content.rect.width, 0f).y + 40f);
+            content.anchoredPosition = Vector2.zero;
         }
 
         /// <summary>확률표. 굴림과 같은 표(<see cref="SynergyCatalog"/>)를 읽는다 — 표기와 실제가 어긋날 수 없다.</summary>
         private static string BuildOddsText()
         {
             var sb = new StringBuilder();
-            sb.AppendLine("<size=46><color=#FFD440>BEST 보정</color></size>");
+            sb.AppendLine("<size=52><color=#FFD440>BEST 보정</color></size>");
             sb.Append("리롤에 쓴 티켓 1장마다 BEST 확률이 ")
                 .Append(SynergyRules.FormatBp(SynergyRules.BestChancePerTicketBp)).Append(" 오르고, 최대 ")
                 .Append(SynergyRules.FormatBp(SynergyRules.BestChanceCapBp)).Append("(티켓 ")
@@ -421,7 +557,7 @@ namespace OJ.Synergy
             sb.AppendLine("BEST 가 나오면 이번에 굴린 줄 중 1줄이 최고 수치가 되고, 확률은 0% 로 돌아갑니다.");
             sb.AppendLine("계열마다 따로 쌓이고, 같은 계열의 프리셋끼리는 공유합니다. 잠근 줄은 굴리지 않습니다.");
             sb.AppendLine();
-            sb.AppendLine("<size=46><color=#FFD440>리롤 비용</color></size>");
+            sb.AppendLine("<size=52><color=#FFD440>리롤 비용</color></size>");
             sb.Append("기본 ").Append(SynergyRules.BaseRerollCost).Append("장 + 잠근 효과 1줄마다 ")
                 .Append(SynergyRules.LockedEffectCostStep).Append("장, 조건을 잠그면 ")
                 .Append(SynergyRules.LockedConditionCostMultiplier).AppendLine("배.");
@@ -435,7 +571,7 @@ namespace OJ.Synergy
                 List<SynergyOption> conditions = SynergyCatalog.Pool(category, true);
                 List<SynergyOption> effects = SynergyCatalog.Pool(category, false);
 
-                sb.Append("<size=46><color=#").Append(ColorUtility.ToHtmlStringRGB(UISynergyHud.CategoryColor(category)))
+                sb.Append("<size=52><color=#").Append(ColorUtility.ToHtmlStringRGB(UISynergyHud.CategoryColor(category)))
                     .Append('>').Append(SynergyText.CategoryName(category)).AppendLine(" 시너지</color></size>");
                 sb.Append("<color=#A09CB3>조건 (각 ").Append(Percent(conditions.Count)).AppendLine(")</color>");
                 foreach (SynergyOption option in conditions)
@@ -489,6 +625,7 @@ namespace OJ.Synergy
 
             Color accent = UISynergyHud.CategoryColor(selected);
             bool open = manager.IsOpen(selected);
+            RefreshPattern(accent);
             SetIcon(headIcon, selected, 124f, open);
             headName.text = SynergyText.CategoryName(selected) + " 시너지";
             headName.color = accent;
@@ -751,6 +888,14 @@ namespace OJ.Synergy
             rect.pivot = new Vector2(0.5f, 0.5f);
             rect.sizeDelta = new Vector2(width, height);
             rect.anchoredPosition = new Vector2(x + width * 0.5f, -y - height * 0.5f);
+        }
+
+        /// <summary>가로 자리는 두고 세로만 부모 가운데에 맞춘다. 부모 높이가 바뀌어도 가운데에 남는다.</summary>
+        private static void CenterVertically(Transform target)
+        {
+            var rect = (RectTransform)target;
+            rect.anchorMin = rect.anchorMax = new Vector2(0f, 0.5f);
+            rect.anchoredPosition = new Vector2(rect.anchoredPosition.x, 0f);
         }
 
         private static void Stretch(RectTransform rect)

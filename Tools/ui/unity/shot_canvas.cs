@@ -1,5 +1,5 @@
 // 플레이 중인 화면의 UI 캔버스를 1080x1920 RenderTexture 에 직접 찍는다.
-// ARGS: [0] 저장할 PNG 절대경로
+// ARGS: [0] 저장할 PNG 절대경로, [1] 높이(생략하면 1920. 9:21 은 2520 — 게임 뷰 해상도도 같게 맞출 것)
 //
 // 왜 capture_game_view 를 안 쓰나: 그쪽은 게임 뷰 창 해상도에 끌려다녀서
 // 세로 화면이 가로로 찍히거나 레이아웃이 한 프레임 늦은 상태로 나온다.
@@ -12,7 +12,8 @@ foreach (var c in UnityEngine.Object.FindObjectsByType<Canvas>(FindObjectsInacti
 
 targets.Sort((a, b) => a.sortingOrder.CompareTo(b.sortingOrder));
 
-var rtex = new RenderTexture(1080, 1920, 24);
+int H = ARGS.Length > 1 ? int.Parse(ARGS[1]) : 1920;
+var rtex = new RenderTexture(1080, H, 24);
 var camGo = new GameObject("__ShotCam");
 var cam = camGo.AddComponent<Camera>();
 cam.clearFlags = CameraClearFlags.SolidColor;
@@ -33,8 +34,8 @@ Canvas.ForceUpdateCanvases();
 cam.Render();
 
 RenderTexture.active = rtex;
-var tex = new Texture2D(1080, 1920, TextureFormat.RGB24, false);
-tex.ReadPixels(new Rect(0, 0, 1080, 1920), 0, 0);
+var tex = new Texture2D(1080, H, TextureFormat.RGB24, false);
+tex.ReadPixels(new Rect(0, 0, 1080, H), 0, 0);
 tex.Apply();
 RenderTexture.active = null;
 System.IO.File.WriteAllBytes(ARGS[0], tex.EncodeToPNG());

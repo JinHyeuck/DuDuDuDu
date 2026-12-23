@@ -89,6 +89,7 @@ namespace OJ.StageStar
                     PointRewardUtility.GetPointIcon(PointType.FreeGem),
                     StageStarUtility.DiaRewardAmount,
                     "x{0:#,##0}");
+                rewardElement.SetInfo(PointType.FreeGem);
             }
 
             if (claimButton != null)
@@ -129,6 +130,7 @@ namespace OJ.StageStar
             else
                 diceRewardElement.BindDice(diceSprite,
                     PointRewardUtility.GetPointIcon(diceView.RefundCurrency), diceView.RefundAmount);
+            diceRewardElement.SetInfo(PointManager.ToScrollType(diceType));
         }
 
         private void HandleClaimClicked()

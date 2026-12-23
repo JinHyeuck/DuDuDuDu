@@ -266,6 +266,7 @@ namespace OJ.Equipment
                 Sprite icon = PointRewardUtility.GetPointIcon(scrollType);
                 scrollCostIconImage.sprite = icon;
                 scrollCostIconImage.enabled = icon != null;
+                OJ.Bag.ItemInfoTap.Attach(scrollCostIconImage, scrollType);
             }
         }
 

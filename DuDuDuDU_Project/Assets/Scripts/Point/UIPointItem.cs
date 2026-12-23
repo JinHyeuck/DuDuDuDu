@@ -74,6 +74,7 @@ namespace OJ.Point
             // 에셋 아이콘을 직접 읽지 않는다 — 다이스 카피는 다이스 그림으로 보이는 규칙이 GetPointIcon 한 곳에 있다.
             if (Icon != null)
                 Icon.sprite = PointRewardUtility.GetPointIcon(pointType);
+            OJ.Bag.ItemInfoTap.Attach(Icon, pointType);
         }
 
         public void RefreshValue()

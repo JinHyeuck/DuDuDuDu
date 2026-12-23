@@ -67,8 +67,9 @@ namespace OJ.EventMinigame
                 icons[i].sprite = icon;
                 icons[i].enabled = icon != null;
                 RandomDiceIconCycle.Attach(icons[i], rewards[i].PointType);
+                OJ.Bag.ItemInfoTap.Attach(icons[i], rewards[i].PointType);
                 names[i].text = icon != null ? string.Empty : ShortName(rewards[i].PointType);
-                amounts[i].text = EventMinigameText.Number(rewards[i].Amount);
+                amounts[i].text = "x" + EventMinigameText.Number(rewards[i].Amount);
             }
 
             bool reached = state == UIEventMilestoneRow.RowState.Reached;
@@ -117,12 +118,12 @@ namespace OJ.EventMinigame
                 Image icon = UIMissionUIFactory.CreateImage("Icon", slot.transform, Color.white);
                 icon.raycastTarget = false;
                 icon.preserveAspect = true;
-                UIMissionUIFactory.SetRect(icon.rectTransform, new Vector2(62f, 62f), new Vector2(0f, 12f));
+                UIMissionUIFactory.SetRect(icon.rectTransform, new Vector2(62f, 62f), new Vector2(-1.2f, 1.2f));
                 row.icons[i] = icon;
 
                 row.names[i] = UIMissionUIFactory.CreateFittedText(
                     "Name", slot.transform, string.Empty, 24f, 14f, TextAlignmentOptions.Center, Color.white, font);
-                UIMissionUIFactory.SetRect(row.names[i].rectTransform, new Vector2(92f, 40f), new Vector2(0f, 12f));
+                UIMissionUIFactory.SetRect(row.names[i].rectTransform, new Vector2(92f, 40f), new Vector2(-1.2f, 1.2f));
 
                 row.amounts[i] = UIMissionUIFactory.CreateFittedText(
                     "Amount", slot.transform, string.Empty, 23f, 14f, TextAlignmentOptions.Center, Color.white, font);

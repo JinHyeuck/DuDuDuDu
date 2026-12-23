@@ -31,6 +31,17 @@ namespace OJ.StageReward
 
         public StageRewardMilestone Milestone => milestone;
 
+        /// <summary>가운데가 아닐 때의 투명도. 넘기는 동안 <see cref="SetFocus"/> 가 이 값과 가운데 값 사이를 오간다.</summary>
+        private float sideAlpha = 1f;
+
+        /// <summary>가운데에 얼마나 가까운가(0~1). 손가락을 따라 움직이는 동안 크기와 투명도를 이어 준다.</summary>
+        public void SetFocus(float focus)
+        {
+            transform.localScale = Vector3.one * Mathf.Lerp(Mathf.Max(0.1f, unselectedScale), 1f, focus);
+            if (canvasGroup != null)
+                canvasGroup.alpha = Mathf.Lerp(sideAlpha, milestone != null ? selectedAlpha : sideAlpha, focus);
+        }
+
         private void Awake()
         {
             ResolveReferences();
@@ -78,20 +89,11 @@ namespace OJ.StageReward
             if (redDot != null)
                 redDot.SetActive(state == StageRewardState.Claimable);
 
-            transform.localScale = Vector3.one * (isSelected ? 1f : Mathf.Max(0.1f, unselectedScale));
+            sideAlpha = state == StageRewardState.Locked ? Mathf.Min(unselectedAlpha, lockedAlpha) : unselectedAlpha;
+            SetFocus(isSelected ? 1f : 0f);
 
             if (canvasGroup != null)
             {
-                float alpha = selectedAlpha;
-                if (!isSelected)
-                {
-                    alpha = unselectedAlpha;
-                }
-
-                if (!isSelected && state == StageRewardState.Locked)
-                    alpha = Mathf.Min(alpha, lockedAlpha);
-
-                canvasGroup.alpha = alpha;
                 canvasGroup.interactable = true;
                 canvasGroup.blocksRaycasts = true;
             }
@@ -116,11 +118,11 @@ namespace OJ.StageReward
             if (redDot != null)
                 redDot.SetActive(false);
 
-            transform.localScale = Vector3.one * Mathf.Max(0.1f, unselectedScale);
+            sideAlpha = unselectedAlpha;
+            SetFocus(0f);
 
             if (canvasGroup != null)
             {
-                canvasGroup.alpha = unselectedAlpha;
                 canvasGroup.interactable = false;
                 canvasGroup.blocksRaycasts = false;
             }

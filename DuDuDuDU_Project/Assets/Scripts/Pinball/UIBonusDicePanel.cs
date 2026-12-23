@@ -856,7 +856,7 @@ namespace OJ.Pinball
                 if (i > 0)
                     sb.Append('\n');
 
-                sb.Append(PinballRules.ScaleAmount(rewards[i].amount, scale).ToString("N0"));
+                sb.Append('x').Append(PinballRules.ScaleAmount(rewards[i].amount, scale).ToString("N0"));
             }
             return sb.ToString();
         }

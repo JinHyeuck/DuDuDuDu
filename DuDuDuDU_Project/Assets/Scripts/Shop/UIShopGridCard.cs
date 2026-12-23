@@ -96,7 +96,9 @@ namespace OJ.Shop
             }
 
             if (amountText != null)
-                amountText.SetText(ShopText.FormatAmount(rewardAmount));
+                amountText.SetText("x" + ShopText.FormatAmount(rewardAmount));
+
+            OJ.Bag.ItemInfoTap.Attach(icon, rewardType);
 
             if (nameText != null)
                 nameText.SetText(PointRewardUtility.GetPointName(rewardType));

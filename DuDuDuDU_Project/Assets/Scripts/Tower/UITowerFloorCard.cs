@@ -166,28 +166,33 @@ namespace OJ.Tower
 
             Sprite icon;
             string amount;
+            PointType type;
 
             DiceType unlockDice = FindDiceUnlockedAt(floor);
             if (unlockDice != DiceType.Max)
             {
+                type = PointManager.ToScrollType(unlockDice);
                 icon = DiceMetaDataProvider.GetIcon(unlockDice);
                 amount = string.Empty;
             }
             else if (TowerFormula.IsBandLastFloor(floor))
             {
-                icon = PointRewardUtility.GetPointIcon(PointType.FreeGem);
-                amount = TowerFormula.BandRewardDia(floor).ToString();
+                type = PointType.FreeGem;
+                icon = PointRewardUtility.GetPointIcon(type);
+                amount = "x" + TowerFormula.BandRewardDia(floor);
             }
             else
             {
-                icon = PointRewardUtility.GetPointIcon(PointType.Gold);
-                amount = ShortNumberFormat.Format(TowerFormula.FirstClearGold(floor));
+                type = PointType.Gold;
+                icon = PointRewardUtility.GetPointIcon(type);
+                amount = "x" + ShortNumberFormat.Format(TowerFormula.FirstClearGold(floor));
             }
 
             if (rewardIcon != null)
             {
                 rewardIcon.enabled = icon != null;
                 rewardIcon.sprite = icon;
+                OJ.Bag.ItemInfoTap.Attach(rewardIcon, type);
             }
 
             if (rewardAmountText != null)

@@ -88,6 +88,12 @@ namespace OJ.Hunting
                 rewardElementTemplate.gameObject.SetActive(false);
 
             SetupGrid();
+
+            // 프리팹은 판의 입력을 통째로 꺼 두었다(어디를 눌러도 뒤의 닫기 버튼에 닿게). 아이콘은 눌러서
+            // 설명을 봐야 하므로 판은 켜고, 대신 칸에서 아이콘 말고는 입력을 받지 않게 한다(EnsureRewardElements).
+            CanvasGroup panelGroup = panelRect != null ? panelRect.GetComponent<CanvasGroup>() : null;
+            if (panelGroup != null)
+                panelGroup.blocksRaycasts = true;
         }
 
         /// <summary>
@@ -297,7 +303,9 @@ namespace OJ.Hunting
                 messageText.SetText(string.IsNullOrEmpty(message) ? "보상을 획득했습니다." : message);
 
             BindRewards(rewards, diceRewards);
-            Enter();
+
+            // 레어 다이스가 있으면 전체 화면으로 먼저 보여 주고 이 창을 연다.
+            UIRareDiceReveal.Play(rewards, diceRewards, Enter);
         }
 
         /// <summary>
@@ -394,6 +402,7 @@ namespace OJ.Hunting
                     Sprite pointIcon = PointRewardUtility.GetPointIcon(reward.PointType);
                     rewardElement.Bind(pointIcon, reward.Amount, "x{0:#,##0}",
                         PointRewardUtility.GetPointName(reward.PointType));
+                    rewardElement.SetInfo(reward.PointType);
                     cellFlights.Add(new RewardFlight
                     {
                         Icon = pointIcon,
@@ -424,6 +433,8 @@ namespace OJ.Hunting
                         Amount = view.RefundAmount,
                     });
                 }
+
+                rewardElement.SetInfo(PointManager.ToScrollType(view.DiceType));
             }
         }
 
@@ -475,6 +486,9 @@ namespace OJ.Hunting
             {
                 UIRewardElement rewardElement = Object.Instantiate(rewardElementTemplate, rewardRoot);
                 rewardElement.gameObject.SetActive(true);
+                foreach (Graphic graphic in rewardElement.GetComponentsInChildren<Graphic>(true))
+                    graphic.raycastTarget = false;
+
                 rewardElements.Add(rewardElement);
             }
         }

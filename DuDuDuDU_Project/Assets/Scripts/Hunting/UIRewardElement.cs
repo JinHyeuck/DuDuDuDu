@@ -72,7 +72,7 @@ namespace OJ.Hunting
 
         public void Bind(Sprite iconSprite, int amount)
         {
-            Bind(iconSprite, amount, "{0:#,##0}");
+            Bind(iconSprite, amount, "x{0:#,##0}");
         }
 
         /// <summary>
@@ -124,7 +124,7 @@ namespace OJ.Hunting
                 amountText.gameObject.SetActive(true);
 
                 pendingAmount = amount;
-                pendingFormat = string.IsNullOrEmpty(amountFormat) ? "{0:#,##0}" : amountFormat;
+                pendingFormat = string.IsNullOrEmpty(amountFormat) ? "x{0:#,##0}" : amountFormat;
                 WriteAmount(amount);
             }
         }
@@ -134,7 +134,7 @@ namespace OJ.Hunting
             if (amountText == null)
                 return;
 
-            amountText.SetText(string.IsNullOrEmpty(pendingFormat) ? "{0:#,##0}" : pendingFormat, value);
+            amountText.SetText(string.IsNullOrEmpty(pendingFormat) ? "x{0:#,##0}" : pendingFormat, value);
         }
 
         /// <summary>
@@ -302,10 +302,19 @@ namespace OJ.Hunting
         /// <b>없으면 조용히 틀린다.</b> 이 칸들은 목록에서 <c>Instantiate</c> 후 재사용되므로,
         /// 앞 번에 딤 처리된 칸이 다음 번 재화 보상에 그대로 쓰이면 <b>골드가 회색으로</b> 뜬다.
         /// </summary>
+        /// <summary>아이콘을 누르면 그 재화(다이스면 그 다이스)의 설명 창이 뜨게 한다. <b>Bind 뒤에</b> 부른다 — Bind 가 지운다.</summary>
+        public void SetInfo(OJ.PointType pointType)
+        {
+            OJ.Bag.ItemInfoTap.Attach(iconImage, pointType);
+        }
+
         private void ResetVisual()
         {
             if (iconImage != null)
             {
+                // 칸은 재사용된다. 보석처럼 재화가 아닌 것을 그릴 때 앞 재화의 설명이 뜨지 않게 뗀다.
+                OJ.Bag.ItemInfoTap.Attach(iconImage, default, false);
+
                 iconImage.color = Color.white;
 
                 // 앞 번에 돌던 그림이 이번 그림을 덮어쓰지 않게 멈춘다.

@@ -577,6 +577,10 @@ namespace OJ.ContentUnlock
 
         private static bool IsRewardResultOpen()
         {
+            // 레어 다이스를 전체 화면으로 보여 주는 동안은 보상 창이 아직 안 열렸을 뿐이다.
+            if (UIRareDiceReveal.IsPlaying)
+                return true;
+
             foreach (UIRewardResultDialog dialog in UnityEngine.Object.FindObjectsByType<UIRewardResultDialog>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             {
                 if (dialog != null && dialog.isEnter)

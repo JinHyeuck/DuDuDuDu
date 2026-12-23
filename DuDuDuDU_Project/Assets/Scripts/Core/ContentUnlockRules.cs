@@ -171,6 +171,37 @@ namespace OJ.Core
             return definition.requiresRunEnded && (runEnded || BestWave(bestWaveOf, 1) >= 1);
         }
 
+        /// <summary>
+        /// 언제 열리는지 한 문장. 잠긴 탭 안내와 재화 설명 창의 바로가기가 같이 쓴다.
+        /// 여는 길이 둘이면(스테이지 클리어 또는 웨이브) <b>빠른 쪽</b>을 말한다.
+        /// </summary>
+        public static string ConditionText(ContentUnlockDefinition definition)
+        {
+            if (definition == null)
+                return "곧 열려요.";
+            if (definition.requiredDiceLevel > 0)
+                return "다이스 하나가 Lv" + definition.requiredDiceLevel + "가 되면 열려요.";
+            if (definition.requiredWave > 0)
+                return definition.requiredWaveStage + "스테이지 " + definition.requiredWave + "웨이브를 클리어하면 열려요.";
+            if (definition.requiresRunEnded)
+                return "첫 전투를 마치면 열려요.";
+            return definition.requiredClear > 0 ? definition.requiredClear + "스테이지를 클리어하면 열려요." : "곧 열려요.";
+        }
+
+        /// <summary><see cref="ConditionText"/> 의 짧은 꼴. 좁은 칸에 적는다. 예: "4스테이지 클리어".</summary>
+        public static string ConditionShort(ContentUnlockDefinition definition)
+        {
+            if (definition == null)
+                return "곧 열려요";
+            if (definition.requiredDiceLevel > 0)
+                return "다이스 Lv" + definition.requiredDiceLevel;
+            if (definition.requiredWave > 0)
+                return definition.requiredWaveStage + "스테이지 " + definition.requiredWave + "웨이브";
+            if (definition.requiresRunEnded)
+                return "첫 전투 후";
+            return definition.requiredClear > 0 ? definition.requiredClear + "스테이지 클리어" : "곧 열려요";
+        }
+
         /// <summary>그 스테이지에서 깬 가장 높은 웨이브. 조회가 없으면 0 이다.</summary>
         private static int BestWave(Func<int, int> bestWaveOf, int stage)
         {

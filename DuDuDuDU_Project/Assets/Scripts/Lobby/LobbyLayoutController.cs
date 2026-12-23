@@ -227,11 +227,7 @@ namespace OJ.Lobby
 
             OJ.Core.ContentUnlockDefinition definition = ContentUnlockManager.Instance?.GetDefinition(id);
             string name = definition != null ? definition.displayName : tab.ToString();
-            string message = definition != null && definition.requiredWave > 0
-                ? definition.requiredWaveStage + "스테이지 " + definition.requiredWave + "웨이브를 클리어하면 열려요."
-                : definition != null && definition.requiredClear > 0
-                    ? definition.requiredClear + "스테이지를 클리어하면 열려요."
-                    : "곧 열려요.";
+            string message = OJ.Core.ContentUnlockRules.ConditionText(definition);
 
             UIConfirmDialog dialog = GameContainer.UI?.Get<UIConfirmDialog>();
             if (dialog != null)

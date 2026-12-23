@@ -176,21 +176,26 @@ namespace OJ.Tutorial
 
             int stageIndex = game.CurrentStageData != null ? game.CurrentStageData.stageIndex : 1;
 
-            result.Open(
-                isWin: true,
-                stageIndex: stageIndex,
-                reachedWaveCount: game.CurrentWaveIndex,
-                totalWaves: TutorialStage.TotalWaves,
-                // 튜토리얼은 스테이지 기록에 남지 않으므로 이번 판이 곧 최고 기록이다.
-                bestWave: game.CurrentWaveIndex,
-                rewards: new List<PointRewardEntry>(),
-                onClose: SceneFlowManager.LoadLobby);
+            // 다른 보상과 같이, 얻은 레어 다이스를 전체 화면으로 먼저 보여 준다.
+            PointType gained = PointManager.ToScrollType(TutorialStage.EvolveTarget);
+            UIRareDiceReveal.Play(new[] { new PointRewardEntry(gained, 1) }, null, () =>
+            {
+                result.Open(
+                    isWin: true,
+                    stageIndex: stageIndex,
+                    reachedWaveCount: game.CurrentWaveIndex,
+                    totalWaves: TutorialStage.TotalWaves,
+                    // 튜토리얼은 스테이지 기록에 남지 않으므로 이번 판이 곧 최고 기록이다.
+                    bestWave: game.CurrentWaveIndex,
+                    rewards: new List<PointRewardEntry>(),
+                    onClose: SceneFlowManager.LoadLobby);
 
-            // 튜토리얼 판의 StageData 는 성장식 때문에 stageIndex 가 1 이지만 1스테이지가 아니다.
-            result.SetStageLabel("Tutorial");
+                // 튜토리얼 판의 StageData 는 성장식 때문에 stageIndex 가 1 이지만 1스테이지가 아니다.
+                result.SetStageLabel("Tutorial");
 
-            // 이 판의 보상은 진화로 만든 다이스다. 재화 칸 자리에 그 다이스를 그린다.
-            result.AppendItemReward(DiceMetaDataProvider.GetIcon(TutorialStage.EvolveTarget), 1);
+                // 이 판의 보상은 진화로 만든 다이스다. 재화 칸 자리에 그 다이스를 그린다.
+                result.AppendItemReward(DiceMetaDataProvider.GetIcon(TutorialStage.EvolveTarget), 1, gained);
+            });
         }
 
         /// <summary>
