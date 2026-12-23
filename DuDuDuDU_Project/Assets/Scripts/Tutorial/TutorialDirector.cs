@@ -119,7 +119,7 @@ namespace OJ.Tutorial
             // 웨이브 사이에 쉬는 시간이 없다. 시작 버튼도 없다 — 3 · 2 · 1 이 끝나면 몬스터가 내려온다.
             Enter(TutorialStep.StartWaves);
             overlay.SetDim();
-            await TalkAsync("번개 주사위가 됐어요! 합치면 별이 오르고 종류가 바뀌어요.\n이제 몬스터가 쉬지 않고 몰려와요. 준비!");
+            await TalkAsync("썬더 주사위가 됐어요! 합치면 별이 오르고 종류가 바뀌어요.\n이제 몬스터가 쉬지 않고 몰려와요. 준비!");
             overlay.ClearAll();
             game.BeginTutorialWaves();
             await Until(() => game.inGameState == InGameState.Wave);
@@ -370,7 +370,7 @@ namespace OJ.Tutorial
             Enter(TutorialStep.EvolveGift);
             FreezeGame();
             overlay.SetDim();
-            await TalkAsync("보스가 다가와요!\n특별히 번개 " + TutorialStage.GiftStar + "성과 마석을 줄게요.");
+            await TalkAsync("보스가 다가와요!\n특별히 썬더 " + TutorialStage.GiftStar + "성과 마석을 줄게요.");
 
             // 말풍선을 닫는 순간에 준다. 미리 놓아 두면 "줄게요" 라는 말보다 선물이 먼저 와 있다.
             UIDice gift = GrantEvolveGift();
@@ -392,7 +392,7 @@ namespace OJ.Tutorial
             if (gift != null && detail != null)
             {
                 Enter(TutorialStep.EvolveSelect);
-                Guide(RectOf(gift), "번개 " + TutorialStage.GiftStar + "성을 눌러 보세요.", dim: true);
+                Guide(RectOf(gift), "썬더 " + TutorialStage.GiftStar + "성을 눌러 보세요.", dim: true);
                 await Until(() => detail.isEnter && detail.CurrentDice == gift);
 
                 Enter(TutorialStep.EvolveConfirm);

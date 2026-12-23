@@ -412,12 +412,12 @@ namespace OJ.Hunting
             new GiftDice(DiceType.Fire, 2, "파이어 다이스"),
             new GiftDice(DiceType.Ice, 2, "아이스 다이스"),
             new GiftDice(DiceType.Thunder, 2, "썬더 다이스"),
-            new GiftDice(DiceType.Poison, 2, "독 다이스"),
+            new GiftDice(DiceType.Poison, 2, "포이즌 다이스"),
         };
 
         private static readonly GiftDice[] RareGifts =
         {
-            new GiftDice(DiceType.Tornado, 1, "허리케인 다이스"),
+            new GiftDice(DiceType.Tornado, 1, "토네이도 다이스"),
             new GiftDice(DiceType.Stun, 1, "스턴 다이스"),
             new GiftDice(DiceType.ArmorBreak, 1, "아머브레이크 다이스"),
             new GiftDice(DiceType.Wind, 1, "윈드 다이스"),
