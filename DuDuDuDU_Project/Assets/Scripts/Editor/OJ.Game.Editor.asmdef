@@ -2,6 +2,7 @@
     "name": "OJ.Game.Editor",
     "rootNamespace": "OJ.EditorTools",
     "references": [
+        "Coffee.UIParticle",
         "Pinball.Runtime",
         "OJ.Core",
         "OJ.Game",

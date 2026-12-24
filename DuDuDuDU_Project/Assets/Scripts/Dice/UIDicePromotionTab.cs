@@ -21,15 +21,15 @@ namespace OJ.Dice
     /// </summary>
     public sealed class UIDicePromotionTab : MonoBehaviour
     {
-        private static readonly Color BoxColor = new Color32(0x45, 0x46, 0x5F, 0xFF); // 다이스 정보 창의 칸 색
-        private static readonly Color SlotColor = new Color32(0x63, 0x64, 0x81, 0xFF);
-        private static readonly Color BarBackColor = new Color(0.03f, 0.05f, 0.12f, 1f);
+        private const string BoxArt = "InfinityMode/Infinity_Popup_Bg_Light";
+        private const string DarkArt = "InfinityMode/Infinity_Popup_Bg_Dark";
+        private static readonly Color TitleColor = new Color32(0xFF, 0xE2, 0x3F, 0xFF);
         private static readonly Color BarColor = new Color(0.42f, 0.78f, 1f, 1f);
-        private static readonly Color BarDoneColor = new Color(0.36f, 0.86f, 0.46f, 1f);
+        private static readonly Color BarDoneColor = new Color32(0x78, 0xFE, 0x04, 0xFF);
         private static readonly Color MutedColor = new Color(0.78f, 0.84f, 0.94f, 1f);
 
         private const int MaxMissionRows = 3;
-        private const float HeaderHeight = 400f;
+        private const float HeaderHeight = 430f;
 
         private TMP_FontAsset font;
 
@@ -255,52 +255,54 @@ namespace OJ.Dice
             header.anchoredPosition = Vector2.zero;
 
             // 큐 칸(왼쪽)
-            RectTransform queueBox = NewBox("QueueBox", header, BoxColor).rectTransform;
+            RectTransform queueBox = NewBox("QueueBox", header, BoxArt, 5f).rectTransform;
             queueBox.anchorMin = new Vector2(0f, 0f);
             queueBox.anchorMax = new Vector2(0f, 1f);
             queueBox.pivot = new Vector2(0f, 0.5f);
             queueBox.sizeDelta = new Vector2(320f, 0f);
             queueBox.anchoredPosition = Vector2.zero;
 
-            Label("QueueTitle", queueBox, "승급 큐", 32f, Color.white, TextAlignmentOptions.Center, new Vector2(0.5f, 1f), new Vector2(0f, -32f), new Vector2(300f, 48f));
+            Label("QueueTitle", queueBox, "승급 큐", 32f, TitleColor, TextAlignmentOptions.Center, new Vector2(0.5f, 1f), new Vector2(0f, -46f), new Vector2(300f, 48f));
 
-            Image slot = NewBox("Slot", queueBox, SlotColor);
-            SetCenter(slot.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -160f), new Vector2(200f, 200f));
+            Image slot = NewBox("Slot", queueBox, DarkArt, 5f);
+            SetCenter(slot.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -166f), new Vector2(180f, 180f));
 
             queueIcon = NewImage("Icon", slot.rectTransform, Color.white);
             queueIcon.preserveAspect = true;
-            Stretch(queueIcon.rectTransform, 10f);
+            Stretch(queueIcon.rectTransform, 2f);
 
             queueEmptyText = Label("Empty", slot.rectTransform, "비어 있음", 30f, MutedColor, TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(190f, 60f));
 
-            queueTierText = Label("Tier", queueBox, string.Empty, 26f, Color.white, TextAlignmentOptions.Center, new Vector2(0.5f, 1f), new Vector2(0f, -296f), new Vector2(300f, 64f));
-            lockText = Label("Lock", queueBox, string.Empty, 24f, MutedColor, TextAlignmentOptions.Center, new Vector2(0.5f, 0f), new Vector2(0f, 40f), new Vector2(300f, 64f));
+            queueTierText = Label("Tier", queueBox, string.Empty, 26f, Color.white, TextAlignmentOptions.Center, new Vector2(0.5f, 1f), new Vector2(0f, -292f), new Vector2(280f, 64f));
+            lockText = Label("Lock", queueBox, string.Empty, 24f, MutedColor, TextAlignmentOptions.Center, new Vector2(0.5f, 0f), new Vector2(0f, 60f), new Vector2(280f, 64f));
 
             // 진행도(오른쪽)
-            RectTransform progressBox = NewBox("ProgressBox", header, BoxColor).rectTransform;
+            RectTransform progressBox = NewBox("ProgressBox", header, BoxArt, 5f).rectTransform;
             progressBox.anchorMin = new Vector2(0f, 0f);
             progressBox.anchorMax = new Vector2(1f, 1f);
             progressBox.pivot = new Vector2(0.5f, 0.5f);
-            progressBox.offsetMin = new Vector2(340f, 0f);
+            progressBox.offsetMin = new Vector2(328f, 0f);
             progressBox.offsetMax = Vector2.zero;
 
-            progressTitle = Label("Title", progressBox, "승급 진행도", 32f, Color.white, TextAlignmentOptions.MidlineLeft, new Vector2(0.5f, 1f), new Vector2(0f, -32f), Vector2.zero);
-            StretchHorizontal(progressTitle.rectTransform, 24f, -32f, 48f);
+            progressTitle = Label("Title", progressBox, "승급 진행도", 32f, TitleColor, TextAlignmentOptions.MidlineLeft, new Vector2(0.5f, 1f), new Vector2(0f, -32f), Vector2.zero);
+            StretchHorizontal(progressTitle.rectTransform, 40f, -46f, 48f);
 
             for (int i = 0; i < MaxMissionRows; i++)
-                missionRows.Add(CreateMissionRow(progressBox, -100f - i * 96f));
+                missionRows.Add(CreateMissionRow(progressBox, -124f - i * 100f));
 
             progressEmptyText = Label("Empty", progressBox, "승급 중인 다이스가 없어요", 28f, MutedColor, TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), new Vector2(0f, -20f), new Vector2(560f, 60f));
 
             // 아래: 승급 대기
-            TMP_Text waitingTitle = Label("WaitingTitle", root, "승급 대기", 32f, Color.white, TextAlignmentOptions.MidlineLeft, new Vector2(0.5f, 1f), Vector2.zero, Vector2.zero);
-            StretchHorizontal(waitingTitle.rectTransform, 8f, -HeaderHeight - 44f, 48f);
+            Image waitingBar = NewBox("WaitingBar", root, DarkArt, 4f);
+            StretchHorizontal(waitingBar.rectTransform, 0f, -HeaderHeight - 52f, 84f);
+            TMP_Text waitingTitle = Label("WaitingTitle", waitingBar.transform, "승급 대기", 32f, TitleColor, TextAlignmentOptions.MidlineLeft, new Vector2(0.5f, 1f), Vector2.zero, Vector2.zero);
+            StretchHorizontal(waitingTitle.rectTransform, 36f, -40f, 48f);
 
             RectTransform viewport = NewImage("WaitingViewport", root, new Color(0f, 0f, 0f, 0.001f)).rectTransform;
             viewport.anchorMin = Vector2.zero;
             viewport.anchorMax = Vector2.one;
             viewport.offsetMin = Vector2.zero;
-            viewport.offsetMax = new Vector2(0f, -HeaderHeight - 80f);
+            viewport.offsetMax = new Vector2(0f, -HeaderHeight - 106f);
             viewport.gameObject.AddComponent<RectMask2D>();
 
             waitingContent = NewRect("Content", viewport);
@@ -334,16 +336,18 @@ namespace OJ.Dice
         {
             var row = new MissionRow();
             RectTransform root = NewRect("Mission", parent);
-            StretchHorizontal(root, 24f, y, 84f);
+            StretchHorizontal(root, 40f, y, 84f);
             row.Root = root.gameObject;
 
             row.Name = Label("Name", root, string.Empty, 26f, Color.white, TextAlignmentOptions.MidlineLeft, new Vector2(0.5f, 1f), Vector2.zero, Vector2.zero);
             StretchHorizontal(row.Name.rectTransform, 0f, -18f, 36f);
 
-            Image back = NewImage("Bar", root, BarBackColor);
-            StretchHorizontal(back.rectTransform, 0f, -60f, 34f);
+            Image back = NewBox("Bar", root, "Upgrade/Upgrade_Gauge_Bg", 2f);
+            StretchHorizontal(back.rectTransform, 0f, -60f, 40f);
+            RectTransform area = NewRect("Area", back.rectTransform);
+            Stretch(area, 6f);
 
-            row.FillImage = NewImage("Fill", back.rectTransform, BarColor);
+            row.FillImage = NewImage("Fill", area, BarColor);
             row.Fill = row.FillImage.rectTransform;
             row.Fill.anchorMin = Vector2.zero;
             row.Fill.anchorMax = new Vector2(0f, 1f);
@@ -394,13 +398,13 @@ namespace OJ.Dice
             return image;
         }
 
-        /// <summary>다이스 정보 창의 칸과 같은 어두운 상자(<c>Ui_Popup_SmallBox</c> 9분할).</summary>
-        private Image NewBox(string name, Transform parent, Color color)
+        /// <summary>테두리가 있는 판(9분할). <paramref name="pixelScale"/> 은 그림의 점 하나를 몇 배로 키울지다.</summary>
+        private Image NewBox(string name, Transform parent, string art, float pixelScale)
         {
-            Image image = NewImage(name, parent, color);
-            image.sprite = OJ.Bounty.UIBountyUIFactory.LoadSprite("Upgrade/Ui_Popup_SmallBox");
+            Image image = NewImage(name, parent, Color.white);
+            image.sprite = OJ.Bounty.UIBountyUIFactory.LoadSprite(art);
             image.type = Image.Type.Sliced;
-            image.pixelsPerUnitMultiplier = 0.2f;
+            image.pixelsPerUnitMultiplier = 1f / pixelScale;
             return image;
         }
 

@@ -32,6 +32,9 @@ namespace OJ.Hunting
         private UIChoicePopup popup;
         private int adUses;
 
+        /// <summary>지금 도는 이벤트. 선택 창이 상단 웨이브 현황과 같은 그림을 띄우는 데 쓴다.</summary>
+        private WaveInterlude currentKind;
+
         /// <summary>보스전 이벤트의 남은 시간(초). 이벤트 중이 아니면 -1.</summary>
         private float eventTimeLeft = -1f;
 
@@ -105,7 +108,8 @@ namespace OJ.Hunting
         /// <summary>끝난 웨이브의 보상 흐름. 다 끝나면 돌아온다.</summary>
         public IEnumerator RunInterlude(int wave)
         {
-            switch (Plan.After(wave))
+            currentKind = Plan.After(wave);
+            switch (currentKind)
             {
                 case WaveInterlude.SoulBonus:
                     yield return OfferSoulBonus();
@@ -187,7 +191,7 @@ namespace OJ.Hunting
         private IEnumerator Ask(string title, string message, List<UIChoicePopup.Option> options, int[] result)
         {
             int choice = -1;
-            popup = UIChoicePopup.Open(popupRoot, font, title, message, options, i => choice = i);
+            popup = UIChoicePopup.Open(popupRoot, font, title, message, options, i => choice = i, currentKind);
             while (choice < 0 && !game.IsFinished)
                 yield return null;
 
@@ -517,7 +521,7 @@ namespace OJ.Hunting
                     new UIChoicePopup.Option("도전하기", "강한 현상금 몬스터와 싸워요", new Color(0.62f, 0.25f, 0.7f, 1f)),
                     new UIChoicePopup.Option("패스", "다음 웨이브로 바로 가요", new Color(0.3f, 0.34f, 0.46f, 1f)),
                 },
-                i => choice = i);
+                i => choice = i, currentKind);
 
             while (choice < 0 && !game.IsFinished)
                 yield return null;
@@ -570,7 +574,7 @@ namespace OJ.Hunting
                     new Color(0.2f, 0.62f, 0.4f, 1f), adLeft));
 
                 int choice = -1;
-                popup = UIChoicePopup.Open(popupRoot, font, "보상을 골라요", "5웨이브 클리어!", options, i => choice = i);
+                popup = UIChoicePopup.Open(popupRoot, font, "보상을 골라요", "5웨이브 클리어!", options, i => choice = i, currentKind);
                 while (choice < 0 && !game.IsFinished)
                     yield return null;
 

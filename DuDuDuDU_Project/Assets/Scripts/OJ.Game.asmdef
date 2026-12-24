@@ -2,6 +2,7 @@
     "name": "OJ.Game",
     "rootNamespace": "OJ",
     "references": [
+        "Coffee.UIParticle",
         "Pinball.Runtime",
         "OJ.Core",
         "UniTask",

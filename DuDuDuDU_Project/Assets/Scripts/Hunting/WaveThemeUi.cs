@@ -135,6 +135,15 @@ namespace OJ.Hunting
             return tmp;
         }
 
+        /// <summary>게임의 다른 팝업과 같은 두꺼운 글자(폰트의 기본 머티리얼). 큰 제목·버튼에 쓴다.</summary>
+        public static TMP_Text BoldText(string name, Transform parent, TMP_FontAsset font, string text, float size, Color color)
+        {
+            TMP_Text label = Text(name, parent, font, text, size, color, outline: false);
+            if (font != null)
+                label.fontSharedMaterial = font.material;
+            return label;
+        }
+
         private static readonly Dictionary<TMP_FontAsset, Material> plainMaterials = new Dictionary<TMP_FontAsset, Material>();
 
         /// <summary>외곽선·부풀림·그림자가 없는 보통 굵기 머티리얼(프로젝트의 "NoneOutLine" 머티리얼과 같은 값).</summary>
@@ -156,115 +165,123 @@ namespace OJ.Hunting
             return plain;
         }
 
-        private static void BuildTextBadge(Transform parent, TMP_FontAsset font, string name, string label, Color color, float size)
+        /// <summary>테두리가 있는 게임 판(9분할). <paramref name="pixelScale"/> 은 그림의 점 하나를 몇 배로 키울지다.</summary>
+        public static Image Plate(string name, Transform parent, string art, float pixelScale, bool raycast = false)
         {
-            Image back = Img(name, parent, Circle(), color);
-            Anchor(back.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(size, size));
-            Text("Label", back.transform, font, label, size * (label.Length > 2 ? 0.28f : 0.34f), Color.white);
+            Image image = Img(name, parent, OJ.Bounty.UIBountyUIFactory.LoadSprite(art), Color.white, raycast);
+            image.type = Image.Type.Sliced;
+            image.pixelsPerUnitMultiplier = 1f / pixelScale;
+            return image;
         }
 
-        /// <summary>웨이브 보상 아이콘. 칸 하나(약 48px)에 들어간다. 아이콘 에셋 대신 색과 글자로 그린다 — 한눈에 구분되는 것이 목적이다.</summary>
+        private static Sprite Art(string path) => OJ.Bounty.UIBountyUIFactory.LoadSprite(path);
+        private static Sprite Stone() => BattlePointUtility.GetIcon(BattlePointType.EnhanceStone) ?? Art("Gem/LevelStone");
+        private static Sprite Sp() => Art("Gem/Gem_Money");
+
+        /// <summary>그림 하나를 놓는다. <paramref name="fill"/> 은 그림 안에서 실제로 그려진 비율 — 여백이 큰 그림도 같은 크기로 보이게 한다.</summary>
+        private static void Icon(Transform parent, Sprite sprite, float visible, float fill, float x = 0f, float y = 0f)
+        {
+            Image image = Img("Icon", parent, sprite, Color.white);
+            image.preserveAspect = true;
+            float size = visible / fill;
+            Anchor(image.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(x, y), new Vector2(size, size));
+        }
+
+        private static void Mark(Transform parent, TMP_FontAsset font, string text, float size, Color color, float x, float y)
+        {
+            TMP_Text label = Text("Mark", parent, font, text, size, color);
+            Anchor(label.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(x, y), new Vector2(size * 2.4f, size * 1.2f));
+        }
+
+        /// <summary>
+        /// 이벤트 그림. 상단 웨이브 현황과 이벤트 창이 <b>같은 그림</b>을 쓴다 — 위에서 본 그림이 창에 그대로 나와야 무엇이 올지 배운다.
+        /// <paramref name="size"/> 는 보이는 크기.
+        /// </summary>
         public static void BuildRewardBadge(Transform parent, TMP_FontAsset font, WaveInterlude kind, float size)
         {
+            float s = size;
             switch (kind)
             {
                 case WaveInterlude.SoulBonus:
-                {
-                    Sprite stone = BattlePointUtility.GetIcon(BattlePointType.EnhanceStone);
-                    Image back = Img("Soul", parent, Circle(), new Color(0.35f, 0.25f, 0.62f, 1f));
-                    Anchor(back.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(size, size));
-                    if (stone != null)
-                    {
-                        Image icon = Img("Icon", back.transform, stone, Color.white);
-                        Anchor(icon.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(size * 0.8f, size * 0.8f));
-                    }
-                    else
-                    {
-                        Text("Label", back.transform, font, "영혼", size * 0.34f, Color.white);
-                    }
-
+                    Icon(parent, Stone(), s, 0.42f);
                     break;
-                }
                 case WaveInterlude.BountyChallenge:
-                {
-                    Image back = Img("Bounty", parent, Circle(), new Color(0.62f, 0.2f, 0.62f, 1f));
-                    Anchor(back.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(size, size));
-                    Text("Label", back.transform, font, "현상", size * 0.34f, Color.white);
+                    Icon(parent, Art("Ingame/Warning/Warning_Wanted"), s, 0.81f);
                     break;
-                }
                 case WaveInterlude.SlotsOrSoul:
-                {
-                    Image back = Img("Slots", parent, Rounded(), new Color(0.9f, 0.66f, 0.14f, 1f));
-                    Anchor(back.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(size, size));
-                    Text("Label", back.transform, font, "+4", size * 0.5f, new Color(0.25f, 0.14f, 0f, 1f), outline: false);
+                    Icon(parent, Art("Ingame/Ui_Merge_Bagic"), s, 0.72f);
+                    Mark(parent, font, "+4", s * 0.5f, Gold, 0f, 0f);
                     break;
-                }
                 case WaveInterlude.BossReward:
-                {
-                    Image back = Img("Boss", parent, Rounded(), new Color(0.86f, 0.22f, 0.22f, 1f));
-                    Anchor(back.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(size * 1.3f, size));
-                    Text("Label", back.transform, font, "+4·영혼", size * 0.34f, Color.white);
+                    Icon(parent, Art("Main/Icon_Reward_Chest_2"), s, 0.75f);
                     break;
-                }
                 case WaveInterlude.LuckyDice:
-                    BuildTextBadge(parent, font, "LuckyDice", "행운", new Color(0.85f, 0.55f, 0.1f, 1f), size);
+                    Icon(parent, Art("Gem/Gem_SelectTicket"), s, 0.64f);
                     break;
                 case WaveInterlude.BossChallenge:
-                    BuildTextBadge(parent, font, "BossChallenge", "보스전", new Color(0.55f, 0.1f, 0.14f, 1f), size);
+                    Icon(parent, Art("Ingame/Warning/Warning_Boss"), s, 1f);
                     break;
                 case WaveInterlude.WallHeal:
-                    BuildTextBadge(parent, font, "WallHeal", "회복", new Color(0.18f, 0.55f, 0.32f, 1f), size);
+                    Icon(parent, Art("Ingame/Ingame_Icon_Heart"), s, 0.58f);
                     break;
                 case WaveInterlude.DiceGiftBasic:
-                    BuildTextBadge(parent, font, "DiceGiftBasic", "다이스", new Color(0.2f, 0.4f, 0.8f, 1f), size);
+                    Icon(parent, Art("Ingame/Ui_Merge_Normal_1"), s, 0.72f);
                     break;
                 case WaveInterlude.DiceGiftRare:
-                    BuildTextBadge(parent, font, "DiceGiftRare", "특수", new Color(0.4f, 0.25f, 0.8f, 1f), size);
+                    Icon(parent, Art("Ingame/Ui_Merge_Tornado"), s, 0.72f);
                     break;
                 case WaveInterlude.SpGamble:
+                    Icon(parent, Sp(), s * 0.86f, 0.6f, -s * 0.08f);
+                    Mark(parent, font, "?", s * 0.66f, Color.white, s * 0.32f, -s * 0.14f);
+                    break;
                 case WaveInterlude.StoneGamble:
-                    BuildTextBadge(parent, font, kind.ToString(), "도박", new Color(0.7f, 0.35f, 0.1f, 1f), size);
+                    Icon(parent, Stone(), s * 0.9f, 0.42f, -s * 0.08f);
+                    Mark(parent, font, "?", s * 0.66f, Color.white, s * 0.32f, -s * 0.14f);
                     break;
                 case WaveInterlude.FreeSummons:
-                    BuildTextBadge(parent, font, "FreeSummons", "소환", new Color(0.2f, 0.55f, 0.7f, 1f), size);
+                    Icon(parent, Art("Ingame/Ui_Merge_Normal_1"), s * 0.9f, 0.72f, -s * 0.06f, s * 0.04f);
+                    Mark(parent, font, "+", s * 0.8f, new Color(0.47f, 1f, 0.1f, 1f), s * 0.34f, -s * 0.22f);
                     break;
                 case WaveInterlude.ProbUp:
-                    BuildTextBadge(parent, font, "ProbUp", "확률", new Color(0.25f, 0.5f, 0.35f, 1f), size);
+                    Icon(parent, Art("Ingame/Icon_ProbabilityUp"), s * 1.1f, 0.96f);
                     break;
                 case WaveInterlude.WallUpgrade:
-                    BuildTextBadge(parent, font, "WallUpgrade", "벽업", new Color(0.45f, 0.45f, 0.5f, 1f), size);
+                    Icon(parent, Art("Ingame/Ingame_Shield"), s, 1f, 0f, -s * 0.04f);
+                    Icon(parent, Art("Upgrade/Icon_Levelup"), s * 0.6f, 0.56f, s * 0.26f, s * 0.12f);
                     break;
                 case WaveInterlude.Exchange:
-                    BuildTextBadge(parent, font, "Exchange", "환전", new Color(0.55f, 0.5f, 0.15f, 1f), size);
+                    Icon(parent, Stone(), s * 0.72f, 0.42f, -s * 0.2f, s * 0.14f);
+                    Icon(parent, Sp(), s * 0.66f, 0.6f, s * 0.2f, -s * 0.16f);
                     break;
                 case WaveInterlude.AttackSpeedBuff:
-                    BuildTextBadge(parent, font, "AttackSpeedBuff", "공속", new Color(0.85f, 0.4f, 0.15f, 1f), size);
+                    Icon(parent, Art("Ingame/Icon_SpeedUp"), s, 0.84f);
                     break;
                 case WaveInterlude.SlowBuff:
-                    BuildTextBadge(parent, font, "SlowBuff", "슬로", new Color(0.3f, 0.55f, 0.8f, 1f), size);
+                    Icon(parent, Art("Ingame/Ui_Merge_Ice_1"), s, 0.72f);
                     break;
                 case WaveInterlude.WeakenBuff:
-                    BuildTextBadge(parent, font, "WeakenBuff", "약화", new Color(0.5f, 0.3f, 0.6f, 1f), size);
+                    Icon(parent, Art("Ingame/Ui_Merge_ArmorBreak"), s, 0.72f);
                     break;
                 case WaveInterlude.RiskyDeal:
-                    BuildTextBadge(parent, font, "RiskyDeal", "위험", new Color(0.6f, 0.15f, 0.2f, 1f), size);
+                    Icon(parent, Art("Ingame/Warning/Warning_Icon_1"), s, 1f);
                     break;
                 case WaveInterlude.Merchant:
-                    BuildTextBadge(parent, font, "Merchant", "상인", new Color(0.65f, 0.5f, 0.2f, 1f), size);
+                    Icon(parent, Art("Main/Icon_Shop"), s, 0.8f);
                     break;
             }
         }
     }
 
     /// <summary>
-    /// 상단 웨이브 현황. 동그라미 안에 웨이브 번호, 아래에 그 웨이브가 끝날 때 받는 보상 아이콘. 10의 배수(보스)는 빨간 동그라미,
-    /// 지금 웨이브는 노란 고리로 강조한다. 5웨이브씩 한 쪽으로 보여 주고 뒤에 "…" 와 마지막 웨이브를 붙인다.
+    /// 상단 웨이브 현황. 번호 판 안에 웨이브 번호, 아래에 그 웨이브가 끝날 때 나오는 이벤트 그림. 보스 웨이브는 빨간 판,
+    /// 지금 웨이브는 크고 노란 테두리, 지나온 웨이브는 어두운 판이다. 5웨이브씩 한 쪽으로 보여 주고 뒤에 "…" 와 마지막 웨이브를 붙인다.
     /// </summary>
     public sealed class UIWaveStrip : MonoBehaviour
     {
         private const float NodeSize = 80f;
         private const float Spacing = 96f;
         private const int PageSize = 5;
+        private const float BadgeSize = 80f;
 
         private TMP_FontAsset font;
         private int total;
@@ -318,8 +335,14 @@ namespace OJ.Hunting
             float topY = -NodeSize * 0.5f - 6f;
 
             // 연결선: 지나온 구간은 노랗게.
-            Image line = WaveThemeUi.Img("Line", content, WaveThemeUi.Rounded(), new Color(0.05f, 0.07f, 0.14f, 0.85f));
-            WaveThemeUi.Anchor(line.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f), new Vector2(0f, topY), new Vector2(width + NodeSize, 20f));
+            Image line = WaveThemeUi.Plate("Line", content, "Upgrade/Upgrade_Gauge_Bg", 2f);
+            WaveThemeUi.Anchor(line.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f), new Vector2(0f, topY), new Vector2(width, 26f));
+            int passed = Mathf.Clamp(current - first, 0, waves.Count - 1);
+            if (passed > 0)
+            {
+                Image walked = WaveThemeUi.Img("Walked", content, null, WaveThemeUi.Gold);
+                WaveThemeUi.Anchor(walked.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, 0.5f), new Vector2(x, topY), new Vector2(passed * Spacing, 12f));
+            }
 
             for (int i = 0; i < waves.Count; i++)
             {
@@ -343,29 +366,34 @@ namespace OJ.Hunting
 
             RectTransform node = WaveThemeUi.Rect("Wave" + wave, content);
             WaveThemeUi.Anchor(node, new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f), position, new Vector2(NodeSize, NodeSize));
+
+            // 지금 웨이브만 크다. 점 그림이라 배율이 아니라 크기로 키운다.
+            float size = isCurrent ? NodeSize + 14f : NodeSize;
+            string art = done ? "InfinityMode/Infinity_Popup_Bg_Dark"
+                : boss ? "InfinityMode/Infinity_Popup_Number_Special"
+                : isCurrent ? "InfinityMode/Infinity_Popup_Number_Mission"
+                : "InfinityMode/Infinity_Popup_Number_Normal";
+            Image body = WaveThemeUi.Plate("Body", node, art, 3f);
+            WaveThemeUi.Anchor(body.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(size, size));
             if (isCurrent)
-                node.localScale = Vector3.one * 1.18f;
+                AddFrame(node, Vector2.zero, size, 3f);
 
-            if (isCurrent)
-            {
-                Image ring = WaveThemeUi.Img("Highlight", node, WaveThemeUi.Circle(), WaveThemeUi.Gold);
-                WaveThemeUi.Anchor(ring.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(NodeSize + 16f, NodeSize + 16f));
-            }
-
-            Color body = boss ? WaveThemeUi.Red : WaveThemeUi.Navy;
-            if (done)
-                body = Color.Lerp(body, new Color(0.25f, 0.25f, 0.3f, 1f), 0.55f);
-
-            Image circle = WaveThemeUi.Img("Body", node, WaveThemeUi.Circle(), body);
-            WaveThemeUi.Anchor(circle.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(NodeSize, NodeSize));
-
-            TMP_Text number = WaveThemeUi.Text("Number", node, font, wave.ToString(), boss ? 44f : 42f,
-                done ? new Color(1f, 1f, 1f, 0.55f) : Color.white);
+            TMP_Text number = WaveThemeUi.Text("Number", node, font, wave.ToString(), isCurrent ? 48f : 40f,
+                done ? new Color(1f, 1f, 1f, 0.45f) : Color.white);
             WaveThemeUi.Anchor(number.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(NodeSize, NodeSize));
 
-            RectTransform badge = WaveThemeUi.Rect("Reward", node);
-            WaveThemeUi.Anchor(badge, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -NodeSize * 0.5f - 34f), new Vector2(52f, 52f));
-            WaveThemeUi.BuildRewardBadge(badge, font, after(wave), 48f);
+            // 이벤트가 없는 웨이브(마지막 등)에는 빈 칸을 두지 않는다.
+            WaveInterlude kind = after(wave);
+            if (kind == WaveInterlude.None)
+                return;
+
+            var badgeAt = new Vector2(0f, -NodeSize * 0.5f - 44f);
+            Image badge = WaveThemeUi.Plate("Reward", node, "InfinityMode/Infinity_Popup_Bg_Dark", 2.4f);
+            WaveThemeUi.Anchor(badge.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), badgeAt, new Vector2(BadgeSize, BadgeSize));
+            WaveThemeUi.BuildRewardBadge(badge.transform, font, kind, 52f);
+            if (isCurrent)
+                AddFrame(node, badgeAt, BadgeSize, 2.4f);
+
             if (done)
             {
                 foreach (Graphic g in badge.GetComponentsInChildren<Graphic>())
@@ -375,6 +403,13 @@ namespace OJ.Hunting
                     g.color = c;
                 }
             }
+        }
+
+        private static void AddFrame(Transform node, Vector2 position, float size, float pixelScale)
+        {
+            Image frame = WaveThemeUi.Plate("Highlight", node, "InfinityMode/Infinity_Popup_Bg_Selcet", pixelScale);
+            frame.color = WaveThemeUi.Gold;
+            WaveThemeUi.Anchor(frame.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), position, new Vector2(size, size));
         }
     }
 
@@ -508,17 +543,17 @@ namespace OJ.Hunting
             bar.group.alpha = 0f;
             bar.group.blocksRaycasts = false;
 
-            Image back = WaveThemeUi.Img("Back", root, WaveThemeUi.Rounded(), new Color(0.05f, 0.06f, 0.12f, 0.9f));
+            Image back = WaveThemeUi.Plate("Back", root, "Upgrade/Upgrade_Gauge_Bg", 2f);
             WaveThemeUi.Anchor(back.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -4f), new Vector2(620f, 44f));
 
             RectTransform fillArea = WaveThemeUi.Rect("FillArea", root);
             WaveThemeUi.Anchor(fillArea, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -10f), new Vector2(604f, 32f));
-            Image track = WaveThemeUi.Img("Track", fillArea, WaveThemeUi.Rounded(), new Color(0.25f, 0.08f, 0.1f, 1f));
+            Image track = WaveThemeUi.Img("Track", fillArea, null, new Color(0.25f, 0.08f, 0.1f, 1f));
             WaveThemeUi.Anchor(track.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 0f), Vector2.zero, Vector2.zero);
             track.rectTransform.anchorMax = Vector2.one;
             track.rectTransform.offsetMin = track.rectTransform.offsetMax = Vector2.zero;
 
-            bar.fillImage = WaveThemeUi.Img("Fill", fillArea, WaveThemeUi.Rounded(), WaveThemeUi.Red);
+            bar.fillImage = WaveThemeUi.Img("Fill", fillArea, null, WaveThemeUi.Red);
             bar.fill = bar.fillImage.rectTransform;
             bar.fill.anchorMin = Vector2.zero;
             bar.fill.anchorMax = Vector2.one;
@@ -533,7 +568,7 @@ namespace OJ.Hunting
             RectTransform timer = WaveThemeUi.Rect("Timer", root);
             WaveThemeUi.Anchor(timer, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -58f), new Vector2(620f, 36f));
             bar.timerRoot = timer.gameObject;
-            Image timerBack = WaveThemeUi.Img("Back", timer, WaveThemeUi.Rounded(), new Color(0.05f, 0.06f, 0.12f, 0.9f));
+            Image timerBack = WaveThemeUi.Plate("Back", timer, "Upgrade/Upgrade_Gauge_Bg", 2f);
             timerBack.rectTransform.anchorMin = Vector2.zero;
             timerBack.rectTransform.anchorMax = Vector2.one;
             timerBack.rectTransform.offsetMin = timerBack.rectTransform.offsetMax = Vector2.zero;
@@ -542,7 +577,7 @@ namespace OJ.Hunting
             timerArea.anchorMax = Vector2.one;
             timerArea.offsetMin = new Vector2(8f, 6f);
             timerArea.offsetMax = new Vector2(-8f, -6f);
-            bar.timerFillImage = WaveThemeUi.Img("Fill", timerArea, WaveThemeUi.Rounded(), WaveThemeUi.Gold);
+            bar.timerFillImage = WaveThemeUi.Img("Fill", timerArea, null, WaveThemeUi.Gold);
             bar.timerFill = bar.timerFillImage.rectTransform;
             bar.timerFill.anchorMin = Vector2.zero;
             bar.timerFill.anchorMax = Vector2.one;
@@ -646,7 +681,8 @@ namespace OJ.Hunting
         /// <summary>선택지 제목. 밸런스 봇이 어떤 창인지 알아보는 데 쓴다.</summary>
         public string Title { get; private set; }
 
-        public static UIChoicePopup Open(Transform canvas, TMP_FontAsset font, string title, string message, IList<Option> options, Action<int> onChosen)
+        public static UIChoicePopup Open(Transform canvas, TMP_FontAsset font, string title, string message, IList<Option> options, Action<int> onChosen,
+            WaveInterlude kind = WaveInterlude.None)
         {
             RectTransform root = WaveThemeUi.Rect("ChoicePopup", canvas);
             root.anchorMin = Vector2.zero;
@@ -670,25 +706,42 @@ namespace OJ.Hunting
             dim.rectTransform.anchorMax = Vector2.one;
             dim.rectTransform.offsetMin = dim.rectTransform.offsetMax = Vector2.zero;
 
-            float buttonHeight = 150f;
-            float gap = 22f;
-            float panelHeight = 330f + options.Count * (buttonHeight + gap);
-            Image panel = WaveThemeUi.Img("Panel", root, WaveThemeUi.Rounded(), WaveThemeUi.Panel);
-            WaveThemeUi.Anchor(panel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 60f), new Vector2(900f, panelHeight));
+            // 게임의 다른 팝업과 같은 회색 판. 제목 띠 위에 이벤트 그림이 반쯤 걸친다(상단 웨이브 현황과 같은 그림).
+            const float buttonHeight = 168f;
+            const float gap = 10f;
+            const float listTop = 330f;
+            float panelHeight = listTop + options.Count * (buttonHeight + gap) + 46f;
+            Image panel = WaveThemeUi.Plate("Panel", root, "Upgrade/Ui_Popup_Bg", 5f);
+            WaveThemeUi.Anchor(panel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 60f), new Vector2(940f, panelHeight));
 
-            TMP_Text titleText = WaveThemeUi.Text("Title", panel.transform, font, title, 66f, WaveThemeUi.Gold);
-            WaveThemeUi.Anchor(titleText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -70f), new Vector2(840f, 90f));
-            TMP_Text messageText = WaveThemeUi.Text("Message", panel.transform, font, message, 38f, Color.white, outline: false);
-            WaveThemeUi.Anchor(messageText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -170f), new Vector2(840f, 90f));
+            if (kind != WaveInterlude.None)
+            {
+                Image badge = WaveThemeUi.Plate("Badge", panel.transform, "InfinityMode/Infinity_Popup_Bg_Dark", 5f);
+                WaveThemeUi.Anchor(badge.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f), new Vector2(0f, 52f), new Vector2(190f, 190f));
+                WaveThemeUi.BuildRewardBadge(badge.transform, font, kind, 116f);
+            }
+
+            TMP_Text titleText = WaveThemeUi.BoldText("Title", panel.transform, font, title, 56f, Color.white);
+            WaveThemeUi.Anchor(titleText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f), new Vector2(0f, -100f), new Vector2(840f, 80f));
+
+            Image messageBox = WaveThemeUi.Plate("MessageBox", panel.transform, "Upgrade/Ui_Popup_SmallBox", 5f);
+            messageBox.color = new Color32(0x45, 0x46, 0x5F, 0xFF);
+            WaveThemeUi.Anchor(messageBox.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f), new Vector2(0f, -232f), new Vector2(900f, 190f));
+            TMP_Text messageText = WaveThemeUi.BoldText("Message", panel.transform, font, message, 34f, Color.white);
+            WaveThemeUi.Anchor(messageText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f), new Vector2(0f, -232f), new Vector2(800f, 130f));
             messageText.textWrappingMode = TextWrappingModes.Normal;
+            messageText.enableAutoSizing = true;
+            messageText.fontSizeMin = 24f;
+            messageText.fontSizeMax = 34f;
 
             for (int i = 0; i < options.Count; i++)
             {
                 Option option = options[i];
-                float y = -280f - i * (buttonHeight + gap) - buttonHeight * 0.5f;
-                Image button = WaveThemeUi.Img("Option" + i, panel.transform, WaveThemeUi.Rounded(),
-                    option.Enabled ? option.Color : new Color(0.3f, 0.3f, 0.34f, 1f), raycast: true);
-                WaveThemeUi.Anchor(button.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f), new Vector2(0f, y), new Vector2(800f, buttonHeight));
+                float y = -listTop - i * (buttonHeight + gap) - buttonHeight * 0.5f;
+                Image button = WaveThemeUi.Plate("Option" + i, panel.transform, ButtonArt(option.Color), 1f / 0.3f, raycast: true);
+                if (!option.Enabled)
+                    button.color = new Color(0.45f, 0.45f, 0.48f, 1f);
+                WaveThemeUi.Anchor(button.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f), new Vector2(0f, y), new Vector2(850f, buttonHeight));
 
                 popup.optionRects[i] = button.rectTransform;
                 var ui = button.gameObject.AddComponent<Button>();
@@ -698,16 +751,35 @@ namespace OJ.Hunting
                 ui.onClick.AddListener(() => popup.Choose(index));
 
                 bool hasSub = !string.IsNullOrEmpty(option.Sub);
-                TMP_Text label = WaveThemeUi.Text("Label", button.transform, font, option.Label, 54f, Color.white);
-                WaveThemeUi.Anchor(label.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, hasSub ? 22f : 0f), new Vector2(760f, 70f));
+                bool twoLines = hasSub && option.Sub.Contains("\n");
+                TMP_Text label = WaveThemeUi.BoldText("Label", button.transform, font, option.Label, twoLines ? 38f : 44f, Color.white);
+                WaveThemeUi.Anchor(label.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, !hasSub ? 6f : twoLines ? 32f : 24f), new Vector2(760f, 60f));
                 if (hasSub)
                 {
-                    TMP_Text sub = WaveThemeUi.Text("Sub", button.transform, font, option.Sub, 32f, new Color(1f, 1f, 1f, 0.85f), outline: false);
-                    WaveThemeUi.Anchor(sub.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -36f), new Vector2(760f, 44f));
+                    TMP_Text sub = WaveThemeUi.BoldText("Sub", button.transform, font, option.Sub, 28f, Color.white);
+                    WaveThemeUi.Anchor(sub.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, twoLines ? -20f : -24f), new Vector2(760f, 56f));
+                    sub.enableAutoSizing = true;
+                    sub.fontSizeMin = 20f;
+                    sub.fontSizeMax = 28f;
                 }
             }
 
             return popup;
+        }
+
+        /// <summary>선택지 색을 게임 버튼 그림으로 옮긴다. 이벤트마다 정해 둔 색의 뜻(초록 회복, 빨강 위험, 노랑 이득, 보라 마석)은 그대로다.</summary>
+        private static string ButtonArt(Color color)
+        {
+            Color.RGBToHSV(color, out float hue, out float saturation, out _);
+            if (saturation < 0.4f && hue < 0.68f)
+                return "Ingame/Btn_Gray";
+            if (hue < 0.05f || hue > 0.93f)
+                return "Ingame/Big_Btn_Red";
+            if (hue < 0.2f)
+                return "Ingame/Big_Btn_Yellow";
+            if (hue < 0.47f)
+                return "Ingame/Big_Btn_Green";
+            return hue < 0.68f ? "Ingame/Btn_Gray" : "InfinityMode/Btn_PurpleGray";
         }
 
         public void Choose(int index)

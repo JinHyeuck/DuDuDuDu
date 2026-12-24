@@ -30,11 +30,10 @@ namespace OJ.Hunting
     public class UIDamageContributionPanel : DialogBase
     {
         /// <summary>
-        /// 한 번에 보여 주는 다이스 수 — 많이 때린 순서로 위에서부터. 시안 판(보이는 높이 358)에
-        /// 60 간격으로 다섯 줄이 든다. 상한을 두는 것은 <b>세로로 무한히 자라지 않게</b> 하기 위해서다 —
-        /// 왼쪽을 다 덮으면 전투가 안 보인다.
+        /// 미리 구워 두는 줄 수. 때린 다이스가 더 많으면 실행 중에 늘린다. <b>판은 자라지 않는다</b> —
+        /// 왼쪽을 다 덮으면 전투가 안 보인다. 넘치는 줄은 판 안에서 스크롤해서 본다(사용자 지시 2026-12-24).
         /// </summary>
-        private const int MaxRows = 5;
+        private const int BakedRows = 5;
 
         /// <summary>
         /// 다시 그리는 주기(초).
@@ -53,6 +52,7 @@ namespace OJ.Hunting
         [SerializeField] private Button closeButton;
         [SerializeField] private TMP_Text emptyText;
         [SerializeField] private List<UIContributionRow> rows = new List<UIContributionRow>();
+        [SerializeField] private RectTransform rowContent;
 
         [Header("접힌 모습")]
         [SerializeField] private GameObject collapsedRoot;
@@ -218,13 +218,23 @@ namespace OJ.Hunting
             if (emptyText != null)
                 emptyText.gameObject.SetActive(shareBuffer.Count == 0);
 
+            while (rows.Count < shareBuffer.Count && rows.Count > 0 && rows[0] != null && rowContent != null)
+            {
+                UIContributionRow added = Instantiate(rows[0], rowContent);
+                PlaceRow((RectTransform)added.transform, rows.Count);
+                rows.Add(added);
+            }
+
+            if (rowContent != null)
+                rowContent.sizeDelta = new Vector2(rowContent.sizeDelta.x, shareBuffer.Count * RowPitch);
+
             for (int i = 0; i < rows.Count; i++)
             {
                 UIContributionRow row = rows[i];
                 if (row == null)
                     continue;
 
-                if (i < shareBuffer.Count && i < MaxRows)
+                if (i < shareBuffer.Count)
                     row.Bind(shareBuffer[i]);
                 else
                     row.Hide();
@@ -268,6 +278,9 @@ namespace OJ.Hunting
         private const float TopFromBottom = 1670f;
 
         private const float RowPitch = 60f;
+
+        /// <summary>목록 아래 끝과 판 아랫선 사이.</summary>
+        private const float ListBottomMargin = 12f;
 
         /// <summary>첫 줄 가운데가 패널 윗선에서 얼마 아래인가(시안 248 − 153).</summary>
         private const float FirstRowFromTop = 95f;
@@ -361,15 +374,65 @@ namespace OJ.Hunting
                 TextAlignmentOptions.Center, MutedText, font);
             SetRect(panel.emptyText.rectTransform, rowSize, new Vector2(0f, firstRowY));
 
-            for (int i = 0; i < MaxRows; i++)
-            {
-                UIContributionRow row = UIContributionRow.Create(
-                    expanded.transform,
-                    rowSize,
-                    new Vector2(0f, firstRowY - i * RowPitch));
+            // 줄은 스크롤 안에 산다. ScrollRect 를 배경 버튼이 아니라 그 <b>부모</b>에 붙인다 — 같은 오브젝트면
+            // 끌고 난 뒤에도 클릭으로 쳐서, 스크롤할 때마다 판이 접힌다.
+            float listTop = FirstRowFromTop - RowPitch * 0.5f;
+            RectTransform viewport = CreateRect("Viewport", expanded.transform).GetComponent<RectTransform>();
+            Stretch(viewport);
+            viewport.offsetMin = new Vector2(0f, ListBottomMargin);
+            viewport.offsetMax = new Vector2(0f, -listTop);
+            viewport.gameObject.AddComponent<RectMask2D>();
 
+            RectTransform content = CreateRect("Content", viewport).GetComponent<RectTransform>();
+            content.anchorMin = new Vector2(0f, 1f);
+            content.anchorMax = new Vector2(1f, 1f);
+            content.pivot = new Vector2(0.5f, 1f);
+            content.sizeDelta = Vector2.zero;
+            content.anchoredPosition = Vector2.zero;
+            panel.rowContent = content;
+
+            for (int i = 0; i < BakedRows; i++)
+            {
+                UIContributionRow row = UIContributionRow.Create(content, rowSize, Vector2.zero);
+                PlaceRow((RectTransform)row.transform, i);
                 panel.rows.Add(row);
             }
+
+            // 넘칠 때만 나오는 얇은 막대 — 아래에 더 있다는 표시다.
+            Image track = CreateImage("Scrollbar", expanded.transform, new Color(0f, 0f, 0f, 0.5f));
+            track.raycastTarget = false;
+            RectTransform trackRect = track.rectTransform;
+            trackRect.anchorMin = new Vector2(1f, 0f);
+            trackRect.anchorMax = new Vector2(1f, 1f);
+            trackRect.pivot = new Vector2(1f, 0.5f);
+            trackRect.offsetMin = new Vector2(-12f, ListBottomMargin);
+            trackRect.offsetMax = new Vector2(-6f, -listTop);
+
+            Image handle = CreateImage("Handle", track.transform, UIColor(0xc3c4e2));
+            handle.raycastTarget = false;
+            Stretch(handle.rectTransform);
+
+            var bar = track.gameObject.AddComponent<Scrollbar>();
+            bar.direction = Scrollbar.Direction.BottomToTop;
+            bar.handleRect = handle.rectTransform;
+            bar.transition = Selectable.Transition.None;
+            bar.interactable = false;
+
+            var scroll = expanded.AddComponent<ScrollRect>();
+            scroll.content = content;
+            scroll.viewport = viewport;
+            scroll.horizontal = false;
+            scroll.movementType = ScrollRect.MovementType.Clamped;
+            scroll.verticalScrollbar = bar;
+            scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHide;
+        }
+
+        private static void PlaceRow(RectTransform row, int index)
+        {
+            row.anchorMin = row.anchorMax = new Vector2(0.5f, 1f);
+            row.pivot = new Vector2(0.5f, 0.5f);
+            row.sizeDelta = new Vector2(PanelWidth, RowPitch);
+            row.anchoredPosition = new Vector2(0f, -(index + 0.5f) * RowPitch);
         }
 
         private static void BuildCollapsed(

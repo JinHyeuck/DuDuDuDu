@@ -41,7 +41,7 @@ namespace OJ.Hunting
 
         // ── 여러 줄 배치 ──────────────────────────────────────────────
 
-        /// <summary>이만큼까지는 판을 늘려 보여 준다. 더 나오면 늘리지 않는다.</summary>
+        /// <summary>이만큼까지는 판을 늘려 보여 준다. 더 나오면 판 안에서 스크롤한다.</summary>
         private const int MaxVisibleRows = 5;
 
         private const float CellSpacing = 16f;
@@ -54,6 +54,13 @@ namespace OJ.Hunting
         private const float SideMargin = 80f;
 
         private GridLayoutGroup grid;
+
+        /// <summary>칸이 보이는 영역. 판이 다 못 담으면 이 안에서 스크롤한다.</summary>
+        private RectTransform viewport;
+        private RectMask2D viewportMask;
+        private Image dragArea;
+        private ScrollRect scroll;
+        private Scrollbar scrollbar;
 
         /// <summary><see cref="rewardRoot"/> 를 감싼 배경 판. 줄 수에 따라 이것의 높이를 바꾼다.</summary>
         private RectTransform panelRect;
@@ -153,6 +160,8 @@ namespace OJ.Hunting
 
                 grid = host.GetComponent<GridLayoutGroup>();
 
+                BuildScroll(hostRect);
+
                 // 이후 칸은 전부 이 안에 담긴다. EnsureRewardElements 는 그대로 둔다.
                 rewardRoot = hostRect;
             }
@@ -162,6 +171,100 @@ namespace OJ.Hunting
             grid.childAlignment = TextAnchor.MiddleCenter;
             grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
             grid.constraintCount = 1;
+        }
+
+        /// <summary>
+        /// 넘칠 때만 켜는 스크롤. <c>ScrollRect</c> 는 판에, 누르면 닫히는 버튼은 그 자식인 영역에 둔다 —
+        /// 같은 오브젝트면 끌고 난 뒤에도 클릭으로 쳐서 스크롤할 때마다 창이 닫힌다.
+        /// </summary>
+        private void BuildScroll(RectTransform content)
+        {
+            if (panelRect == null)
+                return;
+
+            viewport = rewardRoot;
+
+            // 마스크를 칸 간격만큼 넓혀, 등장할 때 살짝 커지는 칸의 가장자리가 깎이지 않게 한다.
+            viewportMask = viewport.gameObject.AddComponent<RectMask2D>();
+            viewportMask.padding = new Vector4(0f, -CellSpacing, 0f, -CellSpacing);
+
+            // 칸 사이 빈 곳도 끌 수 있어야 한다. 이 그림이 뒤의 닫기 버튼을 가리므로 누르면 똑같이 닫는다.
+            dragArea = viewport.gameObject.AddComponent<Image>();
+            dragArea.color = Color.clear;
+            var close = viewport.gameObject.AddComponent<Button>();
+            close.transition = Selectable.Transition.None;
+            close.onClick.AddListener(() => Exit());
+
+            content.anchorMin = new Vector2(0f, 1f);
+            content.anchorMax = new Vector2(1f, 1f);
+            content.pivot = new Vector2(0.5f, 1f);
+            content.anchoredPosition = Vector2.zero;
+
+            scrollbar = BuildScrollbar();
+
+            scroll = panelRect.gameObject.AddComponent<ScrollRect>();
+            scroll.viewport = viewport;
+            scroll.content = content;
+            scroll.horizontal = false;
+            scroll.scrollSensitivity = 40f;
+            scroll.verticalScrollbar = scrollbar;
+        }
+
+        /// <summary>아래에 더 있다는 표시. 끌어서 움직이는 것은 목록이고 이 막대는 보여 주기만 한다.</summary>
+        private Scrollbar BuildScrollbar()
+        {
+            Image track = NewBar("Scrollbar", panelRect, new Color(0f, 0f, 0f, 0.5f));
+            Image handle = NewBar("Handle", track.transform, new Color32(0xc3, 0xc4, 0xe2, 0xff));
+
+            RectTransform handleRect = handle.rectTransform;
+            handleRect.anchorMin = Vector2.zero;
+            handleRect.anchorMax = Vector2.one;
+            handleRect.offsetMin = Vector2.zero;
+            handleRect.offsetMax = Vector2.zero;
+
+            var bar = track.gameObject.AddComponent<Scrollbar>();
+            bar.transition = Selectable.Transition.None;
+            bar.interactable = false;
+            bar.direction = Scrollbar.Direction.BottomToTop;
+            bar.handleRect = handleRect;
+            return bar;
+        }
+
+        private static Image NewBar(string name, Transform parent, Color color)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(Image));
+            go.layer = parent.gameObject.layer;
+            go.transform.SetParent(parent, false);
+
+            var image = go.GetComponent<Image>();
+            image.color = color;
+            image.raycastTarget = false;
+            return image;
+        }
+
+        /// <summary>칸이 판에 다 들어가면 스크롤을 끄고 예전처럼 둔다. 열 때마다 맨 위에서 시작한다.</summary>
+        private void ApplyScroll(int totalRows, int visibleRows, float canvasWidth)
+        {
+            if (scroll == null)
+                return;
+
+            bool overflow = totalRows > visibleRows;
+            scroll.enabled = overflow;
+            viewportMask.enabled = overflow;
+            dragArea.raycastTarget = overflow;
+            scrollbar.gameObject.SetActive(overflow);
+
+            float contentHeight = totalRows * cellSize.y + (totalRows - 1) * CellSpacing;
+            scroll.content.sizeDelta = new Vector2(0f, contentHeight);
+            scroll.content.anchoredPosition = Vector2.zero;
+            scroll.velocity = Vector2.zero;
+
+            // 판은 화면보다 넓으므로 막대 자리는 화면 폭에서 잡는다.
+            var barRect = (RectTransform)scrollbar.transform;
+            barRect.anchorMin = new Vector2(0.5f, 0f);
+            barRect.anchorMax = new Vector2(0.5f, 1f);
+            barRect.sizeDelta = new Vector2(12f, viewport.sizeDelta.y);
+            barRect.anchoredPosition = new Vector2(canvasWidth * 0.5f - SideMargin * 0.5f, viewport.anchoredPosition.y);
         }
 
         /// <summary>
@@ -187,6 +290,7 @@ namespace OJ.Hunting
             grid.constraintCount = columns;
 
             int rows = Mathf.Max(1, Mathf.CeilToInt(count / (float)columns));
+            int totalRows = rows;
             rows = Mathf.Min(rows, MaxVisibleRows);
 
             if (panelRect == null)
@@ -206,6 +310,8 @@ namespace OJ.Hunting
             panelRect.sizeDelta = new Vector2(panelRect.sizeDelta.x, height);
             panelRect.anchoredPosition = new Vector2(
                 panelRect.anchoredPosition.x, panelTopEdge - height * 0.5f);
+
+            ApplyScroll(totalRows, rows, canvasRect != null ? canvasRect.rect.width : 1080f);
         }
 
         /// <summary>
@@ -440,7 +546,7 @@ namespace OJ.Hunting
 
         /// <summary>
         /// 칸 자리에서 받은 것을 쓰는 곳으로 날린다. 창은 이미 꺼졌지만 칸의 자리(Transform)는 그대로라 출발점으로 쓸 수 있다.
-        /// 판에 다 못 그려 잘린 칸(<see cref="MaxVisibleRows"/> 너머)은 보이지 않았으니 날리지 않는다.
+        /// 스크롤에 가려 닫는 순간 보이지 않는 칸은 날리지 않는다.
         /// </summary>
         private void LaunchFlights()
         {
@@ -466,15 +572,16 @@ namespace OJ.Hunting
             RewardHomeFly.Play(flights);
         }
 
-        /// <summary>줄 수 상한에 잘려 판 밖에 놓인 칸인가. 판이 없으면 전부 보인 것으로 본다.</summary>
+        /// <summary>칸이 보이는 영역 안에 있는가. 판이 없으면 전부 보인 것으로 본다.</summary>
         private bool IsInsidePanel(RectTransform cell)
         {
-            if (panelRect == null)
+            RectTransform area = viewport != null ? viewport : panelRect;
+            if (area == null)
                 return true;
 
             Vector3 center = cell.TransformPoint(cell.rect.center);
-            Vector3 local = panelRect.InverseTransformPoint(center);
-            return panelRect.rect.Contains(local);
+            Vector3 local = area.InverseTransformPoint(center);
+            return area.rect.Contains(local);
         }
 
         private void EnsureRewardElements(int count)
