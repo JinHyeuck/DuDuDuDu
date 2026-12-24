@@ -45,10 +45,10 @@ namespace OJ.Core
     /// </summary>
     public static class WallLeakFormula
     {
-        /// <summary>벽에 붙은 일반·보스 몬스터 한 마리가 1초마다 벽에 주는 피해.</summary>
+        /// <summary>벽에 붙은 일반 몬스터 한 마리가 1초마다 벽에 주는 피해.</summary>
         public const int ContactDamagePerSecond = 1;
 
-        /// <summary>벽에 붙은 <b>보스</b> 한 마리가 1초마다 벽에 주는 피해 (2026-12-03 사용자 지시: 모든 보스 20).</summary>
+        /// <summary>벽에 붙은 <b>보스·현상금</b> 한 마리가 1초마다 벽에 주는 피해 (2026-12-03 모든 보스 20, 2026-12-24 현상금도 같게 — 사용자 지시).</summary>
         public const int BossContactDamagePerSecond = 20;
 
         /// <summary>

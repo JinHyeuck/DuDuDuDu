@@ -695,8 +695,9 @@ namespace OJ.Hunting
         }
 
         /// <summary>
-        /// 벽에 닿았다. <b>종류와 무관하게 벽 앞에 남아 <see cref="WallLeakFormula.ContactDamagePerSecond"/> 씩 매초 때린다</b>
-        /// (2026-10-20 사용자 지시 — 사라지지 않고 초당 2, 현상금도 같다). 잡을 때까지 벽 앞에 머물고, 그동안 다이스의 표적으로 남는다.
+        /// 벽에 닿았다. <b>종류와 무관하게 벽 앞에 남아 매초 때린다</b>(2026-10-20 사용자 지시 — 사라지지 않는다).
+        /// 일반은 <see cref="WallLeakFormula.ContactDamagePerSecond"/>, 보스와 현상금은
+        /// <see cref="WallLeakFormula.BossContactDamagePerSecond"/> 다. 잡을 때까지 벽 앞에 머물고, 그동안 다이스의 표적으로 남는다.
         /// 현상금은 웨이브 목표 수에 들지 않으므로 벽 앞에 남아도 웨이브 종료를 막지 않는다.
         ///
         /// 기절 중에는 때리지 않는다. 밀려나서 벽에서 떨어지면 <c>OnTriggerExit2D</c> 가 <see cref="StopAttack"/> 을 부르고,
@@ -993,9 +994,11 @@ namespace OJ.Hunting
         /// <c>OnSpawn</c> 이 <c>ApplyMoveSpeed</c> 를 원래 속도로 되돌리므로
         /// 먼저 부르면 느린 걸음이 그 자리에서 지워진다.
         /// </summary>
-        public void ConfigureAsBounty(float moveSpeedMultiplier)
+        /// <param name="contactDamagePerSecond">벽 앞에서 초당 주는 피해. 보스와 같은 값을 넘긴다(2026-12-24 사용자 지시).</param>
+        public void ConfigureAsBounty(float moveSpeedMultiplier, int contactDamagePerSecond)
         {
             IsBounty = true;
+            _contactDamage = Mathf.Max(WallLeakFormula.ContactDamagePerSecond, contactDamagePerSecond);
             AttachRoleOutline();
 
             // moveSpeed 자체는 건드리지 않는다. 그것은 프리팹 값이고, 풀에서 재사용될 때
