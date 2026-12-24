@@ -20,8 +20,8 @@ namespace OJ.Dice
     /// 로비의 성장 화면(<see cref="UIDiceGrowthDetailPanel"/>)에서 한다. 전투 중에
     /// 필요한 것은 <b>이걸 진화시킬까 교환할까</b> 하나뿐이다.
     ///
-    /// 그래서 남긴 것은 다섯 가지다 — 아이콘 · 성급 · 특성 한 줄 · 쿨타임 · 속성.
-    /// 피해 계산 · 마일스톤 목록 · 원소 다중 표시는 통째로 걷어냈다.
+    /// 위 줄에 이름 · 공격력 · 쿨타임, 가운데 칸에 효과 설명(<see cref="DiceTraitText.BattleDetail"/>), 아래에 교환 · 진화.
+    /// 성급은 보여 주지 않는다(사용자 지시 2026-12-24) — 보드의 다이스 그림이 이미 말한다.
     ///
     /// <b>딤드도 걷어냈다.</b> 대신 화면 전체를 덮는 <b>투명한</b> 버튼을 깔고, 그것을
     /// 누르면 닫는다. 딤드는 "이 창이 전부다"라고 말하는 장치인데 이 창은 보드 위에
@@ -38,7 +38,6 @@ namespace OJ.Dice
         [SerializeField] private Image iconImage;
         [SerializeField] private Image elementIcon;
         [SerializeField] private TMP_Text nameText;
-        [SerializeField] private TMP_Text starText;
         [SerializeField] private TMP_Text coolTimeText;
         [SerializeField] private TMP_Text damageText;
         [SerializeField] private TMP_Text traitText;
@@ -225,16 +224,6 @@ namespace OJ.Dice
                     : currentDiceType.ToString());
             }
 
-            // 성급은 <b>기본 다이스에만</b> 있다. 특수·킹은 showStarUI 가 false 이고
-            // 항상 1 성이라, 켜 두면 "x1" 이 늘 붙어 다니며 4성 기본과 헷갈린다.
-            if (starText != null)
-            {
-                bool showStar = DiceMetaDataProvider.ShowStarUI(currentDiceType);
-                starText.gameObject.SetActive(showStar);
-                if (showStar)
-                    starText.SetText("{0}성", currentDiceStar);
-            }
-
             if (coolTimeText != null)
                 coolTimeText.SetText(string.Format("쿨타임 {0:0.#}초", GetBattleCooldown(currentDiceType, currentDiceStar)));
 
@@ -251,13 +240,13 @@ namespace OJ.Dice
                 // string.Format 으로 미리 만들어 SetText(string) 에 넘긴다. TMP 의
                 // SetText(string, float, ...) 포맷 파서는 "{1:0.#}" 의 '#' 를 모른다 —
                 // 자리 수를 생략하는 표기는 .NET 쪽에만 있다.
-                damageText.SetText(string.Format("공격력 {0} ({1:0.#}%)",
+                damageText.SetText(string.Format("공격력 {0:N0} <size=24><color=#C3C4E2>({1:0.#}%)</color></size>",
                     DiceMetaDataProvider.CalculateDamage(currentDiceType, currentDiceStar, level),
                     DiceMetaDataProvider.GetAttackPercent(currentDiceType, level) * 100f));
             }
 
             if (traitText != null)
-                traitText.SetText(DiceTraitText.Short(currentDiceType, level, battle));
+                traitText.SetText(DiceTraitText.BattleDetail(currentDiceType, level, battle));
 
             RefreshActionButtons();
         }
@@ -358,26 +347,13 @@ namespace OJ.Dice
                 }
             }
 
-            RefreshRequirementText(hasEvolvePath, starOk, targetOwned, rareTarget, kingTarget,
-                canAct, owned, evolveCost, canExchange, exchangeCost);
+            RefreshRequirementText(hasEvolvePath, starOk, canExchange);
+            PlaceButtons(hasEvolvePath && starOk, canExchange);
         }
 
         /// <summary>교환 후보를 담는 재사용 버퍼. 이 창은 하나뿐이라 재진입이 없다.</summary>
         private readonly List<DiceType> exchangeBuffer = new List<DiceType>(5);
 
-        /// <summary>
-        /// 버튼이 왜 안 눌리는지 <b>한 줄로 말한다.</b>
-        ///
-        /// <b>왜 딤드만으로는 부족한가.</b> 회색 버튼은 "지금은 안 된다"까지만 말하고
-        /// <b>무엇을 하면 되는지</b>는 말하지 않는다. 진화의 조건은 성급인데 그 규칙
-        /// (★4 부터)은 화면 어디에도 적혀 있지 않아서, 유저가 4성을 만들어 보기 전에는
-        /// 알 방법이 없다. 조합식을 걷어낸 이유가 "허들을 낮추는 것"이었으니 그 자리에
-        /// 새 허들을 말없이 세우면 같은 실수를 반복하는 셈이다.
-        ///
-        /// 이유는 <b>하나만</b> 보여 준다. 여러 개를 나열하면 카드가 넘치고, 유저가 다음에
-        /// 할 일은 어차피 하나다. 순서는 "고치기 어려운 것부터" — 웨이브는 기다리면 끝나고,
-        /// 성급은 머지가 필요하며, 재화는 그중 가장 오래 걸린다.
-        /// </summary>
         /// <summary>
         /// 인게임과 같은 이름. 위 <c>Refresh</c> 가 쓰는 식과 같은 것이라 여기 모아 둔다.
         /// </summary>
@@ -387,60 +363,39 @@ namespace OJ.Dice
             return meta != null && !string.IsNullOrEmpty(meta.displayName) ? meta.displayName : diceType.ToString();
         }
 
-        private void RefreshRequirementText(
-            bool hasEvolvePath, bool starOk, bool targetOwned, DiceType rareTarget, DiceType kingTarget, bool canAct,
-            int owned, int evolveCost, bool canExchange, int exchangeCost)
+        /// <summary>
+        /// 진화 버튼이 <b>안 보이는 이유</b>를 그 자리에 적는다. 보이는 버튼이 안 눌리는 이유(마석 부족·웨이브 중·미보유)는
+        /// 붉은 비용 숫자와 눌렀을 때의 토스트가 말한다.
+        /// </summary>
+        private void RefreshRequirementText(bool hasEvolvePath, bool starOk, bool canExchange)
         {
             if (requirementText == null)
                 return;
 
-            // 킹은 최종이라 버튼이 둘 다 없다. 그때는 안내가 아니라 상태를 말한다.
             if (!hasEvolvePath && !canExchange)
-            {
                 ShowRequirement("최종 단계", MutedTextColor);
-                return;
-            }
+            else if (hasEvolvePath && !starOk)
+                ShowRequirement(DiceEvolution.EvolveRequiredStar + "성으로 머지하면\n진화할 수 있어요", WarnColor);
+            else
+                requirementText.gameObject.SetActive(false);
+        }
 
-            if (!canAct)
-            {
-                ShowRequirement("웨이브 중에는 바꿀 수 없습니다", MutedTextColor);
-                return;
-            }
+        /// <summary>둘 다 있으면 좌우로, 하나뿐이면 가운데에 놓는다.</summary>
+        private void PlaceButtons(bool evolve, bool exchange)
+        {
+            bool note = requirementText != null && requirementText.gameObject.activeSelf;
+            SetX(evolveButton, exchange ? ButtonOffset : 0f);
+            SetX(exchangeButton, evolve || note ? -ButtonOffset : 0f);
+            SetX(requirementText, exchange ? ButtonOffset : 0f);
+        }
 
-            // <b>미보유가 성급보다 앞이다.</b> 이것은 다른 조건을 전부 무의미하게 만드는
-            // 조건이라, 뒤에 두면 유저가 4성을 만들고 마석까지 모은 <b>뒤에야</b>
-            // "사실 못 쓴다" 를 알게 된다.
-            if (hasEvolvePath && !targetOwned)
-            {
-                ShowRequirement(NameOf(rareTarget) + ", " + NameOf(kingTarget) + " 둘 다 아직 보유하지 않았습니다 (로비의 다이스 성장에서 해금)",
-                    LackingColor);
+        private static void SetX(Component target, float x)
+        {
+            if (target == null)
                 return;
-            }
 
-            if (hasEvolvePath && !starOk)
-            {
-                // ★ 는 BM HANNA 에서 빈칸으로 찍힌다(Tools/ui/PORTING.md) — 성급은 이 창의 다른 곳처럼 "n성" 으로 적는다.
-                ShowRequirement(string.Format("{0}성부터 진화할 수 있습니다 (현재 {1}성)",
-                    DiceEvolution.EvolveRequiredStar, currentDiceStar), WarnColor);
-                return;
-            }
-
-            // 진화가 막혔는지 교환이 막혔는지에 따라 필요한 액수가 다르다.
-            // 더 싼 쪽(교환)조차 못 내면 그 숫자를 말하는 편이 도움이 된다.
-            int cheapest = canExchange ? exchangeCost : evolveCost;
-            if (owned < cheapest)
-            {
-                ShowRequirement(string.Format("마석이 {0}개 더 필요합니다", cheapest - owned), LackingColor);
-                return;
-            }
-
-            if (hasEvolvePath && owned < evolveCost)
-            {
-                ShowRequirement(string.Format("진화하려면 마석 {0}개가 더 필요합니다", evolveCost - owned), LackingColor);
-                return;
-            }
-
-            requirementText.gameObject.SetActive(false);
+            var rect = (RectTransform)target.transform;
+            rect.anchoredPosition = new Vector2(x, rect.anchoredPosition.y);
         }
 
         private void ShowRequirement(string message, Color color)
@@ -792,6 +747,9 @@ namespace OJ.Dice
         private const float ButtonWidth = 229f;
         private const float ButtonHeight = 102f;
 
+        /// <summary>진화(오른쪽)·교환(왼쪽) 버튼 가운데의 판 가운데로부터의 거리.</summary>
+        private const float ButtonOffset = 146f;
+
         /// <summary>보유 마석 칸(보이는 크기). 판 위 오른쪽 끝에 맞추고 판과 OwnedStoneGap 만큼 띄운다.</summary>
         private static readonly Vector2 OwnedStoneSize = new Vector2(210f, 64f);
         private const float OwnedStoneGap = 8f;
@@ -877,39 +835,38 @@ namespace OJ.Dice
             panel.elementIcon.preserveAspect = true;
             panel.elementIcon.raycastTarget = false;
 
-            // 이름 · 성급 — 한 줄(가운데 y 1343). 이름 왼쪽 끝 402, 성급 오른쪽 끝 904.
-            panel.nameText = CreateText("Name", c, "Dice", 30f, TextAlignmentOptions.Left, Color.white, font);
-            SetRect(panel.nameText.rectTransform, new Vector2(340f, 44f), L(402f + 170f, 1343f));
+            // 이름은 한 줄 전체를 쓴다. 그 아래 줄에 공격력(왼쪽) · 쿨타임(오른쪽).
+            panel.nameText = CreateFittedText("Name", c, "Dice", 34f, 24f, TextAlignmentOptions.Left, Color.white, font);
+            SetRect(panel.nameText.rectTransform, new Vector2(500f, 48f), L(406f + 250f, 1342f));
 
-            panel.starText = CreateText("Star", c, "1성", 30f, TextAlignmentOptions.Right, CostTextColor, font);
-            SetRect(panel.starText.rectTransform, new Vector2(120f, 44f), L(904f - 60f, 1346f));
+            panel.damageText = CreateFittedText("Damage", c, "공격력 0", 30f, 20f, TextAlignmentOptions.Left, DamageTextColor, font);
+            SetRect(panel.damageText.rectTransform, new Vector2(320f, 44f), L(406f + 160f, 1390f));
 
-            // 특성 · 쿨타임 — 한 줄(가운데 y 1393). 특성 왼쪽 끝 405, 쿨타임 오른쪽 끝 914.
-            panel.traitText = CreateFittedText("Trait", c, "특성", 30f, 20f, TextAlignmentOptions.Left, Color.white, font);
-            SetRect(panel.traitText.rectTransform, new Vector2(360f, 44f), L(405f + 180f, 1393f));
+            panel.coolTimeText = CreateFittedText("CoolTime", c, "쿨타임 0초", 28f, 20f, TextAlignmentOptions.Right, Color.white, font);
+            SetRect(panel.coolTimeText.rectTransform, new Vector2(180f, 44f), L(908f - 90f, 1390f));
 
-            panel.coolTimeText = CreateText("CoolTime", c, "쿨타임 0초", 30f, TextAlignmentOptions.Right, Color.white, font);
-            SetRect(panel.coolTimeText.rectTransform, new Vector2(170f, 44f), L(914f - 85f, 1394f));
-
-            // 정보 상자 — 575d7e, 보이는 (291,1425)~(913,1573). 공격력 한 줄 + 안내 한 줄.
+            // 효과 칸 — 575d7e, 보이는 (291,1423)~(913,1577). 줄 수가 다이스마다 달라 글자 크기를 칸에 맞춘다.
             Image infoBox = Sliced("InfoBox", c, BoxSpritePath, BoxScale, InfoBoxColor);
-            SetRect(infoBox.rectTransform, new Vector2(622f + BoxMargin, 148f + BoxMargin), L(602f, 1499f));
+            SetRect(infoBox.rectTransform, new Vector2(622f + BoxMargin, 154f + BoxMargin), L(602f, 1500f));
             infoBox.raycastTarget = false;
 
-            panel.damageText = CreateText("Damage", c, "공격력 0", 30f, TextAlignmentOptions.Left, DamageTextColor, font);
-            SetRect(panel.damageText.rectTransform, new Vector2(590f, 40f), L(307f + 295f, 1454f));
+            panel.traitText = CreateText("Trait", c, "효과", 27f, TextAlignmentOptions.Left, Color.white, font);
+            SetRect(panel.traitText.rectTransform, new Vector2(586f, 138f), L(602f, 1500f));
+            panel.traitText.textWrappingMode = TextWrappingModes.Normal;
+            panel.traitText.enableAutoSizing = true;
+            panel.traitText.fontSizeMin = 17f;
+            panel.traitText.fontSizeMax = 27f;
+            panel.traitText.lineSpacing = 6f;
 
-            // 안내 줄. 문장이 길어질 수 있어("4성부터 진화할 수 있습니다 (현재 1성)") 줄이지 않고 두 줄까지 접는다.
-            // 안내가 필요 없을 때는 이 줄만 꺼진다. <b>카드 크기는 그대로 둔다</b> — 이 카드는 매 프레임
-            // 다이스를 따라다니므로, 높이가 오르내리면 위/아래 뒤집기 판정이 같이 흔들려 화면에서 떨린다.
-            panel.requirementText = CreateText("Requirement", c, "", 28f, TextAlignmentOptions.TopLeft, WarnColor, font);
-            SetRect(panel.requirementText.rectTransform, new Vector2(590f, 64f), L(306f + 295f, 1512f));
+            // 안내 — 진화 버튼이 안 보일 때 그 자리에 선다. 카드 크기는 그대로다(매 프레임 다이스를 따라다녀 높이가 바뀌면 떨린다).
+            panel.requirementText = CreateText("Requirement", c, "", 26f, TextAlignmentOptions.Center, WarnColor, font);
+            SetRect(panel.requirementText.rectTransform, new Vector2(290f, 90f), L(604f + ButtonOffset, 1642f));
             panel.requirementText.textWrappingMode = TextWrappingModes.Normal;
 
             // 진화 — ffba00, 보이는 229x102. 시안의 교환 자리(628~857)로 바꿨다(사용자 지시).
             // 왼쪽에 진화하면 되는 다이스, 오른쪽에 "진화" + 마석 비용. 정보 상자 아래 끝(1573)과 판 아래 끝(1720) 사이.
             panel.evolveButton = CreateActionButton("EvolveButton", c, "진화", EvolveColor, font,
-                L(742.5f, 1636f), new Vector2(56.5f, 20.5f), new Vector2(28.5f, -20.5f), 59.5f, out panel.evolveCostText);
+                L(604f + ButtonOffset, 1642f), new Vector2(56.5f, 20.5f), new Vector2(28.5f, -20.5f), 59.5f, out panel.evolveCostText);
 
             panel.evolveTargetIcon = CreateImage("TargetIcon", panel.evolveButton.transform, Color.white);
             SetRect(panel.evolveTargetIcon.rectTransform, new Vector2(117f, 117f), new Vector2(-67.5f, 1f));
@@ -918,7 +875,7 @@ namespace OJ.Dice
 
             // 교환 — 04bafe, 보이는 229x102. 시안의 진화 자리(358~587)로 바꿨다.
             panel.exchangeButton = CreateActionButton("ExchangeButton", c, "교환", ExchangeColor, font,
-                L(472.5f, 1638f), new Vector2(1f, 22.5f), new Vector2(-20.5f, -20.5f), 12.5f, out panel.exchangeCostText);
+                L(604f - ButtonOffset, 1642f), new Vector2(1f, 22.5f), new Vector2(-20.5f, -20.5f), 12.5f, out panel.exchangeCostText);
 
             // 토스트 — 정보 상자 위에 겹쳐 뜨는 어두운 띠. 처음엔 꺼 둔다. 누르는 것을 막지 않는다.
             // 밑의 안내 줄이 비치지 않게 같은 띠를 한 겹 더 깐다(그림 가운데가 반투명이다).

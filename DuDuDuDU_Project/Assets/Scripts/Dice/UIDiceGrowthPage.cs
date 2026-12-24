@@ -178,13 +178,50 @@ namespace OJ.Dice
 
         private const float TabBarHeight = 92f;
 
-        private static readonly Color TabOnColor = new Color(0.23f, 0.36f, 0.66f, 1f);
-        private static readonly Color TabOffColor = new Color(0.08f, 0.11f, 0.24f, 0.95f);
-        private static readonly Color TabOffTextColor = new Color32(0xC3, 0xC4, 0xE2, 0xFF);
+        private static readonly Color TabOnTextColor = new Color32(0xFF, 0xE2, 0x3F, 0xFF);
+        private static readonly Color TabOffTextColor = new Color32(0x9A, 0x9B, 0xBC, 0xFF);
+        private static readonly Color TabOffIconColor = new Color(0.55f, 0.55f, 0.65f, 1f);
+
+        private RectTransform fxLayer;
+
+        /// <summary>레벨업 연출이 뜨는 층. 목록 칸의 마스크 밖, 이 화면의 맨 위다. 누르는 것을 막지 않는다.</summary>
+        public RectTransform FxLayer
+        {
+            get
+            {
+                if (fxLayer != null || listRoot == null)
+                    return fxLayer;
+
+                ScrollRect scroll = listRoot.GetComponentInParent<ScrollRect>(true);
+                Transform group = scroll != null ? scroll.transform.parent.parent : transform;
+                var go = new GameObject("FxLayer", typeof(RectTransform));
+                go.layer = group.gameObject.layer;
+                fxLayer = (RectTransform)go.transform;
+                fxLayer.SetParent(group, false);
+                fxLayer.anchorMin = Vector2.zero;
+                fxLayer.anchorMax = Vector2.one;
+                fxLayer.offsetMin = fxLayer.offsetMax = Vector2.zero;
+                return fxLayer;
+            }
+        }
+
+        /// <summary>터질 때 흔들리는 것: 목록 칸.</summary>
+        public RectTransform FxShakeTarget
+        {
+            get
+            {
+                ScrollRect scroll = listRoot != null ? listRoot.GetComponentInParent<ScrollRect>(true) : null;
+                return scroll != null ? scroll.transform.parent as RectTransform : null;
+            }
+        }
 
         private GameObject scrollView;
         private Image diceTabImage;
         private Image promotionTabImage;
+        private Image diceTabIcon;
+        private Image promotionTabIcon;
+        private Image diceTabFrame;
+        private Image promotionTabFrame;
         private TMP_Text diceTabText;
         private TMP_Text promotionTabText;
         private GameObject promotionTabDot;
@@ -220,15 +257,15 @@ namespace OJ.Dice
             barRect.offsetMin = new Vector2(panel.offsetMin.x, panelTop + 20f - TabBarHeight);
             barRect.offsetMax = new Vector2(panel.offsetMax.x, panelTop + 20f);
 
-            diceTabImage = CreateTab(barRect, "DiceTab", "다이스", 0f, 0.5f, font, out diceTabText, () => SetTab(PageTab.Dice));
-            promotionTabImage = CreateTab(barRect, "PromotionTab", "승급", 0.5f, 1f, font, out promotionTabText, () => SetTab(PageTab.Promotion));
+            diceTabImage = CreateTab(barRect, "DiceTab", "다이스", "Gem/Gem_SelectTicket", 118f, 0f, 0.5f, font, out diceTabText, out diceTabIcon, out diceTabFrame, () => SetTab(PageTab.Dice));
+            promotionTabImage = CreateTab(barRect, "PromotionTab", "승급", "Upgrade/Icon_Levelup", 96f, 0.5f, 1f, font, out promotionTabText, out promotionTabIcon, out promotionTabFrame, () => SetTab(PageTab.Promotion));
 
             promotionTab = UIDicePromotionTab.Create(panel, font, itemPrefab, listRoot.GetComponent<GridLayoutGroup>());
             promotionTab.gameObject.SetActive(false);
         }
 
-        private Image CreateTab(RectTransform parent, string name, string label, float from, float to,
-            TMP_FontAsset font, out TMP_Text text, UnityEngine.Events.UnityAction onClick)
+        private Image CreateTab(RectTransform parent, string name, string label, string iconPath, float iconSize, float from, float to,
+            TMP_FontAsset font, out TMP_Text text, out Image icon, out Image frame, UnityEngine.Events.UnityAction onClick)
         {
             var go = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
             go.layer = parent.gameObject.layer;
@@ -240,6 +277,23 @@ namespace OJ.Dice
             rect.offsetMax = new Vector2(to < 1f ? -4f : 0f, 0f);
 
             var image = go.GetComponent<Image>();
+            image.type = Image.Type.Sliced;
+            image.pixelsPerUnitMultiplier = 0.25f;
+
+            // 고른 탭에만 켜지는 노란 테두리.
+            frame = NewTabImage("Selected", rect, "InfinityMode/Infinity_Popup_Bg_Selcet");
+            frame.type = Image.Type.Sliced;
+            frame.pixelsPerUnitMultiplier = 0.25f;
+            frame.color = TabOnTextColor;
+            frame.rectTransform.anchorMin = Vector2.zero;
+            frame.rectTransform.anchorMax = Vector2.one;
+            frame.rectTransform.offsetMin = frame.rectTransform.offsetMax = Vector2.zero;
+
+            icon = NewTabImage("Icon", rect, iconPath);
+            icon.preserveAspect = true;
+            icon.rectTransform.sizeDelta = new Vector2(iconSize, iconSize);
+            icon.rectTransform.anchoredPosition = new Vector2(-88f, 2f);
+
             var button = go.GetComponent<Button>();
             button.targetGraphic = image;
             button.transition = Selectable.Transition.None;
@@ -251,7 +305,7 @@ namespace OJ.Dice
             textRect.SetParent(rect, false);
             textRect.anchorMin = Vector2.zero;
             textRect.anchorMax = Vector2.one;
-            textRect.offsetMin = Vector2.zero;
+            textRect.offsetMin = new Vector2(48f, 4f);
             textRect.offsetMax = Vector2.zero;
             var tmp = textGo.GetComponent<TextMeshProUGUI>();
             if (font != null)
@@ -262,6 +316,26 @@ namespace OJ.Dice
             tmp.text = label;
             text = tmp;
             return image;
+        }
+
+        private static Image NewTabImage(string name, Transform parent, string art)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(Image));
+            go.layer = parent.gameObject.layer;
+            go.transform.SetParent(parent, false);
+            var image = go.GetComponent<Image>();
+            image.sprite = OJ.Bounty.UIBountyUIFactory.LoadSprite(art);
+            image.raycastTarget = false;
+            return image;
+        }
+
+        private static void PaintTab(Image plate, Image frame, Image icon, TMP_Text text, bool on)
+        {
+            plate.sprite = OJ.Bounty.UIBountyUIFactory.LoadSprite(on
+                ? "InfinityMode/Infinity_Popup_Bg_Light" : "InfinityMode/Infinity_Popup_Bg_Dark");
+            frame.enabled = on;
+            icon.color = on ? Color.white : TabOffIconColor;
+            text.color = on ? TabOnTextColor : TabOffTextColor;
         }
 
         private void SetTab(PageTab tab)
@@ -280,10 +354,8 @@ namespace OJ.Dice
                 return;
 
             bool dice = currentTab == PageTab.Dice;
-            diceTabImage.color = dice ? TabOnColor : TabOffColor;
-            promotionTabImage.color = dice ? TabOffColor : TabOnColor;
-            diceTabText.color = dice ? Color.white : TabOffTextColor;
-            promotionTabText.color = dice ? TabOffTextColor : Color.white;
+            PaintTab(diceTabImage, diceTabFrame, diceTabIcon, diceTabText, dice);
+            PaintTab(promotionTabImage, promotionTabFrame, promotionTabIcon, promotionTabText, !dice);
 
             if (scrollView != null)
                 scrollView.SetActive(dice);

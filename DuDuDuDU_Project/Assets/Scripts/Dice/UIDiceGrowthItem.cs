@@ -234,8 +234,7 @@ namespace OJ.Dice
             TMP_FontAsset font = nameText != null ? nameText.font : null;
 
             promoteButton = CreateCornerButton("PromoteButton", "승급", new Vector2(1f, 1f),
-                new Vector2(-72f, -54f) * CardScale, new Vector2(104f, 52f) * CardScale,
-                new Color(0.95f, 0.62f, 0.16f, 1f), 30f * CardScale, font);
+                new Vector2(-72f, -54f) * CardScale, new Vector2(116f, 66f) * CardScale, 30f * CardScale, font);
             promoteButton.onClick.AddListener(() => OJ.DI.GameContainer.UI?.Get<UIPromotionPopup>()?.Open(diceType, Refresh));
             promoteButton.gameObject.SetActive(false);
         }
@@ -244,7 +243,7 @@ namespace OJ.Dice
         private const float CardScale = 210.8f / 283.54f;
 
         private Button CreateCornerButton(string name, string label, Vector2 anchor, Vector2 position, Vector2 size,
-            Color color, float fontSize, TMP_FontAsset font)
+            float fontSize, TMP_FontAsset font)
         {
             var go = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
             go.layer = gameObject.layer;
@@ -257,7 +256,9 @@ namespace OJ.Dice
             rect.SetAsLastSibling();
 
             var image = go.GetComponent<Image>();
-            image.color = color;
+            image.sprite = OJ.Bounty.UIBountyUIFactory.LoadSprite("Ingame/Big_Btn_Yellow");
+            image.type = Image.Type.Sliced;
+            image.pixelsPerUnitMultiplier = 0.6f;
             var result = go.GetComponent<Button>();
             result.targetGraphic = image;
 
@@ -267,7 +268,7 @@ namespace OJ.Dice
             textRect.SetParent(rect, false);
             textRect.anchorMin = Vector2.zero;
             textRect.anchorMax = Vector2.one;
-            textRect.offsetMin = Vector2.zero;
+            textRect.offsetMin = new Vector2(0f, 5f);
             textRect.offsetMax = Vector2.zero;
             var text = textGo.GetComponent<TextMeshProUGUI>();
             if (font != null)
@@ -311,15 +312,63 @@ namespace OJ.Dice
         /// </summary>
         private void HandleClick()
         {
-            if (!promotionMode && canUpgradeNow && !QuickLevelUpSuspended && DiceLevelManager.Instance != null
-                && DiceLevelManager.Instance.TryLevelUp(diceType))
+            if (!promotionMode && canUpgradeNow && !QuickLevelUpSuspended && DiceLevelManager.Instance != null)
             {
-                punchStart = Time.unscaledTime;
-                Refresh();
-                return;
+                int before = DiceLevelManager.Instance.GetLevel(diceType);
+                if (DiceLevelManager.Instance.TryLevelUp(diceType))
+                {
+                    punchStart = Time.unscaledTime;
+                    Refresh();
+                    PlayLevelUpFx(before);
+                    return;
+                }
             }
 
             onClick?.Invoke(diceType);
+        }
+
+        private void PlayLevelUpFx(int before)
+        {
+            UIDiceGrowthPage page = GetComponentInParent<UIDiceGrowthPage>();
+            if (page == null)
+                return;
+
+            UIDiceLevelUpFx.Play((RectTransform)transform, page.FxLayer, page.FxShakeTarget,
+                nameText != null ? nameText.font : null,
+                LevelUpGains(diceType, before, DiceLevelManager.Instance.GetLevel(diceType)));
+        }
+
+        /// <summary>레벨업으로 <b>실제로 바뀐 것</b>만 적는다. 숫자는 정보 창과 같은 공식(1성 기준)에서 나온다.</summary>
+        private static System.Collections.Generic.List<string> LevelUpGains(DiceType type, int before, int after)
+        {
+            var lines = new System.Collections.Generic.List<string>(3);
+
+            int attack = DiceMetaDataProvider.CalculateDamage(type, 1, after) - DiceMetaDataProvider.CalculateDamage(type, 1, before);
+            float percent = (DiceMetaDataProvider.GetAttackPercent(type, after) - DiceMetaDataProvider.GetAttackPercent(type, before)) * 100f;
+            if (attack > 0)
+                lines.Add("공격력 <color=#78FE04>+" + attack + "</color>");
+            else if (percent > 0.04f)
+                lines.Add("공격력 <color=#78FE04>+" + percent.ToString("0.#") + "%</color>");
+
+            float cooldown = DiceMetaDataProvider.GetBaseCooldown(type)
+                * (DiceMetaDataProvider.GetLevelCooldownMultiplier(type, before) - DiceMetaDataProvider.GetLevelCooldownMultiplier(type, after));
+            if (cooldown > 0.004f)
+                lines.Add("쿨타임 <color=#78FE04>-" + cooldown.ToString("0.##") + "초</color>");
+
+            DiceMetaDataDatabase.DiceMeta meta = DiceMetaDataProvider.GetMeta(type);
+            if (meta != null && meta.milestones != null)
+            {
+                foreach (var milestone in meta.milestones)
+                {
+                    if (milestone.level > before && milestone.level <= after)
+                    {
+                        lines.Add("<color=#FFE23F>새 효과!</color>");
+                        break;
+                    }
+                }
+            }
+
+            return lines;
         }
 
     }

@@ -10,7 +10,7 @@ using UnityEngine.UI;
 namespace OJ.Synergy
 {
     /// <summary>
-    /// 전투 화면 오른쪽의 시너지 슬롯 줄. 사용자 시안(2026-10-28): 원 안에 <c>n/N</c>, 버프가 걸리면 원 아래에
+    /// 전투 화면 오른쪽의 시너지 슬롯 줄. 판 안에 계열 이름 · <c>n/N</c> · 진행 막대, 버프가 걸리면 판 왼쪽에
     /// 합산 수치, 단일 타격은 대상까지 직선, 통합계가 다른 계열을 움직이면 곡선.
     ///
     /// <b>코드로 만든다.</b> 전투 씬 YAML 을 고치지 않고 붙이기 위해서다(<c>UIBattleCurrencyBox</c> 와 같은 방식).
@@ -19,20 +19,23 @@ namespace OJ.Synergy
     /// </summary>
     public sealed class UISynergyHud : MonoBehaviour
     {
-        // 시안 실측(1080x1920, 위에서의 거리). 원 가운데 x 973, 첫 원 y 492, 간격 140, 지름 약 105.
-        private const float SlotCenterFromRight = 107f;
-        private const float FirstSlotTop = 492f;
-        private const float SlotDiameter = 104f;
-        private const float SlotGap = 36f;
-        private const float BuffLineHeight = 36f;
-        private const float BuffLineWidth = 132f;
+        // 1080x1920, 위에서의 거리. 네 칸이 다 열려도 배속 버튼(위 끝 y 940쯤) 위에서 끝난다: 405 ~ 911.
+        private const float SlotCenterFromRight = 80f;
+        private const float FirstSlotTop = 466f;
+        private const float SlotDiameter = 122f;
+        private const float SlotGap = 6f;
+        private const float BuffLineHeight = 38f;
+        private const float BuffLineWidth = 140f;
+
+        /// <summary>상세 판 폭. 왼쪽의 피해 기여도 판(오른쪽 끝 x 307)에 닿지 않는 만큼.</summary>
+        private const float DetailWidth = 610f;
 
         private const float FlashSeconds = 0.3f;
         private const float LineSeconds = 0.35f;
         private const float DetailSeconds = 4f;
 
-        private static readonly Color PlateColor = new Color(0.08f, 0.07f, 0.12f, 0.82f);
-        private static readonly Color BuffBackColor = new Color(0f, 0f, 0f, 0.6f);
+        private const string PlateArt = "InfinityMode/Infinity_Popup_Bg_Dark";
+        private const string FrameArt = "InfinityMode/Infinity_Popup_Bg_Selcet";
 
         private sealed class SlotView
         {
@@ -61,6 +64,7 @@ namespace OJ.Synergy
 
         private RectTransform detail;
         private TMP_Text detailText;
+        private Image detailFrame;
         private SynergyCategory detailCategory;
         private float detailLeft;
 
@@ -106,9 +110,8 @@ namespace OJ.Synergy
                 if (slot == null)
                     continue;
 
-                int buffLines = CountBuffLines(slot);
                 views[c] = CreateSlot(slot, top);
-                top += SlotDiameter + buffLines * (BuffLineHeight + 4f) + SlotGap;
+                top += SlotDiameter + SlotGap;
             }
 
             BuildDetail();
@@ -157,7 +160,9 @@ namespace OJ.Synergy
             view.Root.sizeDelta = new Vector2(SlotDiameter, SlotDiameter);
             view.Root.anchoredPosition = new Vector2(-SlotCenterFromRight, -top);
 
-            Image plate = NewImage("Plate", view.Root, Circle, PlateColor, new Vector2(SlotDiameter, SlotDiameter), Vector2.zero);
+            Color accent = CategoryColor(slot.Category);
+            var size = new Vector2(SlotDiameter, SlotDiameter);
+            Image plate = NewPlate("Plate", view.Root, PlateArt, 4f, Color.white, size, Vector2.zero);
             plate.raycastTarget = true;
             var button = go.AddComponent<Button>();
             button.targetGraphic = plate;
@@ -165,33 +170,39 @@ namespace OJ.Synergy
             SynergyCategory category = slot.Category;
             button.onClick.AddListener(() => ToggleDetail(category));
 
-            Image track = NewImage("Track", view.Root, Ring, new Color(1f, 1f, 1f, 0.15f), new Vector2(SlotDiameter, SlotDiameter), Vector2.zero);
-            track.raycastTarget = false;
+            // 계열 색 테두리 — 어느 계열인지 멀리서도 보인다.
+            NewPlate("Frame", view.Root, FrameArt, 4f, accent, size, Vector2.zero);
 
-            view.Ring = NewImage("Ring", view.Root, Ring, CategoryColor(slot.Category), new Vector2(SlotDiameter, SlotDiameter), Vector2.zero);
-            view.Ring.type = Image.Type.Filled;
-            view.Ring.fillMethod = Image.FillMethod.Radial360;
-            view.Ring.fillOrigin = (int)Image.Origin360.Top;
-            view.Ring.fillClockwise = true;
-            view.Ring.raycastTarget = false;
+            TMP_Text label = NewText("Category", view.Root, SynergyText.CategoryName(slot.Category), 25f, accent);
+            SetRect(label.rectTransform, new Vector2(SlotDiameter - 28f, 30f), new Vector2(0f, 30f));
+            label.enableAutoSizing = true;
+            label.fontSizeMin = 16f;
+            label.fontSizeMax = 25f;
 
-            TMP_Text label = NewText("Category", view.Root, SynergyText.CategoryName(slot.Category), 19f, CategoryColor(slot.Category));
-            SetRect(label.rectTransform, new Vector2(SlotDiameter, 24f), new Vector2(0f, 20f));
-
-            view.Count = NewText("Count", view.Root, "0/0", 28f, Color.white);
-            SetRect(view.Count.rectTransform, new Vector2(SlotDiameter - 16f, 36f), new Vector2(0f, -12f));
+            view.Count = NewText("Count", view.Root, "0/0", 36f, Color.white);
+            SetRect(view.Count.rectTransform, new Vector2(SlotDiameter - 28f, 42f), new Vector2(0f, 1f));
             view.Count.enableAutoSizing = true;
-            view.Count.fontSizeMin = 18f;
-            view.Count.fontSizeMax = 28f;
+            view.Count.fontSizeMin = 20f;
+            view.Count.fontSizeMax = 36f;
+
+            // 진행 막대. 다 차면 발동한다.
+            Image gauge = NewPlate("Gauge", view.Root, "Upgrade/Upgrade_Gauge_Bg", 1.5f, Color.white,
+                new Vector2(SlotDiameter - 32f, 22f), new Vector2(0f, -33f));
+            view.Ring = NewImage("Fill", gauge.transform, OJ.Bounty.UIBountyUIFactory.LoadSprite("Upgrade/Upgrade_Gauge_Full"), accent,
+                new Vector2(SlotDiameter - 40f, 14f), Vector2.zero);
+            view.Ring.type = Image.Type.Filled;
+            view.Ring.fillMethod = Image.FillMethod.Horizontal;
+            view.Ring.raycastTarget = false;
 
             int buffLines = CountBuffLines(slot);
             for (int i = 0; i < buffLines; i++)
             {
-                float y = -SlotDiameter * 0.5f - 6f - BuffLineHeight * 0.5f - i * (BuffLineHeight + 4f);
-                Image back = NewImage("BuffBack" + i, view.Root, null, BuffBackColor, new Vector2(BuffLineWidth, BuffLineHeight), new Vector2(0f, y));
-                back.raycastTarget = false;
+                // 판 왼쪽에 세로로 쌓는다. 아래에 달면 네 계열이 다 열렸을 때 배속 버튼까지 밀려 내려간다.
+                float y = ((buffLines - 1) * 0.5f - i) * BuffLineHeight;
+                Image back = NewPlate("BuffBack" + i, view.Root, "InfinityMode/Infinity_Popup_Bg_Light", 2f, Color.white,
+                    new Vector2(BuffLineWidth, BuffLineHeight), new Vector2(-(SlotDiameter + BuffLineWidth) * 0.5f + 8f, y));
                 TMP_Text text = NewText("Buff" + i, back.rectTransform, string.Empty, 24f, new Color(1f, 0.92f, 0.45f, 1f));
-                SetRect(text.rectTransform, new Vector2(BuffLineWidth - 8f, BuffLineHeight), Vector2.zero);
+                SetRect(text.rectTransform, new Vector2(BuffLineWidth - 20f, BuffLineHeight - 8f), Vector2.zero);
                 text.enableAutoSizing = true;
                 text.fontSizeMin = 14f;
                 text.fontSizeMax = 24f;
@@ -208,10 +219,12 @@ namespace OJ.Synergy
             detail = (RectTransform)go.transform;
             detail.anchorMin = detail.anchorMax = new Vector2(1f, 1f);
             detail.pivot = new Vector2(1f, 1f);
-            detail.sizeDelta = new Vector2(640f, 300f);
+            detail.sizeDelta = new Vector2(DetailWidth, 300f);
 
-            Image back = NewImage("Back", detail, null, new Color(0.05f, 0.04f, 0.09f, 0.92f), Vector2.zero, Vector2.zero);
+            Image back = NewPlate("Back", detail, PlateArt, 5f, Color.white, Vector2.zero, Vector2.zero);
             Stretch(back.rectTransform);
+            detailFrame = NewPlate("Frame", detail, FrameArt, 5f, Color.white, Vector2.zero, Vector2.zero);
+            Stretch(detailFrame.rectTransform);
             back.raycastTarget = true;
             var button = go.AddComponent<Button>();
             button.targetGraphic = back;
@@ -222,9 +235,10 @@ namespace OJ.Synergy
             detailText.alignment = TextAlignmentOptions.TopLeft;
             detailText.rectTransform.anchorMin = Vector2.zero;
             detailText.rectTransform.anchorMax = Vector2.one;
-            detailText.rectTransform.offsetMin = new Vector2(20f, 16f);
-            detailText.rectTransform.offsetMax = new Vector2(-20f, -16f);
+            detailText.rectTransform.offsetMin = new Vector2(38f, 32f);
+            detailText.rectTransform.offsetMax = new Vector2(-38f, -32f);
             detailText.textWrappingMode = TextWrappingModes.Normal;
+            detailText.lineSpacing = 14f;
 
             go.SetActive(false);
         }
@@ -462,6 +476,7 @@ namespace OJ.Synergy
             detailCategory = category;
             detailLeft = DetailSeconds;
             detailText.text = BuildDetailText(category);
+            detailFrame.color = CategoryColor(category);
 
             SlotView view = views[(int)category];
             Vector2 center = CenterOf(view);
@@ -471,7 +486,7 @@ namespace OJ.Synergy
             // 슬롯 왼쪽에 붙인다. 위쪽 기준(오른쪽 위 앵커) 좌표로 바꾼다.
             float topFromRootTop = -(center.y - root.rect.height * 0.5f) - SlotDiameter * 0.5f;
             detail.anchoredPosition = new Vector2(-(SlotCenterFromRight + SlotDiameter * 0.5f + 12f), -Mathf.Max(0f, topFromRootTop));
-            detail.sizeDelta = new Vector2(640f, Mathf.Max(160f, detailText.GetPreferredValues(detailText.text, 600f, 0f).y + 36f));
+            detail.sizeDelta = new Vector2(DetailWidth, Mathf.Max(160f, detailText.GetPreferredValues(detailText.text, DetailWidth - 76f, 0f).y + 72f));
         }
 
         private void HideDetail()
@@ -487,14 +502,14 @@ namespace OJ.Synergy
 
             var sb = new System.Text.StringBuilder();
             sb.Append("<color=#").Append(ColorUtility.ToHtmlStringRGB(CategoryColor(category))).Append('>')
-                .Append(SynergyText.CategoryName(category)).Append(" 시너지</color>  <size=20>이번 판 ")
-                .Append(slot.Fires).AppendLine("회 발동</size>");
-            sb.Append("조건  ").Append(SynergyText.Describe(slot.Condition, true))
+                .Append("<size=32>").Append(SynergyText.CategoryName(category)).Append(" 시너지</size></color>  <size=22><color=#C3C4E2>이번 판 ")
+                .Append(slot.Fires).AppendLine("회 발동</color></size>");
+            sb.Append("<color=#C3C4E2>조건</color>  ").Append(SynergyText.Describe(slot.Condition, true))
                 .Append("  (").Append(slot.Counter.Progress).Append('/').Append(slot.Counter.Threshold).AppendLine(")");
 
             for (int i = 0; i < slot.Effects.Count; i++)
             {
-                sb.Append("효과").Append(i + 1).Append("  ").Append(SynergyText.Describe(slot.Effects[i], false));
+                sb.Append("<color=#C3C4E2>효과 ").Append(i + 1).Append("</color>  ").Append(SynergyText.Describe(slot.Effects[i], false));
                 SynergyRunManager.Buff buff = slot.Buffs[i];
                 if (buff != null && buff.IsOn)
                 {
@@ -524,39 +539,6 @@ namespace OJ.Synergy
             }
         }
 
-        private static Sprite circle;
-        private static Sprite ring;
-
-        /// <summary>속이 찬 원. 스프라이트 에셋 없이 한 번 굽는다(가장자리 1px 안티앨리어스).</summary>
-        internal static Sprite Circle => circle != null ? circle : (circle = BakeCircle(0f));
-
-        /// <summary>두께 12% 의 고리. 진행 링에 쓴다.</summary>
-        internal static Sprite Ring => ring != null ? ring : (ring = BakeCircle(0.82f));
-
-        private static Sprite BakeCircle(float innerRatio)
-        {
-            const int size = 128;
-            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
-            float r = size * 0.5f;
-            float inner = r * innerRatio;
-            var pixels = new Color32[size * size];
-            for (int y = 0; y < size; y++)
-            {
-                for (int x = 0; x < size; x++)
-                {
-                    float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(r, r));
-                    float outer = Mathf.Clamp01(r - d);
-                    float hole = innerRatio > 0f ? Mathf.Clamp01(d - inner) : 1f;
-                    byte a = (byte)(255 * Mathf.Min(outer, hole));
-                    pixels[y * size + x] = new Color32(255, 255, 255, a);
-                }
-            }
-
-            texture.SetPixels32(pixels);
-            texture.Apply();
-            return Sprite.Create(texture, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
-        }
-
         private static GameObject NewRect(string name, Transform parent)
         {
             var go = new GameObject(name, typeof(RectTransform));
@@ -571,6 +553,16 @@ namespace OJ.Synergy
             image.sprite = sprite;
             image.color = color;
             SetRect(image.rectTransform, size, position);
+            return image;
+        }
+
+        /// <summary>테두리가 있는 게임 판(9분할).</summary>
+        private static Image NewPlate(string name, Transform parent, string art, float pixelScale, Color color, Vector2 size, Vector2 position)
+        {
+            Image image = NewImage(name, parent, OJ.Bounty.UIBountyUIFactory.LoadSprite(art), color, size, position);
+            image.type = Image.Type.Sliced;
+            image.pixelsPerUnitMultiplier = 1f / pixelScale;
+            image.raycastTarget = false;
             return image;
         }
 

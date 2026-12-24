@@ -40,6 +40,68 @@ namespace OJ.Dice
             return Build(diceType, level, battle, verbose: true);
         }
 
+        /// <summary>
+        /// 전투 중 설명창의 가운데 칸. 효과 수치 → 지금 열려 있는 강화·승급 효과 순이고, 열린 것이 적으면
+        /// 맨 앞에 "이 다이스가 무엇을 하는가"를 한 문장 붙인다. 아직 안 열린 효과는 적지 않는다 —
+        /// 이 창은 지금 이 다이스가 하는 일을 말하는 자리다.
+        /// </summary>
+        public static string BattleDetail(DiceType diceType, int level, IBattleRefs battle)
+        {
+            var builder = new StringBuilder();
+            foreach (string line in Detailed(diceType, level, battle).Split('\n'))
+            {
+                string text = line.TrimEnd('\r');
+                int colon = text.IndexOf(": ", System.StringComparison.Ordinal);
+                builder.Append(colon > 0
+                    ? "<color=#FFEA00>" + text.Substring(0, colon) + "</color>  " + text.Substring(colon + 2)
+                    : text).Append('\n');
+            }
+
+            int opened = 0;
+            DiceMetaDataDatabase.DiceMeta meta = DiceMetaDataProvider.GetMeta(diceType);
+            if (meta != null && meta.milestones != null)
+            {
+                foreach (var milestone in meta.milestones)
+                {
+                    if (level < milestone.level)
+                        continue;
+
+                    builder.Append("<color=#78FE04>Lv.").Append(milestone.level).Append("</color>  ")
+                        .Append(milestone.description).Append('\n');
+                    opened++;
+                }
+            }
+
+            int tier = PromotionManager.TierOf(diceType);
+            for (int i = 1; i <= tier; i++)
+            {
+                string promotion = PromotionText.Describe(diceType, i);
+                if (string.IsNullOrEmpty(promotion))
+                    continue;
+
+                builder.Append("<color=#7FE3FF>승급</color>  ").Append(promotion).Append('\n');
+                opened++;
+            }
+
+            if (opened < 2 && meta != null && !string.IsNullOrEmpty(meta.description))
+            {
+                // 노멀은 수치로 말할 효과가 없어 "단일 대상을 공격한다" 뿐이다. 설명 문장과 같은 말이라 하나만 남긴다.
+                if (diceType == DiceType.Normal)
+                    builder.Replace(Detailed(diceType, level, battle) + "\n", string.Empty);
+                builder.Insert(0, WithoutEvolveSentence(meta.description) + "\n");
+            }
+
+            return builder.ToString().TrimEnd();
+        }
+
+        /// <summary>"○○ 다이스가 진화한 모습입니다." 는 진화 선택 창의 말이다. 이미 진화한 다이스를 보는 자리에서는 뗀다.</summary>
+        private static string WithoutEvolveSentence(string description)
+        {
+            const string end = "모습입니다.";
+            int index = description.IndexOf(end, System.StringComparison.Ordinal);
+            return (index < 0 ? description : description.Substring(index + end.Length)).Trim();
+        }
+
         private static string Build(DiceType diceType, int level, IBattleRefs battle, bool verbose)
         {
             var builder = new StringBuilder();
@@ -243,9 +305,8 @@ namespace OJ.Dice
             // 옮길 자리가 없다 — 두 곳이 갈리지 않게 값만 여기 적고 근거를 남긴다.
             if (diceType == DiceType.KingThunder)
             {
-                count += 2;
-                if (level >= 3)
-                    count += 2;
+                // 옛 Lv3 마일스톤(+2)은 효과 쪽에서 기본 수치로 합쳐졌다 — 레벨과 무관하게 +4 다.
+                count += 4;
             }
 
             return count;
